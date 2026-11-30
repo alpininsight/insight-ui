@@ -14,21 +14,32 @@ Core tags and tags of packages that extend Insight UI share these helpers:
 from __future__ import annotations
 
 from dataclasses import MISSING, fields, is_dataclass, replace
+from enum import Enum
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
 
 
-class Unset:
-    """Type of UNSET, the default of template tag arguments that were not passed."""
+class Unset(Enum):
+    """Type of UNSET, the default of template tag arguments that were not passed.
+
+    An enum with a single member: type checkers narrow `value is not UNSET` to the remaining type, and UNSET stays
+    the same object when it is copied or pickled.
+    """
+
+    UNSET = "UNSET"
 
     def __repr__(self) -> Literal["UNSET"]:
         """Show the sentinel by its name in tracebacks and signatures."""
         return "UNSET"
 
+    def __str__(self) -> Literal["UNSET"]:
+        """Show the sentinel by its name in messages."""
+        return "UNSET"
 
-UNSET: Final = Unset()
+
+UNSET: Final = Unset.UNSET
 
 
 def build_config[T: DataclassInstance](cls: type[T], config: T | None = None, **kwargs: Any) -> T:  # noqa: ANN401

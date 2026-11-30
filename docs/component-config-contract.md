@@ -70,6 +70,12 @@ def profile_card(config: ProfileCardConfig | None = None, *, title: str | Unset 
 Arguments it does not use itself can go on to a Core tag unchanged: Core
 treats the same `UNSET` as omitted, so the Config value stays.
 
+The package is typed (`py.typed`), so mypy and pyright check an extension
+against Core's annotations. `Unset` is an enum with the single member `UNSET`:
+after `if title is not UNSET:` a type checker treats `title` as `str`, which is
+what a Config field or a nested Config such as `IconConfig` expects. Compare
+with `is`.
+
 The presence of a Config class does **not** prove that its tag accepts
 `config=`. Document that calling form only after the corresponding package
 implements and tests it. An export relocation does not itself implement a new

@@ -2,7 +2,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Tests for the shared config contract of all component template tags."""
 
+import copy
+import pickle
+import subprocess
+import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import pytest
 from bs4 import BeautifulSoup
@@ -35,6 +41,21 @@ def test_build_config_creates_instance_from_kwargs() -> None:
 def test_build_config_ignores_unset_kwargs() -> None:
     """UNSET keyword arguments fall back to the dataclass defaults."""
     config = build_config(SampleConfig, name="email", label=UNSET)
+
+    assert config.label == ""
+
+
+@pytest.mark.parametrize(
+    "clone",
+    [
+        pytest.param(copy.copy, id="copy"),
+        pytest.param(copy.deepcopy, id="deepcopy"),
+        pytest.param(lambda value: pickle.loads(pickle.dumps(value)), id="pickle"),  # noqa: S301
+    ],
+)
+def test_build_config_ignores_a_copied_unset(clone: Callable[[object], object]) -> None:
+    """UNSET stays the same object when copied or pickled, so build_config still treats it as omitted."""
+    config = build_config(SampleConfig, name="email", label=clone(UNSET))
 
     assert config.label == ""
 
@@ -143,3 +164,34 @@ def test_extension_tag_forwards_omitted_arguments_to_core_tag(arguments: str, la
     assert button is not None
     assert button.get_text(strip=True) == label
     assert button.get("data-insight-tooltip") == tooltip
+
+
+EXTENSION_MODULE = """\
+from insight_ui.configs import UNSET, IconConfig, Unset, build_config
+
+
+def profile_icon(
+    config: IconConfig | None = None, *, name: str | Unset = UNSET, mirror_rtl: bool | Unset | None = UNSET
+) -> IconConfig:
+    if config is None and name is not UNSET:
+        return IconConfig(name=name, mirror_rtl=None if mirror_rtl is UNSET else mirror_rtl)
+    return build_config(IconConfig, config, name=name, mirror_rtl=mirror_rtl)
+"""
+
+
+@pytest.mark.slow
+def test_type_checkers_check_extensions_against_the_public_config_api(tmp_path: Path) -> None:
+    """Core ships its types, and `is UNSET` narrows a tag argument to the type the Config expects."""
+    (tmp_path / "extension_tags.py").write_text(EXTENSION_MODULE, encoding="utf-8")
+    (tmp_path / "mypy.ini").write_text("[mypy]\n", encoding="utf-8")
+
+    # Outside the checkout, mypy finds Core the way an extension does: as an installed package.
+    result = subprocess.run(
+        [sys.executable, "-m", "mypy", "--strict", "--config-file", "mypy.ini", "extension_tags.py"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
