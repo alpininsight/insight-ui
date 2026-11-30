@@ -37,7 +37,7 @@ function createMultiselectDOM(options = {}) {
     <button class="deselect-all">Deselect All</button>
   ` : '';
 
-  return TestUtils.createDOM(`
+  const container = TestUtils.createDOM(`
     <div data-insight-multiselect data-name="${name}" data-max="${max}" data-selected="${selected}">
       <div role="combobox" aria-expanded="false">
         <div class="selected">
@@ -53,6 +53,18 @@ function createMultiselectDOM(options = {}) {
       ${buttonsHTML}
     </div>
   `);
+  // jsdom has no layout and therefore no scrollIntoView.
+  container.querySelectorAll('.option').forEach(option => { option.scrollIntoView = vi.fn(); });
+  return container;
+}
+
+function pressKey(search, key) {
+  search.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+}
+
+function typeSearch(search, text) {
+  search.value = text;
+  search.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 describe('Multiselect Component', () => {
@@ -367,6 +379,124 @@ describe('Multiselect Component', () => {
       search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
       expect(multiselect.selectedValues).toContain('Option A');
+    });
+
+    it('should skip selected options with the arrow keys', () => {
+      const container = createMultiselectDOM({ selected: "['Option A', 'Option B']" });
+      const element = container.querySelector('[data-insight-multiselect]');
+      const search = element.querySelector('.search');
+      const combobox = element.querySelector('[role="combobox"]');
+
+      new InsightUI.Multiselect(element);
+      search.dispatchEvent(new Event('focus', { bubbles: true }));
+
+      pressKey(search, 'ArrowDown');
+      expect(combobox.getAttribute('aria-activedescendant')).toBe('opt-2');
+
+      pressKey(search, 'ArrowDown');
+      expect(combobox.getAttribute('aria-activedescendant')).toBe('opt-3');
+
+      pressKey(search, 'ArrowDown');
+      expect(combobox.getAttribute('aria-activedescendant')).toBe('opt-2');
+
+      pressKey(search, 'ArrowUp');
+      expect(combobox.getAttribute('aria-activedescendant')).toBe('opt-3');
+    });
+
+    it('should select the first matching option on Enter after a search', () => {
+      const container = createMultiselectDOM();
+      const element = container.querySelector('[data-insight-multiselect]');
+      const search = element.querySelector('.search');
+
+      const multiselect = new InsightUI.Multiselect(element);
+
+      typeSearch(search, 'option c');
+      pressKey(search, 'Enter');
+
+      expect(multiselect.selectedValues).toEqual(['Option C']);
+    });
+
+    it('should keep the preselection when Enter selects a search result', () => {
+      const container = createMultiselectDOM({ selected: "['Option A']" });
+      const element = container.querySelector('[data-insight-multiselect]');
+      const search = element.querySelector('.search');
+
+      const multiselect = new InsightUI.Multiselect(element);
+
+      typeSearch(search, 'option d');
+      pressKey(search, 'Enter');
+
+      expect(multiselect.selectedValues).toEqual(['Option A', 'Option D']);
+    });
+
+    it('should not point to an option after it was selected or the list was closed', () => {
+      const container = createMultiselectDOM();
+      const element = container.querySelector('[data-insight-multiselect]');
+      const search = element.querySelector('.search');
+      const combobox = element.querySelector('[role="combobox"]');
+
+      new InsightUI.Multiselect(element);
+      search.dispatchEvent(new Event('focus', { bubbles: true }));
+
+      pressKey(search, 'ArrowDown');
+      pressKey(search, 'Enter');
+      expect(combobox.getAttribute('aria-activedescendant')).toBe('');
+      expect(element.querySelector('.option[data-active]')).toBeNull();
+
+      pressKey(search, 'ArrowDown');
+      expect(combobox.getAttribute('aria-activedescendant')).toBe('opt-1');
+      pressKey(search, 'Escape');
+      expect(combobox.getAttribute('aria-activedescendant')).toBe('');
+      expect(element.querySelector('.option[data-active]')).toBeNull();
+    });
+
+    it('should start from the first option again after Backspace brought an option back', () => {
+      const container = createMultiselectDOM({ selected: "['Option A', 'Option B']" });
+      const element = container.querySelector('[data-insight-multiselect]');
+      const search = element.querySelector('.search');
+      const combobox = element.querySelector('[role="combobox"]');
+
+      new InsightUI.Multiselect(element);
+      search.dispatchEvent(new Event('focus', { bubbles: true }));
+
+      pressKey(search, 'ArrowDown');
+      expect(combobox.getAttribute('aria-activedescendant')).toBe('opt-2');
+
+      pressKey(search, 'Backspace');
+      expect(combobox.getAttribute('aria-activedescendant')).toBe('');
+
+      pressKey(search, 'ArrowDown');
+      expect(combobox.getAttribute('aria-activedescendant')).toBe('opt-1');
+    });
+
+    it('should keep a removed option hidden while it does not match the search', () => {
+      const container = createMultiselectDOM({ selected: "['Option A']" });
+      const element = container.querySelector('[data-insight-multiselect]');
+      const search = element.querySelector('.search');
+      const optionA = element.querySelector('#opt-0');
+
+      new InsightUI.Multiselect(element);
+      typeSearch(search, 'option d');
+
+      TestUtils.click(element.querySelector('.tags span button'));
+
+      expect(optionA.hidden).toBe(true);
+      expect(optionA.getAttribute('aria-selected')).toBe('false');
+    });
+
+    it('should scroll the active option into view', () => {
+      const container = createMultiselectDOM();
+      const element = container.querySelector('[data-insight-multiselect]');
+      const search = element.querySelector('.search');
+      const optionB = element.querySelector('#opt-1');
+
+      new InsightUI.Multiselect(element);
+      search.dispatchEvent(new Event('focus', { bubbles: true }));
+
+      pressKey(search, 'ArrowDown');
+      pressKey(search, 'ArrowDown');
+
+      expect(optionB.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
     });
 
     it('should remove last selected value on Backspace when search is empty', () => {
