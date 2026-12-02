@@ -33,9 +33,15 @@ def test_icon_colors_have_built_css(color: str, built_css: str) -> None:
     if not color:
         assert not any(name.startswith("text-insight-") for name in classes)
         return
-    # Text roles keep their token; color families use their -text token, which is readable in both themes.
+    # Color families use their -text token, which is readable in both themes.
     token = f"insight-{color}" if color.startswith("text-") else f"insight-{color}-text"
-    class_name = f"text-{token}"
+    if color == "text-link":
+        # text-insight-link is the link class with hover color and underline; the icon takes only the color.
+        class_name = "text-insight-text-link"
+    elif color.startswith("text-"):
+        class_name = f"text-insight-{color.removeprefix('text-')}"
+    else:
+        class_name = f"text-{token}"
     assert class_name in classes
     assert_color_rule(built_css, class_name, "color", token)
 

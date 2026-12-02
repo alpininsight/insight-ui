@@ -101,8 +101,11 @@ renders unstyled. Pick one of these for your own markup:
 - Run your own Tailwind build over your templates and set `INSIGHT_UI["stylesheet"]`
   to its output. See [static assets](static-assets.md#host-layout-utilities).
 
-The [design roles](design-system.md) (`bg-insight-surface`, `text-insight-muted`,
-`rounded-insight-surface`, ...) are always available.
+The [guaranteed classes](design-system.md#guaranteed-classes) are always
+available: the design roles (`bg-insight-surface`, `text-insight-muted`,
+`rounded-insight-surface`, ...), the spacing tokens for every spacing property
+(`px-insight-m`, `space-y-insight-s`, ...) and layout base classes such as `flex`
+and `items-center`, without variants.
 
 ```django
 {% extends "insight_ui/base.html" %}

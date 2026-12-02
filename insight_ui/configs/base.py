@@ -124,8 +124,11 @@ class IconConfig:
         """The text color class of the icon; color families use their -text token, readable in both themes."""
         if not self.color:
             return ""
+        if self.color == "text-link":
+            # text-insight-link is the link class with hover color and underline; an icon takes only the color.
+            return "text-insight-text-link"
         if self.color.startswith("text-"):
-            return f"text-insight-{self.color}"
+            return f"text-insight-{self.color.removeprefix('text-')}"
         return f"text-insight-{self.color}-text"
 
     def __post_init__(self) -> None:

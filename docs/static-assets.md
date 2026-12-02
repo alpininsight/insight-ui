@@ -77,7 +77,8 @@ the navbar's BrandMark Config; see [host branding](getting-started.md#brand-defa
 templates, Configs, scripts and template tags (`@source`). Utilities that
 appear only in **host** templates are not generated. For example,
 `@md:grid-cols-3` exists because a package template uses it, but `md:grid-cols-3`
-does not. Hosts own their layout CSS:
+does not. Only the [guaranteed classes](design-system.md#guaranteed-classes) are
+always included. Hosts own their layout CSS:
 
 - For a few rules, add a host stylesheet in the base template's `extra_head` block.
 - For Tailwind in host templates, run a host Tailwind build that scans your

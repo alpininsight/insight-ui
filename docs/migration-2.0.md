@@ -22,6 +22,7 @@ pattern for a host project.
 
 - [ ] Rename the six color-family tokens in two passes. Do this before any other class edit.
 - [ ] Replace the family `-hover` / `-active` tokens with `-action-hover` / `-action-active`, and use `-text` for colored text.
+- [ ] Replace `text-insight-text-{headline,body,muted}` with `text-insight-{headline,body,muted}`.
 - [ ] Replace `#loading-indicator` and stop relying on an `hx-indicator` inherited from `<body>`.
 - [ ] Check first paint when the visitor has not saved a theme, including a dark operating system.
 - [ ] When extending the package base, remove outer wrappers that duplicate its page padding or max-width; keep wrappers that arrange content within a page. Review `{% page padding %}`, which is vertical only now.
@@ -181,6 +182,34 @@ Search: `-hover:` and `-active:` after a family name in theme files,
 `text-insight-<family>-hover`, and `text-insight-<family>` followed by a space
 or quote in templates. The [token check](../scripts/check_design_tokens.py)
 reports the last one.
+
+### Long text classes
+
+[#824](https://github.com/alpininsight/insight-ui/pull/824).
+
+`text-insight-text-headline`, `text-insight-text-body` and
+`text-insight-text-muted` are no longer in the package stylesheet. The short
+forms `text-insight-headline`, `text-insight-body` and `text-insight-muted` set
+the same color. Icons with `color="text-headline"`, `"text-body"` or
+`"text-muted"` render the short form. `text-insight-text-link` stays: it is the
+link color without the hover color and underline of `text-insight-link`.
+
+A host with its own Tailwind build still generates the long forms from its
+templates. The break hits hosts that load the package stylesheet.
+
+Before:
+
+```html
+<p class="text-insight-text-muted">Updated yesterday.</p>
+```
+
+After:
+
+```html
+<p class="text-insight-muted">Updated yesterday.</p>
+```
+
+Search: `text-insight-text-(headline|body|muted)`.
 
 ## Page shell
 
