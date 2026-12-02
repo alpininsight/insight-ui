@@ -14,21 +14,17 @@ updated source checkout; an older installed wheel is not the contributor host.
 
 ## Licensing And The CLA
 
-Insight UI is dual-licensed: AGPL-3.0 for everyone, and a commercial Enterprise
-licence for organisations that cannot meet the AGPL's network-copyleft
-obligation. See [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md).
+Insight UI is available under the AGPL-3.0 and a commercial Enterprise licence.
+See [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md).
 
-Because of that, every contributor signs the
-[Contributor Licence Agreement](CLA.md) once, before their first pull request is
-merged. You keep the copyright in your work; what you grant is the additional
-right to license it commercially, and in exchange we stay bound to keep
-licensing it under the open source licence too. A contribution cannot be taken
-closed-source-only.
+The [Contributor Licence Agreement](CLA.md) is a draft for legal review.
+Under the draft, contributors retain copyright and grant Alpin Insight
+Solutions GmbH & Co. KG the right to license accepted contributions
+commercially, alongside the open-source terms that applied when each
+contribution was submitted.
 
-If part of what you submit was written by someone else -- vendored code, a
-snippet from elsewhere, output you are unsure about -- say so in the pull
-request before it is reviewed, naming the source and its licence. That is much
-cheaper to resolve before a merge than after one.
+Before review, disclose any third-party material in your pull request.
+Identify the affected files, the source, the licence and any known restrictions.
 
 ## Package Reference
 
@@ -303,11 +299,11 @@ debugging screenshots, browser profiles, caches, and credentials do not belong
 in the repository. Commit an image only when documentation references it or an
 actual visual-regression test uses it as a baseline.
 
-On your first pull request a bot asks you to sign the
-[CLA](CLA.md). Reply in that thread with the sentence it gives you; the
-signature is recorded once and applies to every later pull request. If you
-contribute on behalf of an employer, ask them to sign Part B of the agreement
-instead and write to contact@alpininsight.ai.
+After the agreement and its acceptance process are approved, use Part A when
+you contribute in a personal capacity. If an employer or another organisation
+holds the relevant rights, its authorised representative should use Part B
+and send the entity details and list of authorised submitters directly to
+[Alpin Insight](mailto:contact@alpininsight.ai).
 
 ### Maintainer Handoff
 
