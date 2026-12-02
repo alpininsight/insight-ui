@@ -712,5 +712,41 @@ describe('Multiselect Component', () => {
       expect(submit).not.toHaveBeenCalled();
       expect(submittedValues(form, 'tags')).toEqual([]);
     });
+
+    it('should not throw when Enter is pressed after a form reset during keyboard navigation', () => {
+      const form = createMultiselectInForm({ name: 'tags', selected: "['Option A']" });
+      const element = form.querySelector('[data-insight-multiselect]');
+      const search = element.querySelector('.search');
+      const instance = new InsightUI.Multiselect(element);
+
+      // Remove the initial selection so all four options are visible, then move to the last one.
+      instance.deselectValue('Option A');
+      search.dispatchEvent(new Event('focus', { bubbles: true }));
+      pressKey(search, 'ArrowDown');
+      pressKey(search, 'ArrowDown');
+      pressKey(search, 'ArrowDown');
+      pressKey(search, 'ArrowDown');
+      expect(instance.focusedIndex).toBe(3);
+
+      form.reset();
+
+      expect(instance.focusedIndex).toBe(-1);
+      pressKey(search, 'Enter');
+      expect(instance.selectedValues).toEqual(['Option A']);
+    });
+
+    it('should show every unselected option after a form reset that clears a search term', () => {
+      const form = createMultiselectInForm({ name: 'tags', selected: "['Option A']" });
+      const element = form.querySelector('[data-insight-multiselect]');
+      const search = element.querySelector('.search');
+      new InsightUI.Multiselect(element);
+
+      typeSearch(search, 'Option B');
+      form.reset();
+
+      const shown = [...element.querySelectorAll('.option')].filter(option => !option.hidden);
+      expect(search.value).toBe('');
+      expect(shown.map(option => option.textContent)).toEqual(['Option B', 'Option C', 'Option D']);
+    });
   });
 });

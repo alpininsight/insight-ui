@@ -94,6 +94,10 @@ export class Multiselect {
         this.selectedValues = [...this.initialValues];
         this.syncOptions();
         this.renderSelected();
+        // The form empties the search field only after the reset event. Empty it here as well, so the whole list
+        // shows and the active option of the old list is dropped.
+        this.search.value = '';
+        this.filterOptions('');
     }
 
     /**
