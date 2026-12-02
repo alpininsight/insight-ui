@@ -1,129 +1,77 @@
 # CLA — Prüfauftrag
 
-Arbeitsdokument für die anwaltliche Prüfung von [`CLA.md`](../CLA.md). Es hält
-fest, was bereits entschieden ist, damit die Prüfung sich auf die offenen
-Punkte beschränken kann.
+Bitte prüft den [Insight UI Contributor Licence Agreement](../CLA.md) für
+Beiträge von Einzelpersonen und Unternehmen. Alpin Insight Solutions GmbH &
+Co. KG soll Beiträge zu Insight UI unter der AGPL und zusätzlich kommerziell
+lizenzieren dürfen. Die Zusage, aufgenommene Beiträge auch unter der bei
+Einreichung geltenden Open-Source-Lizenz anzubieten, ist Teil des Entwurfs.
+[Projektlizenz](../LICENSE) · [Kommerzielle Lizenz](../COMMERCIAL_LICENSE.md)
 
-## Auftrag in einem Satz
+## Grundlage
 
-Trägt die vorliegende Contributor-Vereinbarung nach deutschem Recht die
-Doppellizenzierung von Insight UI — und was ist zu ändern, damit sie es tut?
+| Thema | Entwurfsstand |
+| --- | --- |
+| Vorlage | Harmony HA-CLA-I und HA-CLA-E v1.0, Option Five. Das Google Corporate CLA dient als Referenz für Zeichnungsbefugnis, benannte Mitarbeitende, Mitteilungspflichten und die Begrenzung der Patentlizenz. |
+| Empfängerin | Alpin Insight Solutions GmbH & Co. KG, Friedrichstraße 171, 10117 Berlin, Deutschland. Amtsgericht Charlottenburg, HRA 61945 B. Komplementärin Alpin Insight Industrial GmbH, HRB 255826 B, vertreten durch Peter Rosemann. |
+| Umfang | Repository `alpininsight/insight-ui`. Eine Einbeziehung weiterer Repositories oder bereits eingereichter Beiträge bedarf einer ausdrücklichen Vereinbarung. |
+| Freigabe | Entwurf. Die anwaltliche Prüfung von Text und Annahmeverfahren ist offen. |
 
-Es geht ausdrücklich nicht um eine allgemeine Durchsicht. Der Text ist ein
-etablierter internationaler Standard; der Auftrag ist die Anpassung an
-deutsches Recht.
+[Harmony Agreements](https://www.harmonyagreements.org/agreements) ·
+[Google Corporate CLA](https://cla.developers.google.com/about/google-corporate) ·
+[Firmenimpressum](https://alpininsight.ai/imprint/)
 
-## Ausgangslage
+## Prüffragen
 
-Alpin Insight Solutions veröffentlicht Insight UI, ein Komponenten-Framework
-für Django, unter zwei Lizenzen:
+1. **Vertragspartei und Rechtekette.** Stimmt die Vertretungskette von der KG
+   über die Komplementärin zum Geschäftsführer? Kann die KG selbst die
+   Nutzungsrechte bündeln und für beide Lizenzmodelle vergeben? Welche
+   zusätzlichen Vereinbarungen wären für eine Ausdehnung auf andere
+   Repositories oder Konzerngesellschaften erforderlich? [Firmenimpressum](https://alpininsight.ai/imprint/)
+2. **Umfang der Nutzungsrechte (§§ 2.1, 2.3 und 2.4).** Tragen die
+   zweckgebundene Unterlizenzierung und Übertragung bei Projektübernahme
+   beide Lizenzmodelle? Bitte bekannte Nutzungsarten, zwingende Ansprüche,
+   Namensnennung und Werkintegrität prüfen. Der Entwurf erfasst bekannte
+   Nutzungsarten und sieht keinen pauschalen Verzicht auf
+   Urheberpersönlichkeitsrechte vor. [UrhG](https://www.gesetze-im-internet.de/urhg/)
+3. **Zukünftige und frühere Beiträge (§ 1).** Trägt die Formulierung, dass
+   freiwillige künftige Beiträge jeweils erst mit ihrer Einreichung erfasst
+   werden? Welche Formvorgaben und Kündigungs- oder Rückrufsrechte sind
+   relevant? Bitte auch prüfen, wie ausdrücklich bezeichnete ältere Beiträge
+   wirksam einbezogen und ausgelieferte Fassungen behandelt werden können.
+   [§ 31a UrhG](https://www.gesetze-im-internet.de/urhg/__31a.html) ·
+   [§ 40 UrhG](https://www.gesetze-im-internet.de/urhg/__40.html)
+4. **Patente (§ 2.2).** Genügt die Beschränkung auf Patentansprüche, die
+   durch den Beitrag oder seine Kombination mit der damaligen Projektfassung
+   notwendigerweise berührt werden? Das Google-Muster regelt zusätzlich die
+   Beendigung von Patentlizenzen bei Patentklagen. Bitte prüfen, ob eine
+   solche Klausel angesichts der AGPL und der kommerziellen Lizenz nötig
+   und mit bereits erteilten Unterlizenzen vereinbar wäre. [Google Corporate CLA](https://cla.developers.google.com/about/google-corporate)
+5. **Gewährleistung und Haftung (§ 4).** Der Entwurf verweist auf die
+   gesetzlichen Regeln. Bitte prüfen, ob die freiwillige und unentgeltliche
+   Beitragsannahme eine zusätzliche, wirksame Regelung braucht.
+   [§ 307 BGB](https://www.gesetze-im-internet.de/bgb/__307.html) ·
+   [§ 309 BGB](https://www.gesetze-im-internet.de/bgb/__309.html)
+6. **Rechtswahl, Gerichtsstand und Sprache (§ 5).** Bitte die Wahl deutschen
+   Rechts, den auf zulässige Fälle begrenzten Gerichtsstand Berlin und die
+   zwingenden Schutzvorschriften bei internationalen Beiträgen prüfen.
+   Sollte eine deutsche Vertragsfassung für deutschsprachige Contributor
+   verbindlich oder ergänzend bereitgestellt werden? [§ 38 ZPO](https://www.gesetze-im-internet.de/zpo/__38.html) ·
+   [Rom I, insbesondere Art. 6](https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX%3A32008R0593) ·
+   [Brüssel Ia, insbesondere Art. 17–19 und 25](https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX%3A32012R1215)
+7. **Unternehmensbeiträge und Minderjährige.** Wie sollen Zeichnungsbefugnis,
+   Arbeitgeberrechte und Berechtigungen benannter Mitarbeitender nachgewiesen
+   und bei Änderungen zeitlich abgegrenzt werden? Was gilt für Beiträge
+   Minderjähriger? [UrhG, insbesondere §§ 43 und 69b](https://www.gesetze-im-internet.de/urhg/) ·
+   [§§ 106 ff. BGB](https://www.gesetze-im-internet.de/bgb/__106.html)
+8. **Vertragsschluss und Datenschutz.** Für Teil A kommt eine Bestätigung
+   der konkreten Vertragsversion im Pull Request in Betracht. Für Teil B
+   sind Unternehmensdaten, Zeichnungsbefugnis und Liste der berechtigten
+   Konten direkt an Alpin zu übermitteln. Bitte erforderliche Form,
+   Nachweis, Rechtsgrundlage, Aufbewahrung und Zugriff prüfen. Ein
+   öffentliches Signaturverzeichnis ist im Entwurf nicht vorgesehen.
+   [BGB, insbesondere §§ 126 ff.](https://www.gesetze-im-internet.de/bgb/__126.html) ·
+   [DSGVO, insbesondere Art. 5, 6 und 13](https://eur-lex.europa.eu/eli/reg/2016/679/oj)
 
-- **AGPL-3.0** für alle
-- eine **kommerzielle Enterprise-Lizenz** für Organisationen, die die
-  Netzwerk-Copyleft-Pflicht aus §13 AGPL nicht erfüllen können
-
-Das setzt voraus, dass wir für jeden Teil des Codes die Rechte halten, ihn
-unter beiden Lizenzen zu vergeben. Beiträge Dritter, die nur unter AGPL
-hereinkommen, könnten nie in eine Enterprise-Auslieferung und ließen sich
-später kaum herauslösen.
-
-## Was bereits entschieden ist
-
-| | |
-|---|---|
-| Vorlage | Harmony Agreements v1.0 (04.07.2011), HA-CLA-I und HA-CLA-E, CC BY 3.0 |
-| Variante | **CLA**, nicht CAA — keine Vollabtretung, Contributor behält sein Copyright |
-| Outbound-Lizenz | **§2.3 Option Five** der Vorlage |
-| Anwendbares Recht | Deutschland (§6.1) |
-| Gerichtsstand | Berlin — entschieden, in §6.6 ergänzt |
-| Vertragspartei | Alpin Insight Solutions GmbH & Co. KG, Friedrichstraße 171, 10117 Berlin, AG Charlottenburg HRA 61945 B, vertreten durch die Alpin Insight Industrial GmbH (AG Charlottenburg HRB 255826 B), diese durch den Geschäftsführer Peter Rosemann |
-| Vertragsschluss | Kommentar des Contributors im ersten Pull Request, protokolliert durch einen Bot |
-
-Option Five bedeutet: wir dürfen einen Beitrag unter beliebiger Lizenz
-verwerten, auch proprietär, sind aber gebunden, ihn weiterhin unter der
-Open-Source-Lizenz auszuliefern, die am Einreichungstag galt. Ein Beitrag kann
-nicht nachträglich closed-source-only werden.
-
-## Offene Punkte
-
-### 1. Vollständigkeit der Vertragspartei
-
-Der Signaturblock ist vollständig ausgefüllt. Bitte um Bestätigung, dass die
-Vertretungskette KG → Komplementärin → Geschäftsführer korrekt abgebildet ist
-und die Registerangaben stimmen.
-
-Zusätzlich: Soll die KG selbst Rechteinhaberin sein, oder eine andere Einheit
-der Gruppe? Die Vereinbarung soll die gesamte `insight-ui*`-Familie abdecken,
-nicht nur ein Repository — §1 der Vorlage sieht das vor.
-
-### 2. §2.4 — Verzicht auf Urheberpersönlichkeitsrechte
-
-Die Vorlage lässt den Contributor auf die Geltendmachung von
-Urheberpersönlichkeitsrechten verzichten, „to the maximum extent permitted by
-law". Vor dem Hintergrund von § 29 UrhG: was bleibt davon nach deutschem Recht
-wirksam, und genügt die Öffnungsklausel?
-
-### 3. §2.1(b) — unbefristete, unwiderrufliche Lizenz an künftigen Werken
-
-Die Vereinbarung erfasst auch künftige Beiträge. Wie verhält sich das zu
-§ 40 UrhG (Kündbarkeit nach fünf Jahren) und § 41 UrhG (Rückrufsrecht wegen
-Nichtausübung)? Falls die Bindung insoweit nicht trägt: welche praktische
-Folge hat das für bereits ausgelieferte Enterprise-Versionen?
-
-### 4. §§ 4, 5 — Gewährleistung und Haftung als AGB
-
-Die Vereinbarung wird gegenüber allen Contributorn unverändert verwendet und
-ist damit AGB. Halten der Gewährleistungsausschluss (§4) und die
-Haftungsbegrenzung (§5) der Inhaltskontrolle nach §§ 305–310 BGB stand,
-insbesondere § 309 Nr. 7 BGB?
-
-### 5. Vertragsschluss per Kommentar
-
-Der Contributor antwortet im Pull Request mit einem festen Satz; ein Bot
-protokolliert Zeitpunkt, GitHub-Benutzernamen und die Zustimmung in einer
-Datei. Genügt das für einen wirksamen Vertragsschluss, und taugt das
-Protokoll als Nachweis der Rechteeinräumung?
-
-### 6. Contributor als Verbraucher
-
-Beiträge kommen weltweit und überwiegend unentgeltlich von Privatpersonen.
-Soweit diese Verbraucher sind: welche Folgen hat Art. 6 Rom-I für die
-Rechtswahl? Der Gerichtsstand Berlin ist gesetzt; wir bitten um Prüfung der
-Formulierung in §6.6, nicht der Wahl.
-
-### 7. Arbeitnehmer und Minderjährige
-
-§3(c) verlangt bei Angestellten die Zustimmung des Arbeitgebers und bei unter
-Achtzehnjährigen die der Eltern. Sollte für Beiträge im Rahmen eines
-Arbeitsverhältnisses zwingend Teil B (Entity) gezeichnet werden — auch mit
-Blick auf § 43 UrhG? Und ist die Elternzustimmung per Kommentar praktikabel,
-oder soll die Vereinbarung Minderjährige ausschließen?
-
-### 8. Englische Sprachfassung
-
-Der Text ist englisch, auch gegenüber deutschsprachigen Contributorn.
-Bestehen Bedenken, oder empfiehlt sich eine deutsche Fassung als
-verbindliche oder nachrichtliche Version?
-
-### 9. Signaturverzeichnis
-
-Name und GitHub-Benutzername der Zeichnenden stehen öffentlich im Repository.
-Das ist bei diesem Verfahren üblich und für den Nachweis erforderlich. Bitte um
-eine kurze Einordnung, ob daraus über die Vertragsdokumentation hinaus etwas
-zu veranlassen ist.
-
-## Was wir als Ergebnis brauchen
-
-1. Bestätigung oder Änderungsvorschläge zu den neun Punkten
-2. Freigabe des Textes zur Verwendung gegenüber Contributorn
-3. Bestätigung der Registerangaben im Signaturblock
-
-## Beigefügte Unterlagen
-
-| | |
-|---|---|
-| `CLA.md` | der zu prüfende Text |
-| `COMMERCIAL_LICENSE.md` | beide Lizenzen und der Enterprise-Umfang |
-| `LICENSE` | AGPL-3.0 im Wortlaut |
-| `CONTRIBUTING.md` | wie die Vereinbarung Contributorn begegnet |
-| `ha-cla-i-v1.pdf`, `ha-cla-e-v1.pdf` | die Harmony-Originale zum Abgleich |
+Als Ergebnis benötigen wir konkrete Textänderungen oder eine Freigabe der
+Fassung, die Bestätigung der Vertragspartei und ein freigegebenes
+Annahmeverfahren für beide Varianten.
