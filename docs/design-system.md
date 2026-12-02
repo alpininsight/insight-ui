@@ -53,6 +53,36 @@ radius, shadow and verbose utility patterns. Some replacement suggestions are
 older names; verify them against `input.css`, not as a separate token contract.
 This table is a starting point, not an inventory of every value.
 
+## Guaranteed Classes
+
+The package stylesheet holds the classes its own templates, Configs and scripts
+use, plus a fixed set that hosts and extensions can use without their own build.
+That set stays until 3.0 ([test](../tests/insight_ui/unit/test_guaranteed_classes.py));
+braces list the alternatives, `<family>` is one of the color families below:
+
+| Group | Classes |
+| --- | --- |
+| Colors | `{bg,fill,text}-insight-<family>`, `text-insight-<family>-text` |
+| Surfaces, borders, text | `bg-insight-{base,surface,raised,overlay}`, `border-insight-{surface,raised,overlay}`, `text-insight-{headline,body,muted,disabled,inverse}`, `text-insight-text-link` (the link color without the hover color and underline of `text-insight-link`) |
+| Shadows | `shadow-insight-{subtle,surface,raised,overlay,focus}`, `shadow-(--shadow-insight-{subtle,surface,raised,overlay})` |
+| Spacing | `{p,px,py,pt,pb,ps,pe,m,mx,my,mt,mb,ms,me,gap,gap-x,gap-y,space-x,space-y}-insight-{xs,s,m,l,xl}` |
+| Radii | `rounded-insight-{xs,s,m,l,xl,full,control,surface,raised,overlay}` |
+| Layout | `block`, `inline-block`, `inline`, `flex`, `inline-flex`, `grid`, `hidden`, `flex-row`, `flex-col`, `flex-wrap`, `flex-1`, `items-{start,center,end,stretch,baseline}`, `justify-{start,center,end,between,around,evenly}`, `grid-cols-{1,2,3,4}`, `text-{start,center,end}` |
+| Fixed white and black | `bg-white`, `bg-black`, `border-white`, `border-black` |
+
+White and black keep their color in both themes, which suits a few cases such
+as a white tile behind a dark brand logo. Most places need a token that switches
+(`bg-insight-base`, `text-insight-<family>-on-action` on a fill), so the token
+checker still flags them; mark a deliberate use with `{# tw-token-ok: reason #}`.
+Text, fill and stroke in white or black are not guaranteed.
+
+Variants (`md:`, `hover:`, `dark:`) and Tailwind's own scale (`p-2`, `gap-4`,
+`w-24`) are not guaranteed. They are in the file where a package template uses
+them and can disappear with any release; a missing class renders unstyled
+without an error. Build responsive layouts with the layout tags (`hbox`, `vbox`,
+`grid`), which bring their own classes. For anything else, use a component
+parameter, your own stylesheet or [your own build](#theming-a-host).
+
 ## Color Families
 
 `primary`, `secondary`, `success`, `warning`, `danger` and `info` share the same

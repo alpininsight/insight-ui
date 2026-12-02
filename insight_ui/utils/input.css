@@ -28,16 +28,32 @@
 @source "../configs/";
 @source "../static/insight_ui/js/";
 @source "../templatetags/";
-/* Public icon and family accent colors must not depend on host or docs templates. */
+/*
+* Guaranteed classes: host applications and extensions without their own build rely on the classes below
+* (docs/design-system.md, tests/insight_ui/unit/test_guaranteed_classes.py). Variants and the raw Tailwind scale are
+* not guaranteed.
+*/
+/* Color tokens; IconConfig.color_class composes some of them at runtime, which the scan does not see. */
 @source inline("{bg,fill,text}-insight-{primary,secondary,success,warning,danger,info}");
-@source inline("text-insight-text-{headline,body,muted,link}");
-/* Icon colors use the readable -text token of a color family (IconConfig.color_class). */
 @source inline("text-insight-{primary,secondary,success,warning,danger,info}-text");
-/* The shorthand utilities below were plain classes and always in the stylesheet; hosts may use them. */
+/* The link color without the hover color and underline of text-insight-link. */
+@source inline("text-insight-text-link");
+/* Keep black and white at least for backgrounds and borders. */
+@source inline("{bg,border}-{white,black}");
+/* Design roles: surfaces, borders, radii, text and shadows. */
 @source inline("bg-insight-{base,surface,raised,overlay}");
 @source inline("border-insight-{surface,raised,overlay}");
+@source inline("rounded-insight-{xs,s,m,l,xl,full,control,surface,raised,overlay}");
 @source inline("text-insight-{headline,body,muted,disabled,inverse}");
 @source inline("shadow-insight-{subtle,surface,raised,overlay,focus}");
+/* Spacing tokens for every property. */
+@source inline("{p,px,py,pt,pb,ps,pe,m,mx,my,mt,mb,ms,me,gap,gap-x,gap-y,space-x,space-y}-insight-{xs,s,m,l,xl}");
+/* Layout base classes without variants; responsive layouts come from the layout tags. */
+@source inline("{block,inline-block,inline,flex,inline-flex,grid,hidden,flex-row,flex-col,flex-wrap,flex-1}");
+@source inline("items-{start,center,end,stretch,baseline}");
+@source inline("justify-{start,center,end,between,around,evenly}");
+@source inline("grid-cols-{1,2,3,4}");
+@source inline("text-{start,center,end}");
 /* Tailwind's form of the shadows shares one box-shadow list with ring-*, for a shadow and a ring on one element. */
 @source inline("shadow-(--shadow-insight-{subtle,surface,raised,overlay})");
 
@@ -549,14 +565,14 @@
     * Responsive sizing: smaller on mobile, larger on desktop (md:).
     * Font weight decreases with heading level for visual hierarchy.
     */
-    h1 { @apply text-4xl md:text-5xl font-bold text-insight-text-headline; }
-    h2 { @apply text-2xl md:text-3xl font-medium text-insight-text-headline; }
-    h3 { @apply text-xl md:text-2xl font-medium text-insight-text-headline; }
-    h4 { @apply text-lg md:text-xl font-normal text-insight-text-headline; }
-    h5 { @apply text-base md:text-lg font-normal text-insight-text-headline; }
+    h1 { @apply text-4xl md:text-5xl font-bold text-insight-headline; }
+    h2 { @apply text-2xl md:text-3xl font-medium text-insight-headline; }
+    h3 { @apply text-xl md:text-2xl font-medium text-insight-headline; }
+    h4 { @apply text-lg md:text-xl font-normal text-insight-headline; }
+    h5 { @apply text-base md:text-lg font-normal text-insight-headline; }
 
     /* Horizontal rule uses caption color for subtle separation */
-    hr { @apply text-insight-text-muted; }
+    hr { @apply text-insight-muted; }
 
     /*
     * Custom scrollbar styling.
@@ -909,7 +925,7 @@
 
     /* Navbar top-level link - horizontal navigation bar */
     .insight-nav-link {
-        @apply text-insight-text-body transition-colors duration-200;
+        @apply text-insight-body transition-colors duration-200;
     }
     .insight-nav-link:hover {
         @apply text-insight-text-link;
@@ -922,10 +938,10 @@
 
     /* Navbar dropdown item - items within a dropdown menu */
     .insight-nav-dropdown-item {
-        @apply text-insight-text-headline transition-colors duration-200;
+        @apply text-insight-headline transition-colors duration-200;
     }
     .insight-nav-dropdown-item:hover {
-        @apply bg-insight-bg-base;
+        @apply bg-insight-base;
     }
     .insight-nav-dropdown-item[aria-current="page"],
     .insight-nav-dropdown-item[aria-current="location"] {
@@ -934,10 +950,10 @@
 
     /* Sidebar link - vertical navigation with left border indicator */
     .insight-sidebar-link {
-        @apply border-s border-insight-border-surface transition-colors duration-200;
+        @apply border-s border-insight-surface transition-colors duration-200;
     }
     .insight-sidebar-link:hover {
-        @apply border-insight-text-body text-insight-text-body;
+        @apply border-insight-text-body text-insight-body;
     }
     .insight-sidebar-link[aria-current="page"],
     .insight-sidebar-link[aria-current="location"] {
@@ -1124,7 +1140,7 @@
 
     /* Plain: text color of the theme without border, grey on hover; for icon buttons like close or copy. */
     .btn-plain {
-        @apply text-insight-text-headline;
+        @apply text-insight-headline;
     }
     .btn-plain:where(:not(:disabled, [aria-disabled="true"], .btn-disabled)):hover {
         background-color: color-mix(in srgb, currentColor 15%, transparent);
@@ -1142,12 +1158,12 @@
         @apply bg-insight-text-disabled border-insight-text-disabled text-insight-inverse dark:text-insight-muted;
     }
     .btn-outline:is(:disabled, [aria-disabled="true"], .btn-disabled) {
-        @apply border-insight-text-disabled text-insight-text-disabled;
+        @apply border-insight-text-disabled text-insight-disabled;
     }
     .btn-subtle:is(:disabled, [aria-disabled="true"], .btn-disabled),
     .btn-link:is(:disabled, [aria-disabled="true"], .btn-disabled),
     .btn-plain:is(:disabled, [aria-disabled="true"], .btn-disabled) {
-        @apply text-insight-text-disabled;
+        @apply text-insight-disabled;
     }
 
     /*
@@ -1221,13 +1237,13 @@
     * Includes focus ring, placeholder styling, disabled state.
     */
     .input {
-        @apply w-full bg-insight-bg-base border border-insight-border-surface rounded-insight-control shadow-insight-subtle px-3 py-2 text-sm text-insight-text-headline focus:outline-2 focus:outline-offset-0 focus:outline-insight-primary focus:border-insight-primary transition-colors duration-200;
+        @apply w-full bg-insight-base border border-insight-surface rounded-insight-control shadow-insight-subtle px-3 py-2 text-sm text-insight-headline focus:outline-2 focus:outline-offset-0 focus:outline-insight-primary focus:border-insight-primary transition-colors duration-200;
 
         &:disabled {
-            @apply bg-insight-raised text-insight-text-disabled cursor-not-allowed;
+            @apply bg-insight-raised text-insight-disabled cursor-not-allowed;
 
             &::placeholder {
-                @apply text-insight-text-disabled;
+                @apply text-insight-disabled;
             }
         }
     }
@@ -1245,7 +1261,7 @@
             @apply cursor-not-allowed;
 
             &::placeholder {
-                @apply text-insight-text-disabled;
+                @apply text-insight-disabled;
             }
         }
     }
@@ -1297,7 +1313,7 @@
     /* Neutral */
     .choice-neutral {
         border-width: 1px;
-        @apply text-insight-text-body;
+        @apply text-insight-body;
         background-color: color-mix(in srgb, var(--color-insight-text-body) 8%, transparent);
     }
     :not(:checked, :disabled) + .choice-neutral:hover,
@@ -1305,11 +1321,11 @@
         background-color: color-mix(in srgb, var(--color-insight-text-body) 14%, transparent);
     }
     :checked + .choice-neutral {
-        @apply bg-insight-bg-base text-insight-text-headline shadow-insight-subtle;
+        @apply bg-insight-base text-insight-headline shadow-insight-subtle;
         border-color: color-mix(in srgb, var(--color-insight-text-muted) 55%, transparent);
 
         @variant dark {
-            @apply bg-insight-bg-overlay;
+            @apply bg-insight-overlay;
             border-color: color-mix(in srgb, var(--color-insight-text-muted) 70%, transparent);
         }
     }
@@ -1348,10 +1364,10 @@
 
     /* Disabled: no fill while off, so it differs from a faint unselected choice; grey fill while selected. */
     :disabled + .choice {
-        @apply text-insight-text-disabled cursor-not-allowed shadow-none;
+        @apply text-insight-disabled cursor-not-allowed shadow-none;
     }
     :disabled:not(:checked) + .choice {
-        @apply bg-transparent border-insight-border-surface;
+        @apply bg-transparent border-insight-surface;
     }
     :checked:disabled + .choice {
         @apply bg-insight-text-disabled border-insight-text-disabled text-insight-inverse dark:text-insight-muted;
@@ -1377,7 +1393,7 @@
         }
     }
     .choice-group-neutral {
-        @apply bg-insight-bg-raised border border-insight-border-raised dark:bg-insight-bg-base dark:border-insight-border-overlay;
+        @apply bg-insight-raised border border-insight-raised dark:bg-insight-base dark:border-insight-overlay;
     }
     .choice-group-subtle {
         background-color: color-mix(in srgb, var(--tone-ink) 12%, transparent);
@@ -1388,7 +1404,7 @@
     * On: track in the control color with a larger thumb in the color on it. Logical insets mirror it in RTL.
     */
     .switch-track {
-        @apply relative shrink-0 w-11 h-6 bg-insight-bg-raised border-2 border-insight-text-muted rounded-insight-full transition-colors;
+        @apply relative shrink-0 w-11 h-6 bg-insight-raised border-2 border-insight-text-muted rounded-insight-full transition-colors;
 
         &::after {
             content: "";
@@ -1476,12 +1492,12 @@
     .range-thumb::-webkit-slider-thumb {
         -webkit-appearance: none;
         appearance: none;
-        @apply size-6 bg-insight-bg-base border-2 rounded-insight-full cursor-pointer -mt-2;
+        @apply size-6 bg-insight-base border-2 rounded-insight-full cursor-pointer -mt-2;
         border-color: var(--tone-fill);
     }
 
     .range-thumb::-moz-range-thumb {
-        @apply size-6 bg-insight-bg-base border-2 rounded-insight-full cursor-pointer;
+        @apply size-6 bg-insight-base border-2 rounded-insight-full cursor-pointer;
         border-color: var(--tone-fill);
     }
 

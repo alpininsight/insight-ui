@@ -119,13 +119,23 @@ function validateCssOutput(sourceFile, source, output) {
     const colorFamilies = [
         ["bg", "background-color", semanticColors],
         ["fill", "fill", semanticColors],
-        ["text", "color", [...semanticColors, "text-headline", "text-body", "text-muted", "text-link"]],
+        ["text", "color", semanticColors],
+    ];
+    // Icon colors (IconConfig.color_class): family -text tokens, text roles as shorthand, the link color in long form.
+    const iconColors = [
+        ...semanticColors.map((color) => [`text-insight-${color}-text`, `${color}-text`]),
+        ...["headline", "body", "muted"].map((role) => [`text-insight-${role}`, `text-${role}`]),
+        ["text-insight-text-link", "text-link"],
     ];
     const requiredPatterns = [
         ...colorFamilies.flatMap(([prefix, property, colors]) => colors.map((color) => [
             `.${prefix}-insight-${color}`,
             new RegExp(`\\.${prefix}-insight-${color}\\{[^}]*${property}:\\s*var\\(--color-insight-${color}\\)`),
         ])),
+        ...iconColors.map(([className, token]) => [
+            `.${className}`,
+            new RegExp(`\\.${className}\\{[^}]*color:\\s*var\\(--color-insight-${token}\\)`),
+        ]),
         [".btn-primary", /\.btn-primary[,{]/],
         [".btn-light", /\.btn-light[,{]/],
         [".btn-outline", /\.btn-outline\{/],
