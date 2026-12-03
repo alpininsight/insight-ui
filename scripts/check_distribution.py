@@ -25,6 +25,7 @@ DOC_ASSETS = {"insight-ui-demo-container", "insight-ui-demo-sandbox", "insight-u
 METADATA_PATH_DEPTH = 2
 REQUIRED = {
     "insight_ui/__init__.py",
+    "insight_ui/py.typed",
     "insight_ui/templates/insight_ui/base.html",
     "insight_ui/utils/input.css",
     "insight_ui/static/insight_ui/css/tailwind.css",
