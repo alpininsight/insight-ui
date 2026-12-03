@@ -112,16 +112,17 @@ from django.utils.translation import override
 from insight_ui import configs
 from insight_ui.configs import ExamplePanelConfig
 from insight_ui.templatetags import insight_tags
-from tests.insight_ui.unit.configs.test_docstring_integrity import validate_config_docs
+from insight_ui.testing import config_problems, tag_problems
 
 assert 'ExamplePanelConfig' in configs.__all__
 assert is_dataclass(ExamplePanelConfig)
 assert get_type_hints(ExamplePanelConfig) == {'tag_id': str}
 config_fields = {field.name: field for field in fields(ExamplePanelConfig)}
 assert config_fields['tag_id'].default == ''
+assert config_problems(configs) == []
 with override('en'):
-    validate_config_docs(ExamplePanelConfig)
     assert str(config_fields['tag_id'].metadata['doc']).strip()
+assert [problem for problem in tag_problems(insight_tags.register) if problem.startswith('example_panel:')] == []
 
 # __example__ is indented source text. Only consume the scaffold's literal arguments;
 # do not evaluate arbitrary example code as part of discovery or documentation rendering.
@@ -228,11 +229,22 @@ def test_changes_during_apply_are_preserved(
     assert source_snapshot(public) == before
 
 
+def require_symlinks(directory: Path) -> None:
+    """Skip when this system may not create symlinks (Windows without developer mode or admin rights)."""
+    probe = directory / "symlink-probe"
+    try:
+        probe.symlink_to(directory)
+    except OSError:
+        pytest.skip("creating symlinks needs extra rights on this system")
+    probe.unlink()
+
+
 @pytest.mark.parametrize("kind", ["file", "parent", "dangling"])
 def test_redirected_targets_never_write_outside_checkout(
     scaffold: tuple[Command, Path, io.StringIO], tmp_path: Path, kind: str
 ) -> None:
     """Protect both existing files and new targets redirected through symlinks."""
+    require_symlinks(tmp_path)
     command, public, _ = scaffold
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -261,6 +273,7 @@ def test_redirect_after_planning_is_rejected(
     scaffold: tuple[Command, Path, io.StringIO], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Check path ownership again before applying an already validated plan."""
+    require_symlinks(tmp_path)
     command, public, _ = scaffold
     target = public / "insight_ui/configs/utils.py"
     outside = tmp_path / "outside.py"
@@ -320,6 +333,11 @@ def test_optional_js_selector_matches_template(scaffold: tuple[Command, Path, io
     script = (package / "static/insight_ui/js/insight-ui-example-panel.js").read_text()
     assert "data-insight-example-panel" in template
     assert 'querySelectorAll("[data-insight-example-panel]")' in script
+    # The license test requires the SPDX header in every package script.
+    # REUSE-IgnoreStart
+    assert script.startswith("// SPDX-FileCopyrightText: ")
+    assert "// SPDX-License-Identifier: AGPL-3.0-only" in script.splitlines()[1]
+    # REUSE-IgnoreEnd
     assert "Register the class in insight-ui-init.js" in output.getvalue()
     assert "Add component render/behavior tests" in output.getvalue()
 

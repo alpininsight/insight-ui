@@ -4,6 +4,7 @@
 
 import argparse
 import importlib
+import json
 import os
 import secrets
 import shutil
@@ -73,7 +74,7 @@ def check_component() -> None:
     from insight_ui.config import get_config  # noqa: PLC0415
 
     rendered = Template(
-        '{% load insight_tags %}{% button label="Distribution smoke" type="primary" tag_id="distribution-smoke" %}'
+        '{% load insight_tags %}{% button label="Distribution smoke" color="primary" tag_id="distribution-smoke" %}'
     ).render(Context(get_config()))
     expected = ("<button", 'id="distribution-smoke"', "btn-primary", "Distribution smoke", "</button>")
     if not all(fragment in rendered for fragment in expected):
@@ -118,6 +119,83 @@ def check_base_page() -> None:
         raise RuntimeError(message)
 
 
+def check_translations(package: Path) -> None:
+    """Require app-local DE/EN SSR and the JS catalog in the installed artifact."""
+    import gettext  # noqa: PLC0415
+
+    from django.template import Context, Template  # noqa: PLC0415
+    from django.template.loader import render_to_string  # noqa: PLC0415
+    from django.test import RequestFactory  # noqa: PLC0415
+    from django.utils.translation import override  # noqa: PLC0415
+    from django.views.i18n import JavaScriptCatalog  # noqa: PLC0415
+    from insight_ui.config import get_config  # noqa: PLC0415
+    from insight_ui.configs import (  # noqa: PLC0415
+        FooterConfig,
+        FooterContactConfig,
+        LegalNoticeConfig,
+        NavbarConfig,
+        SearchBarConfig,
+    )
+
+    # Source texts of the rendered shell; the expected German comes from the installed catalog, so the smoke checks
+    # that the artifact ships and activates its catalogs, not the wording.
+    messages = (
+        "Contact",
+        "Imprint",
+        "Privacy",
+        "Do you have any questions or feedback?",
+        "All rights reserved.",
+        "Main navigation",
+        "Side navigation",
+        "Search results",
+        "No results found",
+        "Toggle theme",
+        "Open menu",
+        "Close",
+    )
+    skip_link = "Jump to main content"
+    installed = {}
+    for domain in ("django", "djangojs"):
+        catalog = package / f"locale/de/LC_MESSAGES/{domain}.mo"
+        require_origin(catalog, package)
+        with catalog.open("rb") as stream:
+            installed[domain] = gettext.GNUTranslations(stream)
+    german = {message: installed["django"].gettext(message) for message in (*messages, skip_link)}
+    copy = installed["djangojs"].gettext("Copy")
+    untranslated = [message for message, text in {**german, "Copy": copy}.items() if text == message]
+    if untranslated:
+        message = f"Installed German catalogs do not translate: {untranslated}"
+        raise RuntimeError(message)
+    context = {
+        **get_config(),
+        "footer": FooterConfig(
+            contact=FooterContactConfig(email="team@example.com", imprint_url="/imprint/", privacy_url="/privacy/"),
+            legal=LegalNoticeConfig(year=2026, holder="Example"),
+        ),
+        "navbar": NavbarConfig(show_theme_toggle=True, hide_login=True),
+        "search": SearchBarConfig(enable_search=True),
+    }
+    template = Template(
+        "{% load insight_tags layout_tags %}{% navbar config=navbar %}{% footer config=footer %}"
+        "{% search_bar config=search %}{% sidebar static=False %}Contents{% endsidebar %}"
+        '{% modal id="i18n-smoke" title="Example" %}Content{% endmodal %}'
+    )
+    for language in ("de", "en"):
+        with override(language):
+            rendered = template.render(Context(context))
+            base = render_to_string("insight_ui/base.html", get_config())
+            catalog = JavaScriptCatalog.as_view(packages=["insight_ui"])(RequestFactory().get("/jsi18n/"))
+        expected = [german[source] if language == "de" else source for source in messages]
+        skip = german[skip_link] if language == "de" else skip_link
+        if not all(text in rendered for text in expected) or skip not in base:
+            message = f"Installed app-local {language} shell translations are incomplete."
+            raise RuntimeError(message)
+        # Django serializes the JavaScript catalog with json.dumps, so the entry is built the same way.
+        if language == "de" and f'"Copy": {json.dumps(copy)}' not in catalog.content.decode():
+            message = "Installed German JavaScript catalog is missing."
+            raise RuntimeError(message)
+
+
 def probe(environment: Path) -> None:
     """Run a minimal, local-only Django host inside the artifact's environment."""
     if not sys.flags.isolated or Path(sys.prefix).resolve() != environment.resolve() or sys.prefix == sys.base_prefix:
@@ -147,14 +225,19 @@ def probe(environment: Path) -> None:
             "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
             "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},
         },
-        INSIGHT_UI={"assets": {"cdn_enabled": False, "use_minified": False}, "use_tailwind_cli": False},
+        INSIGHT_UI={"assets": {"cdn_enabled": False, "use_minified": False}},
         DEFAULT_AUTO_FIELD="django.db.models.BigAutoField",
+        LANGUAGE_CODE="en",
+        LANGUAGES=[("en", "English"), ("de", "Deutsch")],
+        USE_I18N=True,
+        LOCALE_PATHS=[],
     )
     django.setup()
     call_command("check", verbosity=0, fail_level="WARNING")
     check_component()
     check_assets(package, static_root)
     check_base_page()
+    check_translations(package)
     check_imports(environment)
     sys.stdout.write(f"Imports, Django check, button, strict collectstatic and base-page render passed: {package}\n")
 
