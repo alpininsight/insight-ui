@@ -559,6 +559,21 @@
     hr { @apply text-insight-text-muted; }
 
     /*
+    * Keyboard focus: one style for everything that takes focus, instead of each browser's own ring.
+    * The offset puts the outline on the page background, not on a fill. :where() keeps the specificity at 0,
+    * so a component (inset outline in the accordion, the focus border of fields) or a host overrides it.
+    * The color is set without focus as well: transition-colors also animates outline-color, which would
+    * otherwise fade in from the text color.
+    */
+    :where(a[href], button, summary, input, select, textarea, [tabindex]) {
+        outline-color: var(--color-insight-focus);
+    }
+    :where(a[href], button, summary, input, select, textarea, [tabindex]):focus-visible {
+        outline: 2px solid var(--color-insight-focus);
+        outline-offset: 2px;
+    }
+
+    /*
     * Custom scrollbar styling.
     * Two implementations for cross-browser support:
     * - Firefox/Standard: scrollbar-color property
@@ -1221,7 +1236,7 @@
     * Includes focus ring, placeholder styling, disabled state.
     */
     .input {
-        @apply w-full bg-insight-bg-base border border-insight-border-surface rounded-insight-control shadow-insight-subtle px-3 py-2 text-sm text-insight-text-headline focus:outline-2 focus:outline-offset-0 focus:outline-insight-primary focus:border-insight-primary transition-colors duration-200;
+        @apply w-full bg-insight-bg-base border border-insight-border-surface rounded-insight-control shadow-insight-subtle px-3 py-2 text-sm text-insight-text-headline outline-insight-primary focus:outline-2 focus:outline-offset-0 focus:border-insight-primary transition-colors duration-200;
 
         &:disabled {
             @apply bg-insight-raised text-insight-text-disabled cursor-not-allowed;
@@ -1271,7 +1286,7 @@
     * outline options share their borders. Size and outline corners come from the template.
     */
     .choice {
-        @apply relative flex gap-2 items-center justify-center border-2 border-transparent select-none cursor-pointer transition-colors;
+        @apply relative flex gap-2 items-center justify-center border-2 border-transparent select-none cursor-pointer transition-colors outline-insight-focus;
     }
     :checked + .choice {
         z-index: 1;
@@ -1283,7 +1298,7 @@
     }
     :focus-visible + .choice {
         z-index: 2;
-        @apply outline-2 outline-offset-2 outline-insight-focus;
+        @apply outline-2 outline-offset-2;
     }
     .choice-text {
         @apply inline-flex flex-col;
@@ -1388,7 +1403,7 @@
     * On: track in the control color with a larger thumb in the color on it. Logical insets mirror it in RTL.
     */
     .switch-track {
-        @apply relative shrink-0 w-11 h-6 bg-insight-bg-raised border-2 border-insight-text-muted rounded-insight-full transition-colors;
+        @apply relative shrink-0 w-11 h-6 bg-insight-bg-raised border-2 border-insight-text-muted rounded-insight-full transition-colors outline-insight-focus;
 
         &::after {
             content: "";
@@ -1406,7 +1421,7 @@
         }
     }
     :focus-visible + .switch-track {
-        @apply outline-2 outline-offset-2 outline-insight-focus;
+        @apply outline-2 outline-offset-2;
     }
     :disabled + .switch-track {
         @apply opacity-50 cursor-not-allowed;
@@ -1486,8 +1501,20 @@
     }
 
     /*
-    * Dual slider: two inputs lie on top of each other. Only their thumbs take pointer events, and the
-    * focus ring sits on the focused thumb because each input spans the whole track.
+    * Focus shows on the thumb, not around the input: the inputs of the dual slider span the same track, so only
+    * the thumb tells which one has focus, and the single slider looks the same. A ring, as the dual slider had
+    * before; its offset takes the page background instead of white.
+    */
+    .range-thumb:focus-visible::-webkit-slider-thumb {
+        @apply ring-2 ring-insight-focus ring-offset-2 ring-offset-insight-bg-base;
+    }
+
+    .range-thumb:focus-visible::-moz-range-thumb {
+        @apply ring-2 ring-insight-focus ring-offset-2 ring-offset-insight-bg-base;
+    }
+
+    /*
+    * Dual slider: two inputs lie on top of each other. Only their thumbs take pointer events.
     */
     /* Chromium places the thumb relative to the input's own track: an invisible track as high as the
        single slider's lets the shared -mt-2 center the thumb on the visible track behind it. */
@@ -1505,14 +1532,6 @@
 
     .slider-dual-container .range-thumb::-moz-range-thumb {
         @apply pointer-events-auto;
-    }
-
-    .slider-dual-container .range-thumb:focus-visible::-webkit-slider-thumb {
-        @apply ring-2 ring-insight-focus ring-offset-2;
-    }
-
-    .slider-dual-container .range-thumb:focus-visible::-moz-range-thumb {
-        @apply ring-2 ring-insight-focus ring-offset-2;
     }
 
     /*

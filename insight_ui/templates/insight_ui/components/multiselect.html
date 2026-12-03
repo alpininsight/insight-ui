@@ -9,7 +9,7 @@
         </div>
     {% endif %}
     <div class="relative">
-        <div class="selected input flex flex-wrap gap-1 items-center">
+        <div class="selected input flex flex-wrap gap-1 items-center focus-within:outline-2 focus-within:outline-offset-0 focus-within:border-insight-primary">
             <span class="tags flex flex-wrap gap-1"></span>
             <input id="{{ multiselect_config.field_id }}-search" type="text" class="search flex-1 min-w-15 text-sm outline-hidden" placeholder="{% trans 'Type to search...' %}" role="combobox" aria-labelledby="{{ multiselect_config.field_id }}-label" aria-controls="{{ multiselect_config.field_id }}-listbox" aria-activedescendant="" aria-autocomplete="list" aria-expanded="false"{% include "insight_ui/components/_form_field_aria.html" with field_id=multiselect_config.field_id help_text=multiselect_config.help_text error_text=multiselect_config.error_text disabled=multiselect_config.disabled disabled_reason=multiselect_config.disabled_reason %}{% if multiselect_config.disabled %} disabled{% endif %}>
         </div>

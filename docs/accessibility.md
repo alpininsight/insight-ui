@@ -24,6 +24,17 @@ A component, passing unit suite or clean scanner result cannot establish that.
 - Keep keyboard focus visible and in a logical order, including after HTMX
   replacements. Remove event handlers and focus traps when components close or
   are destroyed; repeated initialization must not duplicate behavior.
+- The stylesheet gives everything that takes keyboard focus (links, buttons,
+  `summary`, form controls, elements with `tabindex`) one focus style: a 2px
+  outline in `insight-focus`, 2px outside the element, so it sits on the page
+  background instead of a fill and looks the same in every browser. Do not hide
+  it with `outline-hidden` unless another element shows the focus instead: a
+  full-width element in a container that clips its overflow takes the outline
+  inside (`focus-visible:-outline-offset-2`), a slider shows a ring on its
+  thumb, form fields keep their own focus border, and a field made of several
+  elements, such as the multiselect, shows it on the surrounding box with
+  `focus-within:`. The rule has zero specificity, so a host's own focus style
+  replaces it.
 
 For modal interactions, move focus inside on opening, contain Tab/Shift+Tab,
 provide a visible close control and Escape dismissal, then restore focus to the
