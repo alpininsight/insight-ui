@@ -17,7 +17,7 @@ SOURCE_ROOT = Path(__file__).resolve().parent.parent
 REQUIRED_ASSETS = {"insight_ui/css/tailwind.css", "insight_ui/js/insight-ui-init.js"}
 PUBLIC_MODULES = ("insight_ui", "django", "markdown", "defusedxml")
 STEP_TIMEOUT = 600
-urlpatterns = []
+urlpatterns: list[object] = []
 
 
 def find_archives(directory: Path) -> list[Path]:
@@ -63,9 +63,13 @@ def check_imports(environment: Path) -> Path:
     for name in PUBLIC_MODULES:
         importlib.import_module(name)
     for name, module in tuple(sys.modules.items()):
-        if name.split(".")[0] in PUBLIC_MODULES and getattr(module, "__file__", None):
-            require_origin(Path(module.__file__), environment)
-    return Path(sys.modules["insight_ui"].__file__).resolve().parent
+        if name.split(".")[0] in PUBLIC_MODULES and (file := getattr(module, "__file__", None)):
+            require_origin(Path(file), environment)
+    package_file = sys.modules["insight_ui"].__file__
+    if package_file is None:
+        message = "insight_ui was imported without a file location."
+        raise RuntimeError(message)
+    return Path(package_file).resolve().parent
 
 
 def check_component() -> None:
@@ -123,6 +127,7 @@ def check_translations(package: Path) -> None:
     """Require app-local DE/EN SSR and the JS catalog in the installed artifact."""
     import gettext  # noqa: PLC0415
 
+    from django.http import HttpResponse  # noqa: PLC0415
     from django.template import Context, Template  # noqa: PLC0415
     from django.template.loader import render_to_string  # noqa: PLC0415
     from django.test import RequestFactory  # noqa: PLC0415
@@ -184,14 +189,16 @@ def check_translations(package: Path) -> None:
         with override(language):
             rendered = template.render(Context(context))
             base = render_to_string("insight_ui/base.html", get_config())
-            catalog = JavaScriptCatalog.as_view(packages=["insight_ui"])(RequestFactory().get("/jsi18n/"))
+            response = JavaScriptCatalog.as_view(packages=["insight_ui"])(RequestFactory().get("/jsi18n/"))
         expected = [german[source] if language == "de" else source for source in messages]
         skip = german[skip_link] if language == "de" else skip_link
         if not all(text in rendered for text in expected) or skip not in base:
             message = f"Installed app-local {language} shell translations are incomplete."
             raise RuntimeError(message)
         # Django serializes the JavaScript catalog with json.dumps, so the entry is built the same way.
-        if language == "de" and f'"Copy": {json.dumps(copy)}' not in catalog.content.decode():
+        if language == "de" and (
+            not isinstance(response, HttpResponse) or f'"Copy": {json.dumps(copy)}' not in response.content.decode()
+        ):
             message = "Installed German JavaScript catalog is missing."
             raise RuntimeError(message)
 

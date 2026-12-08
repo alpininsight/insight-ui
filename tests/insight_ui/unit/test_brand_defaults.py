@@ -83,3 +83,14 @@ def test_navbar_brand_defaults_can_use_configured_mark() -> None:
     assert navbar_brand.mark.primary_text == "Acme"
     assert navbar_brand.mark.secondary_text == "Develop"
     assert navbar_brand.mark.logo.alt == "Acme Login Logo"
+
+
+@override_settings(INSIGHT_UI={"brand": {"mark": None, "footer_text": "Acme"}})
+def test_brand_without_mark_has_no_logo() -> None:
+    """A brand without a mark builds the footer without a logo instead of failing."""
+    description = get_footer_description_defaults()
+
+    assert get_brand_logo_config() is None
+    assert description.logo is None
+    assert description.title == ""
+    assert description.text == "Acme"

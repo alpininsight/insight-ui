@@ -692,10 +692,13 @@ def _get_available_icon_names() -> tuple[str, ...] | None:
     if not django.apps.apps.ready:
         return None
 
+    from django.template.backends.django import Template as DjangoTemplate  # noqa: PLC0415
     from django.template.loader import get_template  # noqa: PLC0415
 
     try:
         template = get_template("insight_ui/components/icons.html")
+        if not isinstance(template, DjangoTemplate):
+            return None
         template_path = Path(template.origin.name)
         template_content = template_path.read_text(encoding="utf-8")
 

@@ -144,20 +144,6 @@ plugins = ["mypy_django_plugin.main"]
 # then delete its line; new modules must pass without an entry. The block goes once the list is empty.
 [[tool.mypy.overrides]]
 module = [
-    "insight_ui",
-    "insight_ui.brand",
-    "insight_ui.configs.list",
-    "insight_ui.configs.types",
-    "insight_ui.configs.utils",
-    "insight_ui.context_processors",
-    "insight_ui.management.commands.compile_icons",
-    "insight_ui.templatetags.insight_tags",
-    "scripts.check_design_tokens",
-    "scripts.check_distribution",
-    "scripts.hatch_i18n",
-    "scripts.smoke_distribution",
-    "scripts.sort_utility_classes",
-    "scripts.verify_cdn_assets",
     "tests.browser.button_download_smoke",
     "tests.browser.outline_ink_smoke",
     "tests.conftest",
