@@ -31,10 +31,10 @@ repos:
 
   # Ruff lint + format
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.6
+    rev: v0.17.6
     hooks:
-      - id: ruff
-        args: ["--fix"]
+      - id: ruff-check
+        args: ["--exit-non-zero-on-fix", "--fix"]
         stages: [pre-commit, pre-push]
       - id: ruff-format
         stages: [pre-commit, pre-push]

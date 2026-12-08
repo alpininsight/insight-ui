@@ -129,13 +129,7 @@ def check_translations(package: Path) -> None:
     from django.utils.translation import override  # noqa: PLC0415
     from django.views.i18n import JavaScriptCatalog  # noqa: PLC0415
     from insight_ui.config import get_config  # noqa: PLC0415
-    from insight_ui.configs import (  # noqa: PLC0415
-        FooterConfig,
-        FooterContactConfig,
-        LegalNoticeConfig,
-        NavbarConfig,
-        SearchBarConfig,
-    )
+    from insight_ui.configs import FooterConfig, FooterContactConfig, LegalNoticeConfig, NavbarConfig, SearchBarConfig  # noqa: PLC0415
 
     # Source texts of the rendered shell; the expected German comes from the installed catalog, so the smoke checks
     # that the artifact ships and activates its catalogs, not the wording.
