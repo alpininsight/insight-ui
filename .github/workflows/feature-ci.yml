@@ -140,9 +140,9 @@ jobs:
           enable-cache: false
       - run: uv sync --locked --all-groups
       - name: Verify native downloads without page JavaScript
-        run: uv run --no-sync --with playwright==1.64.0 python -m tests.browser.button_download_smoke
+        run: uv run --no-sync python -m tests.browser.button_download_smoke
       - name: Verify compiled outline ink in both themes
-        run: uv run --no-sync --with playwright==1.64.0 python -m tests.browser.outline_ink_smoke
+        run: uv run --no-sync python -m tests.browser.outline_ink_smoke
 
   distribution:
     name: Wheel and sdist installation

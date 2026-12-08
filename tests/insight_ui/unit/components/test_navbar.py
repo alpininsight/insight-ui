@@ -21,6 +21,7 @@ from insight_ui.configs.navigation import (
 from insight_ui.configs.utils import BrandMarkConfig, LogoConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestNavbar(TemplateTagsTestCase):
@@ -83,7 +84,7 @@ class TestNavbar(TemplateTagsTestCase):
         assert trigger is not None
         assert menu is not None
         # State class: menu must be hidden initially (JS toggles this)
-        assert "hidden" in menu.get("class", [])
+        assert "hidden" in menu.get_attribute_list("class")
 
     def test_navbar_language_form_preserves_return_url(self) -> None:
         """The nested language form receives the host's canonical GET URL."""
@@ -246,10 +247,10 @@ class TestNavbar(TemplateTagsTestCase):
         )
         soup = BeautifulSoup(rendered, "html.parser")
 
-        brand_link = soup.find("a", href="/")
+        brand_link = found(soup.find("a", href="/"))
         assert not brand_link.has_attr("aria-label")
         assert brand_link.get_text(" ", strip=True) == "Insight UI"
-        assert brand_link.find("img")["alt"] == ""
+        assert found(brand_link.find("img"))["alt"] == ""
         assert brand_link.find("svg") is None
 
     def test_navbar_link_config_warns_without_request_url_modal_id_or_dropdown(self) -> None:
@@ -390,7 +391,7 @@ def test_external_navbar_link_tells_screen_readers_about_the_new_tab() -> None:
         )
     )
 
-    assert soup.find("a", href="https://example.com/").get_text(" ", strip=True) == "Docs (opens in a new tab)"
+    assert found(soup.find("a", href="https://example.com/")).get_text(" ", strip=True) == "Docs (opens in a new tab)"
     assert "Home" in [link.get_text(" ", strip=True) for link in soup.find_all("a", href="/")]
 
 
@@ -405,4 +406,4 @@ def test_brand_logo_without_wordmark_keeps_its_name() -> None:
     mark = BrandMarkConfig(logo=LogoConfig(url="insight_ui/svg/insight-ui-logo.svg", alt="Insight UI"))
     soup = render_navbar(NavbarConfig(brand=NavbarBrandConfig(request_url="/home/", mark=mark)))
 
-    assert soup.find("a", href="/home/").find("img")["alt"] == "Insight UI"
+    assert found(found(soup.find("a", href="/home/")).find("img"))["alt"] == "Insight UI"

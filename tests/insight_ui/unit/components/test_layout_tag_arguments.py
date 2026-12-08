@@ -9,6 +9,8 @@ from bs4 import BeautifulSoup
 from django.template import Context, Template
 from django.utils.functional import lazy
 
+from tests.soup import found
+
 
 def render(body: str, context: dict | None = None) -> BeautifulSoup:
     """Render a template snippet with layout_tags loaded."""
@@ -18,7 +20,7 @@ def render(body: str, context: dict | None = None) -> BeautifulSoup:
 
 def test_filters_on_literals_are_applied() -> None:
     """A filter on a quoted value is applied instead of being dropped."""
-    section = render('{% section id="tab-"|add:name %}x{% endsection %}', {"name": "intro"}).find("section")
+    section = found(render('{% section id="tab-"|add:name %}x{% endsection %}', {"name": "intro"}).find("section"))
 
     assert section["id"] == "tab-intro"
 
@@ -34,7 +36,7 @@ def test_translated_arguments_follow_the_language_of_each_render() -> None:
     labels = []
     for code in ("de", "fr"):
         language["code"] = code
-        labels.append(BeautifulSoup(template.render(Context()), "html.parser").find("section")["aria-label"])
+        labels.append(found(BeautifulSoup(template.render(Context()), "html.parser").find("section"))["aria-label"])
 
     assert labels == ["de:Close", "fr:Close"]
 
@@ -60,7 +62,7 @@ def test_attribute_values_from_variables_are_escaped(body: str) -> None:
     """A value from user data cannot break out of its attribute and add an event handler."""
     soup = render(body, {"value": EVIL})
 
-    assert not soup.find(attrs={"onmouseover": True})
+    assert not soup.select_one("[onmouseover]")
 
 
 @pytest.mark.parametrize(
@@ -78,7 +80,7 @@ def test_attribute_values_from_variables_are_escaped(body: str) -> None:
 )
 def test_surface_accepts_relative_and_allowed_urls(href: str) -> None:
     """Relative URLs and http, https and mailto render as links."""
-    link = render("{% surface href=href %}x{% endsurface %}", {"href": href}).find("a")
+    link = found(render("{% surface href=href %}x{% endsurface %}", {"href": href}).find("a"))
 
     assert link["href"] == href
 
@@ -115,22 +117,22 @@ def test_filtered_surface_href_is_resolved_before_the_scheme_check() -> None:
 @pytest.mark.parametrize("radius", ["xs", "s", "m", "l", "xl"])
 def test_surface_radius_uses_the_radius_token(radius: str) -> None:
     """Radius picks the theme's radius token of the same name, so a theme stylesheet can change it."""
-    surface = render(f'{{% surface radius="{radius}" %}}x{{% endsurface %}}').find("div")
+    surface = found(render(f'{{% surface radius="{radius}" %}}x{{% endsurface %}}').find("div"))
 
     assert f"rounded-insight-{radius}" in surface["class"]
 
 
 def test_surface_radius_none_removes_the_rounding() -> None:
     """radius="none" squares the corners instead of keeping the variant's rounding."""
-    surface = render('{% surface radius="none" %}x{% endsurface %}').find("div")
+    surface = found(render('{% surface radius="none" %}x{% endsurface %}').find("div"))
 
     assert "rounded-none" in surface["class"]
 
 
 def test_external_surface_link_tells_screen_readers_about_the_new_tab() -> None:
     """A linked surface that opens a new tab says so after its content; an internal one does not."""
-    external = render('{% surface href="https://example.com/" external=True %}Report{% endsurface %}').find("a")
-    internal = render('{% surface href="/report/" %}Report{% endsurface %}').find("a")
+    external = found(render('{% surface href="https://example.com/" external=True %}Report{% endsurface %}').find("a"))
+    internal = found(render('{% surface href="/report/" %}Report{% endsurface %}').find("a"))
 
     assert external.get_text(" ", strip=True) == "Report (opens in a new tab)"
     assert internal.get_text(" ", strip=True) == "Report"

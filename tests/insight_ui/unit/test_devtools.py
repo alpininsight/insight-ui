@@ -12,7 +12,7 @@ import subprocess  # nosec B404
 import sys
 from http import HTTPStatus
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from django.core.management import call_command
@@ -217,7 +217,7 @@ def test_changes_during_apply_are_preserved(
     before[str(target.relative_to(public))] = changed
     original_write = Path.write_text
 
-    def edit_after_first_write(path: Path, content: str, *args, **kwargs) -> int:
+    def edit_after_first_write(path: Path, content: str, *args: Any, **kwargs: Any) -> int:  # noqa: ANN401 - passed through to Path.write_text
         result = original_write(path, content, *args, **kwargs)
         if path.name == "example_panel.html":
             target.write_bytes(changed)
@@ -351,7 +351,7 @@ def test_write_failure_restores_all_files(
     target = public / "insight_ui/configs/utils.py"
     original_write = Path.write_text
 
-    def fail_after_truncation(path: Path, content: str, *args, **kwargs) -> int:
+    def fail_after_truncation(path: Path, content: str, *args: Any, **kwargs: Any) -> int:  # noqa: ANN401 - passed through to Path.write_text
         if path == target:
             path.write_bytes(b"")
             message = "Simulated disk error"
@@ -375,7 +375,7 @@ def test_rollback_preserves_edits_to_previously_written_file(
     before = source_snapshot(public)
     changed = b"Newer contributor template content\n"
 
-    def edit_then_fail(path: Path, content: str, *args, **kwargs) -> int:
+    def edit_then_fail(path: Path, content: str, *args: Any, **kwargs: Any) -> int:  # noqa: ANN401 - passed through to Path.write_text
         if path == target:
             template.write_bytes(changed)
             path.write_bytes(b"")

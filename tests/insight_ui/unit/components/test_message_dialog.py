@@ -7,6 +7,8 @@ from bs4 import BeautifulSoup, Tag
 from django.template import Context, Template
 from insight_ui.configs import ButtonConfig, MessageDialogConfig, ModalConfig
 
+from tests.soup import found
+
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
     """Render a template string and parse the result."""
@@ -16,7 +18,7 @@ def render(template: str, context: dict | None = None) -> BeautifulSoup:
 def render_dialog(config: MessageDialogConfig) -> Tag:
     """Render a message dialog and return the dialog element."""
     soup = render("{% load insight_tags %}{% message_dialog config %}", {"config": config})
-    return soup.find(attrs={"aria-modal": "true"})
+    return found(soup.select_one('[aria-modal="true"]'))
 
 
 # --- message_dialog -----------------------------------------------------
@@ -29,7 +31,7 @@ def test_info_dialog_is_a_dialog_with_its_message_described() -> None:
     assert dialog["role"] == "dialog"
     assert dialog["aria-labelledby"] == "about-title"
     assert dialog["aria-describedby"] == "about-message"
-    assert dialog.select_one("#about-message").get_text(strip=True) == "Insight UI"
+    assert found(dialog.select_one("#about-message")).get_text(strip=True) == "Insight UI"
 
 
 def test_alert_dialog_uses_the_alertdialog_role() -> None:
@@ -59,7 +61,7 @@ def test_actions_replace_the_default_close_button() -> None:
     without_actions = render_dialog(MessageDialogConfig(id="about", message="Info", show_close=False))
 
     assert [b.get_text(strip=True) for b in with_actions.find_all("button")] == ["Cancel", "Delete"]
-    close = without_actions.find("button")
+    close = found(without_actions.find("button"))
     assert close.get_text(strip=True) == "Close"
     assert close["data-insight-dismiss"] == "modal"
 
@@ -95,12 +97,12 @@ def test_modal_block_tag_accepts_a_config() -> None:
         "{% load layout_tags %}{% modal config=c %}<p>Body</p>{% endmodal %}",
         {"c": ModalConfig(id="settings", title="Settings", show_close=False)},
     )
-    modal = soup.find(attrs={"aria-modal": "true"})
+    modal = found(soup.select_one('[aria-modal="true"]'))
 
     assert modal["id"] == "settings"
-    assert modal.find("h2").get_text(strip=True) == "Settings"
+    assert found(modal.find("h2")).get_text(strip=True) == "Settings"
     assert modal.find("button") is None
-    assert modal.find("p").get_text(strip=True) == "Body"
+    assert found(modal.find("p")).get_text(strip=True) == "Body"
 
 
 def test_modal_parameters_override_the_config() -> None:
@@ -110,7 +112,7 @@ def test_modal_parameters_override_the_config() -> None:
         {"c": ModalConfig(id="settings", title="Settings")},
     )
 
-    assert soup.find("h2").get_text(strip=True) == "Override"
+    assert found(soup.find("h2")).get_text(strip=True) == "Override"
 
 
 def test_modal_rejects_a_dict_config() -> None:

@@ -65,8 +65,8 @@ accessibility attributes, data attributes that drive behavior, and state changes
 Native link downloads also have a real-browser check, not a jsdom substitute:
 
 ```bash
-uv run --with playwright==1.64.0 python -m playwright install chromium
-uv run --with playwright==1.64.0 python -m tests.browser.button_download_smoke
+uv run --group browser python -m playwright install chromium
+uv run --group browser python -m tests.browser.button_download_smoke
 ```
 
 It renders the public tag, serves a local SVG and downloads it using Enter

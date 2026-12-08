@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import base64
-import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -16,10 +15,15 @@ from django.template.loader import render_to_string
 from django.test import TestCase, override_settings
 from insight_ui.config import CONFIG_DEFAULTS, get_config
 
+from tests.soup import attribute, found
+
 if TYPE_CHECKING:
     from pathlib import Path
 
-urlpatterns = []
+    from django.urls import URLPattern, URLResolver
+
+# The ROOT_URLCONF of the tests: no URLs, as in a host without the JavaScript catalog.
+urlpatterns: list[URLPattern | URLResolver] = []
 
 
 class TestBaseTemplate(TestCase):
@@ -31,8 +35,6 @@ class TestBaseTemplate(TestCase):
     )
     def test_base_template_does_not_require_javascript_catalog_url(self) -> None:
         """Host apps may render the base template without installing Django's JavaScriptCatalog URL."""
-        sys.modules[__name__].urlpatterns = []
-
         rendered = render_to_string("insight_ui/base.html", get_config())
 
         assert "<!DOCTYPE html>" in rendered
@@ -45,8 +47,6 @@ class TestBaseTemplate(TestCase):
     )
     def test_base_template_uses_configured_webmanifest(self) -> None:
         """Host apps should be able to provide their own web app manifest."""
-        sys.modules[__name__].urlpatterns = []
-
         rendered = render_to_string("insight_ui/base.html", get_config())
 
         assert '<link rel="manifest" href="/static/example_app/favicon/site.webmanifest">' in rendered
@@ -58,8 +58,6 @@ class TestBaseTemplate(TestCase):
     )
     def test_base_template_renders_mobile_icon_contract(self) -> None:
         """Default manifest and platform icon metadata should remain complete."""
-        sys.modules[__name__].urlpatterns = []
-
         rendered = render_to_string("insight_ui/base.html", get_config())
 
         assert '<link rel="manifest" href="/static/insight_ui/favicon/site.webmanifest">' in rendered
@@ -76,7 +74,6 @@ class TestBaseTemplateThemeAndHtmx(TestCase):
 
     def render_base(self) -> str:
         """Render the base template with the resolved settings context."""
-        sys.modules[__name__].urlpatterns = []
         return render_to_string("insight_ui/base.html", get_config())
 
     def test_pre_paint_script_falls_back_to_system_preference(self) -> None:
@@ -99,14 +96,14 @@ class TestBaseTemplateThemeAndHtmx(TestCase):
         scripts = [
             tag
             for tag in BeautifulSoup(self.render_base(), "html.parser").find_all("script", src=True)
-            if tag["src"].startswith("https://")
+            if attribute(tag, "src").startswith("https://")
         ]
         # Include the previously unprotected autoloader, rather than hiding it to pass.
         assert any("prism-autoloader.min.js" in tag["src"] for tag in scripts)
         assert any("leaflet.js" in tag["src"] for tag in scripts)
         assert any("echarts.min.js" in tag["src"] for tag in scripts)
         for tag in scripts:
-            algorithm, encoded = tag["integrity"].split("-", 1)
+            algorithm, encoded = attribute(tag, "integrity").split("-", 1)
             assert algorithm in {"sha256", "sha384", "sha512"}, tag["src"]
             assert len(base64.b64decode(encoded, validate=True)) == int(algorithm[3:]) // 8
             assert tag["crossorigin"] == "anonymous", tag["src"]
@@ -131,14 +128,14 @@ class TestBaseTemplateThemeAndHtmx(TestCase):
 
     def test_tooltip_delay_defaults_to_the_library_setting(self) -> None:
         """All tooltips share one hover delay, set on <html> for the floater script."""
-        html = BeautifulSoup(self.render_base(), "html.parser").find("html")
+        html = found(BeautifulSoup(self.render_base(), "html.parser").find("html"))
 
         assert html["data-tooltip-delay"] == str(CONFIG_DEFAULTS["tooltip_show_delay"])
 
     @override_settings(INSIGHT_UI={"tooltip_show_delay": 250})
     def test_tooltip_delay_follows_the_host_setting(self) -> None:
         """Hosts change the hover delay for all tooltips in one place."""
-        html = BeautifulSoup(self.render_base(), "html.parser").find("html")
+        html = found(BeautifulSoup(self.render_base(), "html.parser").find("html"))
 
         assert html["data-tooltip-delay"] == "250"
 
@@ -187,17 +184,17 @@ def test_global_loading_bar_is_hidden_from_assistive_technology() -> None:
     """The bar is decorative; a permanent progressbar role would be announced as busy all the time."""
     soup = BeautifulSoup(render_to_string("insight_ui/components/htmx_loading_indicator.html"), "html.parser")
 
-    bar = soup.find(id="insight-global-loading-indicator")
+    bar = found(soup.find(id="insight-global-loading-indicator"))
     assert bar["aria-hidden"] == "true"
     assert not bar.has_attr("role")
-    assert soup.find(attrs={"role": "progressbar"}) is None
+    assert soup.select_one('[role="progressbar"]') is None
 
 
 def test_slow_requests_are_announced_through_a_polite_status_region() -> None:
     """Screen reader users get feedback for slow requests of components without their own indicator."""
     soup = BeautifulSoup(render_to_string("insight_ui/components/htmx_loading_indicator.html"), "html.parser")
 
-    region = soup.find(id="insight-global-loading-status")
+    region = found(soup.find(id="insight-global-loading-status"))
     assert region["role"] == "status"
     assert region["aria-live"] == "polite"
     assert region["data-message"] == "Loading..."
@@ -209,7 +206,7 @@ def test_skip_link_is_the_first_stop_on_every_page() -> None:
     """Every page, with or without the package navbar, starts with a link that jumps over the navigation."""
     soup = BeautifulSoup(render_to_string("insight_ui/base.html", get_config()), "html.parser")
 
-    first_link = soup.body.find(["a", "button", "input", "select", "textarea"])
+    first_link = found(found(soup.body).find(["a", "button", "input", "select", "textarea"]))
     assert first_link["href"] == "#main-content"
     assert first_link.get_text(strip=True) == "Jump to main content"
 
@@ -219,7 +216,7 @@ def test_skip_link_target_takes_the_focus() -> None:
     """The target is focusable, so screen readers continue reading there after the jump."""
     soup = BeautifulSoup(render_to_string("insight_ui/base.html", get_config()), "html.parser")
 
-    assert soup.find(id="main-content")["tabindex"] == "-1"
+    assert found(soup.find(id="main-content"))["tabindex"] == "-1"
 
 
 def test_navbar_has_no_skip_link_of_its_own() -> None:

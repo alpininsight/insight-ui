@@ -4,6 +4,7 @@
 
 from collections.abc import Callable
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 import pytest
 from django.template import Context, Template
@@ -22,6 +23,12 @@ from insight_ui.configs import (
     ToggleConfig,
 )
 from insight_ui.configs.base import BaseFormFieldConfig
+
+if TYPE_CHECKING:
+    from _typeshed import DataclassInstance
+
+# Builds a valid group config with the given name.
+type BuildNamedConfig = Callable[[str | None], DataclassInstance]
 
 FIELD_CONFIGS = [
     pytest.param(InputFieldConfig, "input_field", id="input_field"),
@@ -99,7 +106,7 @@ def test_config_with_empty_name_is_rejected(config_class: type[BaseFormFieldConf
 
 
 @pytest.mark.parametrize("build", GROUP_CONFIGS)
-def test_group_config_with_empty_name_is_rejected(build: Callable[[str | None], object]) -> None:
+def test_group_config_with_empty_name_is_rejected(build: BuildNamedConfig) -> None:
     """Checkbox and radio groups are form fields too and need a name to be submitted."""
     assert build("field") is not None
     for empty_name in ("", None):

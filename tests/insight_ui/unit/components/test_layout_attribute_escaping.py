@@ -6,6 +6,8 @@ import pytest
 from bs4 import BeautifulSoup
 from django.template import Context, Template
 
+from tests.soup import found
+
 HOST_VALUE = 'x" onmouseover="alert(1)'
 
 
@@ -41,7 +43,7 @@ def test_attribute_values_from_variables_are_escaped(body: str) -> None:
     soup = BeautifulSoup(html, "html.parser")
 
     assert "&quot;" in html
-    assert soup.find(attrs={"onmouseover": True}) is None
+    assert soup.select_one("[onmouseover]") is None
 
 
 @pytest.mark.parametrize(
@@ -72,7 +74,7 @@ def test_surface_escapes_reserved_characters_in_an_allowed_href() -> None:
     html = render("{% surface href=href %}x{% endsurface %}", {"href": href})
 
     assert "a=1&amp;b=2" in html
-    assert parse("{% surface href=href %}x{% endsurface %}", {"href": href}).find("a")["href"] == href
+    assert found(parse("{% surface href=href %}x{% endsurface %}", {"href": href}).find("a"))["href"] == href
 
 
 @pytest.mark.parametrize(

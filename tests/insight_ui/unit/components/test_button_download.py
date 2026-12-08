@@ -11,6 +11,9 @@ from django.utils.safestring import mark_safe
 from insight_ui.configs import ButtonConfig, HtmxConfig
 from insight_ui.configs.base import DataAttrConfig
 
+from tests.inputs import undeclared
+from tests.soup import found
+
 
 def render_download(config: ButtonConfig, **kwargs: object) -> Tag:
     """Render the public Django tag, including its shared Config builder."""
@@ -36,7 +39,7 @@ def test_inline_download_argument_uses_the_same_api() -> None:
     template = Template(
         '{% load insight_tags %}{% button label="Download" request_url="/files/report.svg" download=True %}'
     )
-    element = BeautifulSoup(template.render(Context()), "html.parser").find("a")
+    element = found(BeautifulSoup(template.render(Context()), "html.parser").find("a"))
     assert element.has_attr("download")
 
 
@@ -75,7 +78,7 @@ def test_suggested_filename_cannot_inject_html_attributes(safe: bool) -> None:
 def test_invalid_download_types_fail_early(value: object) -> None:
     """Reject numbers/containers instead of silently treating them as True."""
     with pytest.raises(TypeError, match="bool or a filename string"):
-        ButtonConfig(label="Download", request_url="/file.svg", download=value)  # type: ignore[arg-type]
+        ButtonConfig(label="Download", request_url="/file.svg", download=undeclared(value))
 
 
 @pytest.mark.parametrize("value", [True, "", "file.svg"])

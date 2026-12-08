@@ -9,6 +9,7 @@ from django.template.loader import render_to_string
 from insight_ui.config import get_config
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestSidebarLayoutTag(TemplateTagsTestCase):
@@ -143,7 +144,7 @@ def render_sidebar(arguments: str) -> str:
 
 def test_fit_width_follows_the_content_up_to_wide_by_default() -> None:
     """width="fit" sizes the sidebar to its content, capped at the wide width."""
-    aside = BeautifulSoup(render_sidebar('width="fit"'), "html.parser").find("aside")
+    aside = found(BeautifulSoup(render_sidebar('width="fit"'), "html.parser").find("aside"))
 
     assert {"w-fit", "max-w-96"} <= set(aside["class"])
     assert not any(cls.startswith("min-w-") for cls in aside["class"])
@@ -151,7 +152,9 @@ def test_fit_width_follows_the_content_up_to_wide_by_default() -> None:
 
 def test_fit_width_takes_lower_and_upper_limits() -> None:
     """min_width and max_width use the named sidebar widths."""
-    aside = BeautifulSoup(render_sidebar('width="fit" min_width="narrow" max_width="normal"'), "html.parser").aside
+    aside = found(
+        BeautifulSoup(render_sidebar('width="fit" min_width="narrow" max_width="normal"'), "html.parser").aside
+    )
 
     assert {"w-fit", "min-w-56", "max-w-72"} <= set(aside["class"])
 
@@ -175,15 +178,15 @@ def test_content_column_fills_the_sidebar_height() -> None:
     """The content column is at least as tall as the sidebar, so mt-auto pushes content to the bottom."""
     soup = BeautifulSoup(render_sidebar('mobile_behavior="drawer"'), "html.parser")
 
-    assert all("min-h-full" in aside.find("div")["class"] for aside in soup.find_all("aside"))
+    assert all("min-h-full" in found(aside.find("div"))["class"] for aside in soup.find_all("aside"))
 
 
 def test_base_aside_columns_do_not_shrink_fit_width_sidebars() -> None:
     """The base layout preserves the intrinsic width selected by a sidebar."""
     soup = BeautifulSoup(render_to_string("insight_ui/base.html", get_config()), "html.parser")
 
-    assert "shrink-0" in soup.find(id="left-aside")["class"]
-    assert "shrink-0" in soup.find(id="right-aside")["class"]
+    assert "shrink-0" in found(soup.find(id="left-aside"))["class"]
+    assert "shrink-0" in found(soup.find(id="right-aside"))["class"]
 
 
 @pytest.mark.parametrize(
@@ -202,6 +205,6 @@ def test_sidebar_content_is_rendered_once(arguments: str) -> None:
 def test_sidebar_button_controls_the_rendered_sidebar(arguments: str) -> None:
     """The open button names the element it opens."""
     soup = BeautifulSoup(render_sidebar(arguments), "html.parser")
-    button = soup.find("button", attrs={"aria-controls": True})
+    button = found(soup.find("button", attrs={"aria-controls": True}))
 
-    assert soup.find(id=button["aria-controls"]).find("aside") is not None
+    assert found(soup.find(id=button["aria-controls"])).find("aside") is not None

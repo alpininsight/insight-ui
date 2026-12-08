@@ -70,6 +70,9 @@ pytest = [
     "beautifulsoup4>=4.15.0",
     "pyyaml>=6.0.3",
 ]
+# The real-browser smokes in tests/browser. Keep the version equal to the Playwright
+# container image of the browser job, which supplies the matching browser revision.
+browser = ["playwright==1.64.0"]
 
 # For pip
 [project.optional-dependencies]
@@ -139,91 +142,6 @@ platform = "linux"
 follow_untyped_imports = true
 warn_unused_ignores = true
 plugins = ["mypy_django_plugin.main"]
-
-# Temporary baseline: modules with type errors from before mypy covered the whole repository. Fix a module,
-# then delete its line; new modules must pass without an entry. The block goes once the list is empty.
-[[tool.mypy.overrides]]
-module = [
-    "tests.browser.button_download_smoke",
-    "tests.browser.outline_ink_smoke",
-    "tests.conftest",
-    "tests.insight_ui.unit.components.test_badge",
-    "tests.insight_ui.unit.components.test_base_template",
-    "tests.insight_ui.unit.components.test_breadcrumbs",
-    "tests.insight_ui.unit.components.test_bullet_point_list",
-    "tests.insight_ui.unit.components.test_button",
-    "tests.insight_ui.unit.components.test_button_download",
-    "tests.insight_ui.unit.components.test_button_variants",
-    "tests.insight_ui.unit.components.test_carousel",
-    "tests.insight_ui.unit.components.test_chart",
-    "tests.insight_ui.unit.components.test_chat",
-    "tests.insight_ui.unit.components.test_checkbox_group",
-    "tests.insight_ui.unit.components.test_content_language",
-    "tests.insight_ui.unit.components.test_controls",
-    "tests.insight_ui.unit.components.test_diff",
-    "tests.insight_ui.unit.components.test_dynamic_color_assets",
-    "tests.insight_ui.unit.components.test_external_navigation",
-    "tests.insight_ui.unit.components.test_footer",
-    "tests.insight_ui.unit.components.test_form",
-    "tests.insight_ui.unit.components.test_form_field_data_attrs",
-    "tests.insight_ui.unit.components.test_form_field_ids",
-    "tests.insight_ui.unit.components.test_form_field_messages",
-    "tests.insight_ui.unit.components.test_geo_map",
-    "tests.insight_ui.unit.components.test_hero",
-    "tests.insight_ui.unit.components.test_htmx_attributes",
-    "tests.insight_ui.unit.components.test_icon",
-    "tests.insight_ui.unit.components.test_icon_rtl",
-    "tests.insight_ui.unit.components.test_infinite_scroll",
-    "tests.insight_ui.unit.components.test_layout_attribute_escaping",
-    "tests.insight_ui.unit.components.test_layout_tag_arguments",
-    "tests.insight_ui.unit.components.test_legal_notice",
-    "tests.insight_ui.unit.components.test_live_content",
-    "tests.insight_ui.unit.components.test_logo",
-    "tests.insight_ui.unit.components.test_message_dialog",
-    "tests.insight_ui.unit.components.test_minimal_step_bar",
-    "tests.insight_ui.unit.components.test_multiselect",
-    "tests.insight_ui.unit.components.test_navbar",
-    "tests.insight_ui.unit.components.test_navbar_language",
-    "tests.insight_ui.unit.components.test_page_header",
-    "tests.insight_ui.unit.components.test_page_spacing",
-    "tests.insight_ui.unit.components.test_pagination",
-    "tests.insight_ui.unit.components.test_query_builder",
-    "tests.insight_ui.unit.components.test_radio_block",
-    "tests.insight_ui.unit.components.test_radio_group",
-    "tests.insight_ui.unit.components.test_range_slider",
-    "tests.insight_ui.unit.components.test_required_attribute",
-    "tests.insight_ui.unit.components.test_ring_carousel",
-    "tests.insight_ui.unit.components.test_search_bar",
-    "tests.insight_ui.unit.components.test_select",
-    "tests.insight_ui.unit.components.test_sidebar",
-    "tests.insight_ui.unit.components.test_sidebar_navigation",
-    "tests.insight_ui.unit.components.test_stepper",
-    "tests.insight_ui.unit.components.test_table",
-    "tests.insight_ui.unit.components.test_tabs",
-    "tests.insight_ui.unit.components.test_toggle",
-    "tests.insight_ui.unit.components.test_toggle_view",
-    "tests.insight_ui.unit.components.test_turnstile",
-    "tests.insight_ui.unit.configs.test_config_contract",
-    "tests.insight_ui.unit.configs.test_config_urls",
-    "tests.insight_ui.unit.configs.test_form_field_name",
-    "tests.insight_ui.unit.configs.test_required_config_fields",
-    "tests.insight_ui.unit.security.test_markdown",
-    "tests.insight_ui.unit.test_asset_urls",
-    "tests.insight_ui.unit.test_brand_defaults",
-    "tests.insight_ui.unit.test_cdn_manifest",
-    "tests.insight_ui.unit.test_contributor_docs",
-    "tests.insight_ui.unit.test_devtools",
-    "tests.insight_ui.unit.test_distribution_smoke",
-    "tests.insight_ui.unit.test_loginscreen",
-    "tests.insight_ui.unit.test_maintenance_release_policy",
-    "tests.insight_ui.unit.test_package_i18n",
-    "tests.insight_ui.unit.test_template_context",
-    "tests.insight_ui.unit.test_theme_stylesheet",
-    "tests.insight_ui.unit.test_verify_cdn_assets",
-    "tests.insight_ui.unit.utils.test_build_config",
-    "tests.insight_ui.unit.utils.test_config_validation",
-]
-ignore_errors = true
 
 [tool.django-stubs]
 django_settings_module = "tests.settings"

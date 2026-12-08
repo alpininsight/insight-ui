@@ -18,6 +18,8 @@ from insight_ui.configs import UNSET, ButtonConfig, build_config
 from insight_ui.templatetags import insight_tags
 from insight_ui.testing import tag_problems
 
+from tests.inputs import undeclared
+
 
 @dataclass
 class SampleConfig:
@@ -88,7 +90,7 @@ def test_build_config_rejects_missing_required_fields() -> None:
 def test_build_config_rejects_non_dataclass_config(config: object) -> None:
     """Only dataclass instances are accepted as config."""
     with pytest.raises(TypeError, match="config for SampleConfig must be a dataclass instance"):
-        build_config(SampleConfig, config)
+        build_config(SampleConfig, undeclared(config))
 
 
 # --- Template tags -----------------------------------------------------
