@@ -224,6 +224,7 @@ Then run the package checks before opening the PR:
 ```bash
 uv run ruff check --no-fix
 uv run ruff format --check
+uv run mypy
 uv run python -m django check --settings=tests.settings
 uv run pytest
 npm test
