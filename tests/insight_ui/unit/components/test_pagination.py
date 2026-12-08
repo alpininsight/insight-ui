@@ -3,6 +3,7 @@
 """Tests for the pagination component."""
 
 import warnings
+from typing import Any
 
 import pytest
 from bs4 import BeautifulSoup
@@ -11,12 +12,19 @@ from django.template import Context, Template
 from django.utils.functional import lazy
 from insight_ui.configs import HtmxConfig, PaginationConfig, PaginationIppConfig
 
+from tests.inputs import unchecked
+from tests.soup import attribute, found
 
-def render_pagination(page_number: int = 2, total: int = 30, **options: object) -> BeautifulSoup:
+
+def render_pagination(
+    page_number: int = 2,
+    total: int = 30,
+    **options: Any,  # noqa: ANN401 - passed through to PaginationConfig
+) -> BeautifulSoup:
     """Render the pagination with 10 items per page, turning warnings into errors like strict hosts do."""
     options.setdefault("request_url", "/items/")
     page = Paginator(range(total), 10).get_page(page_number)
-    config = PaginationConfig(current_page=page, **options)  # type: ignore[arg-type]
+    config = PaginationConfig(current_page=page, **options)
 
     with warnings.catch_warnings():
         warnings.simplefilter("error")
@@ -32,7 +40,11 @@ def test_lazy_request_url_keeps_filters_in_pagination_links() -> None:
 
 def page_links(soup: BeautifulSoup) -> dict[str, str]:
     """Return the page number links as {visible number: href}."""
-    return {a.get_text(strip=True): a["href"] for a in soup.select("nav a[href]") if a.get_text(strip=True).isdigit()}
+    return {
+        a.get_text(strip=True): attribute(a, "href")
+        for a in soup.select("nav a[href]")
+        if a.get_text(strip=True).isdigit()
+    }
 
 
 @pytest.mark.parametrize(
@@ -56,7 +68,7 @@ def test_disabled_page_button_keeps_its_id(page_number: int, direction: str, dis
     """Boundary buttons keep their focus-restoration ID and explain why they are disabled."""
     soup = render_pagination(page_number)
 
-    button = soup.find(attrs={"aria-label": disabled_label})
+    button = soup.select_one(f'[aria-label="{disabled_label}"]')
     assert button is not None
     assert button["id"] == f"pagination-{direction}"
     assert button["aria-disabled"] == "true"
@@ -75,7 +87,7 @@ def test_links_keep_the_query_string_of_the_request_url() -> None:
     soup = render_pagination(2, request_url="/search/?q=chair&page=7&country=de")
 
     assert page_links(soup)["3"] == "/search/?q=chair&country=de&page=3"
-    assert soup.find("a", attrs={"aria-label": "To next page"})["href"] == "/search/?q=chair&country=de&page=3"
+    assert found(soup.find("a", attrs={"aria-label": "To next page"}))["href"] == "/search/?q=chair&country=de&page=3"
 
 
 def test_page_parameter_name_is_configurable() -> None:
@@ -107,8 +119,8 @@ def test_page_links_have_a_spoken_label_and_mark_the_current_page() -> None:
     """Screen readers hear "Page 3" instead of a bare number; the current page is marked."""
     soup = render_pagination(2)
 
-    assert soup.find("a", string=lambda text: text and text.strip() == "3")["aria-label"] == "Page 3"
-    current = soup.find(attrs={"aria-current": "page"})
+    assert found(soup.find("a", string=lambda text: text and text.strip() == "3"))["aria-label"] == "Page 3"
+    current = found(soup.select_one('[aria-current="page"]'))
     assert current.get_text(" ", strip=True).startswith("Page 2")
 
 
@@ -116,14 +128,14 @@ def test_without_htmx_the_links_load_the_whole_page() -> None:
     """No hidden target: without an HtmxConfig the pagination works on any page."""
     soup = render_pagination(2)
 
-    assert soup.find(attrs={"hx-get": True}) is None
-    assert soup.find(attrs={"hx-target": True}) is None
+    assert soup.select_one("[hx-get]") is None
+    assert soup.select_one("[hx-target]") is None
 
 
 def test_htmx_config_drives_the_page_links() -> None:
     """Target, push_url and the link URL come from the HtmxConfig and the page links."""
     soup = render_pagination(2, htmx=HtmxConfig(target="#results", push_url=True))
-    link = soup.find("a", attrs={"aria-label": "Page 3"})
+    link = found(soup.find("a", attrs={"aria-label": "Page 3"}))
 
     assert link["hx-get"] == link["href"] == "/items/?page=3"
     assert link["hx-target"] == "#results"
@@ -143,7 +155,7 @@ def test_include_sends_filters_and_the_page_size_with_htmx_requests() -> None:
         2, htmx=HtmxConfig(target="#results"), include="#filters", items_per_page=PaginationIppConfig(options=[10, 25])
     )
 
-    assert soup.find("nav")["hx-include"] == "#pagination-ipp, #filters"
+    assert found(soup.find("nav"))["hx-include"] == "#pagination-ipp, #filters"
 
 
 def test_page_size_selector_renders_its_options() -> None:
@@ -160,7 +172,7 @@ def test_page_size_form_keeps_filters_and_starts_at_page_one() -> None:
     soup = render_pagination(
         2, request_url="/search/?q=chair&page=2&ipp=10", items_per_page=PaginationIppConfig(options=[10, 25])
     )
-    form = soup.find("form", id="pagination-ipp")
+    form = found(soup.find("form", id="pagination-ipp"))
 
     assert form["action"] == "/search/"
     assert {(i["name"], i["value"]) for i in form.find_all("input", type="hidden")} == {("q", "chair")}
@@ -174,7 +186,7 @@ def test_page_size_form_reloads_on_change_with_htmx() -> None:
     soup = render_pagination(
         2, htmx=HtmxConfig(target="#results"), items_per_page=PaginationIppConfig(options=[10, 25])
     )
-    form = soup.find("form", id="pagination-ipp")
+    form = found(soup.find("form", id="pagination-ipp"))
 
     assert form["hx-get"] == "/items/"
     assert form["hx-trigger"] == "change"
@@ -197,7 +209,7 @@ def test_two_paginations_have_distinct_ids() -> None:
 def test_identifying_fields_must_not_be_empty(field: str) -> None:
     """Empty values would produce broken URLs or duplicate ids."""
     with pytest.raises(ValueError, match=field):
-        render_pagination(2, **{field: ""})
+        unchecked(render_pagination, 2, **{field: ""})
 
 
 def test_ids_stay_the_same_across_pages_so_htmx_can_restore_the_focus() -> None:
@@ -206,8 +218,8 @@ def test_ids_stay_the_same_across_pages_so_htmx_can_restore_the_focus() -> None:
     before = render_pagination(2, total=50, htmx=htmx)
     after = render_pagination(3, total=50, htmx=htmx)
 
-    assert before.find(id="pagination-page-3").name == "a"
-    marker = after.find(id="pagination-page-3")
+    assert found(before.find(id="pagination-page-3")).name == "a"
+    marker = found(after.find(id="pagination-page-3"))
     assert marker["aria-current"] == "page"
     assert marker["tabindex"] == "-1"
     for direction in ("previous", "next"):

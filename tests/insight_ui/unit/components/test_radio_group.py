@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup
 from insight_ui.configs import RadioGroupConfig, RadioItemConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestRadioGroup(TemplateTagsTestCase):
@@ -36,10 +37,10 @@ class TestRadioGroup(TemplateTagsTestCase):
         rendered = self.render_template(template_string, context)
         soup = BeautifulSoup(rendered, "html.parser")
 
-        wrapper = soup.find("fieldset")
+        wrapper = found(soup.find("fieldset"))
 
         # Check label (legend element for accessibility)
-        legend = wrapper.find("legend")
+        legend = found(wrapper.find("legend"))
         assert legend.text.strip() == "Select AI Model:"
 
         # Check count of radios

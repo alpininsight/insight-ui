@@ -70,6 +70,9 @@ pytest = [
     "beautifulsoup4>=4.15.0",
     "pyyaml>=6.0.3",
 ]
+# The real-browser smokes in tests/browser. Keep the version equal to the Playwright
+# container image of the browser job, which supplies the matching browser revision.
+browser = ["playwright==1.64.0"]
 
 # For pip
 [project.optional-dependencies]
@@ -133,6 +136,15 @@ check_untyped_defs = true
 disallow_untyped_decorators = true
 no_implicit_optional = true
 strict_optional = true
+
+files = ["insight_ui", "devtools", "scripts", "tests"]
+platform = "linux"
+follow_untyped_imports = true
+warn_unused_ignores = true
+plugins = ["mypy_django_plugin.main"]
+
+[tool.django-stubs]
+django_settings_module = "tests.settings"
 
 [tool.coverage.run]
 omit = [

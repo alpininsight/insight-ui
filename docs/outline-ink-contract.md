@@ -21,9 +21,9 @@ contract; these checks cover the six semantic families.
 ```bash
 npm run build:tailwind
 uv run pytest tests/insight_ui/unit/components/test_outline_on_action.py
-uv run --with playwright==1.64.0 python -m playwright install chromium
-uv run --with playwright==1.64.0 python -m tests.browser.outline_ink_smoke
-uv run --with playwright==1.64.0 python -m tests.browser.button_download_smoke
+uv run --group browser python -m playwright install chromium
+uv run --group browser python -m tests.browser.outline_ink_smoke
+uv run --group browser python -m tests.browser.button_download_smoke
 ```
 
 The real browser reads the packaged stylesheet and public tag output. It checks

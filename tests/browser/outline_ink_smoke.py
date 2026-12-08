@@ -13,9 +13,10 @@ from django.template import Context, Template
 from playwright.sync_api import sync_playwright
 
 if TYPE_CHECKING:
+    from insight_ui.configs import ButtonColor
     from playwright.sync_api import Page
 
-FAMILIES = ("primary", "secondary", "success", "warning", "danger", "info")
+FAMILIES: tuple[ButtonColor, ...] = ("primary", "secondary", "success", "warning", "danger", "info")
 ROOT = Path(__file__).resolve().parents[2]
 MIN_CONTRAST = 4.5
 

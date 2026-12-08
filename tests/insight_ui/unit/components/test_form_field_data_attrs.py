@@ -15,6 +15,8 @@ from insight_ui.configs import (
     RadioItemConfig,
 )
 
+from tests.soup import found
+
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
     """Render a template snippet with insight_tags loaded."""
@@ -49,7 +51,7 @@ def test_data_kwargs_render_on_the_field_element(template: str, selector: str) -
     """data_* arguments land on the element JavaScript works with, not on a wrapper."""
     soup = render(template, {"items": [RadioItemConfig(value="a")]})
 
-    assert soup.select_one(selector)["data-flow-hook"] == "1"
+    assert found(soup.select_one(selector))["data-flow-hook"] == "1"
     assert len(soup.select("[data-flow-hook]")) == 1
 
 
@@ -61,7 +63,7 @@ def test_config_data_attrs_render() -> None:
         data_attrs=[DataAttrConfig(name="inspector-label"), DataAttrConfig(name="testid", value="title-input")],
     )
 
-    field = render("{% input_field config %}", {"config": config}).select_one("input#title")
+    field = found(render("{% input_field config %}", {"config": config}).select_one("input#title"))
 
     assert field["data-inspector-label"] == ""
     assert field["data-testid"] == "title-input"
@@ -71,7 +73,9 @@ def test_data_kwargs_extend_config_data_attrs() -> None:
     """Tag arguments add to the config's data attributes instead of replacing them."""
     config = InputFieldConfig(name="title", tag_id="title", data_attrs=[DataAttrConfig(name="testid", value="t")])
 
-    field = render('{% input_field config data_inspector_label="" %}', {"config": config}).select_one("input#title")
+    field = found(
+        render('{% input_field config data_inspector_label="" %}', {"config": config}).select_one("input#title")
+    )
 
     assert field["data-testid"] == "t"
     assert field["data-inspector-label"] == ""
@@ -132,8 +136,8 @@ def test_groups_render_group_and_option_data_attrs(tag: str, config: object) -> 
     """Group attributes sit on the fieldset, option attributes on each option's input."""
     soup = render(f"{{% {tag} config %}}", {"config": config})
 
-    assert soup.select_one("fieldset").has_attr("data-group")
-    option = soup.select_one("input[data-option]")
+    assert found(soup.select_one("fieldset")).has_attr("data-group")
+    option = found(soup.select_one("input[data-option]"))
     assert option["data-option"] == "a"
     assert option["type"] in {"radio", "checkbox"}
 

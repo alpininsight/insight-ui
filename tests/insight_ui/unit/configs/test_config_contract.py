@@ -6,6 +6,7 @@ import pytest
 from insight_ui.testing import config_problems
 
 from insight_ui import configs
+from tests.inputs import unchecked
 
 
 def test_public_configs_follow_the_config_contract() -> None:
@@ -16,4 +17,4 @@ def test_public_configs_follow_the_config_contract() -> None:
 def test_positional_arguments_are_rejected() -> None:
     """A positional call fails loudly instead of filling the wrong field."""
     with pytest.raises(TypeError, match="positional"):
-        configs.SearchBarConfig("/search/", True)
+        unchecked(configs.SearchBarConfig, "/search/", True)

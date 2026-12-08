@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 try:  # Prefer generated version file from hatch-vcs at build time
-    from ._version import __version__ as __version__  # type: ignore[import-not-found]
+    from ._version import __version__ as __version__
 except ImportError:  # pragma: no cover - fallback for editable installs
     from importlib.metadata import PackageNotFoundError, version
 

@@ -6,7 +6,9 @@ import pytest
 from bs4 import BeautifulSoup
 from insight_ui.configs import HtmxConfig, LiveContentConfig
 
+from tests.inputs import unchecked
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestLiveContent(TemplateTagsTestCase):
@@ -24,7 +26,7 @@ class TestLiveContent(TemplateTagsTestCase):
     def test_live_content_config_requires_request_url(self) -> None:
         """LiveContentConfig requires request_url."""
         with pytest.raises(TypeError):
-            LiveContentConfig()  # type: ignore[call-arg]
+            unchecked(LiveContentConfig)
 
     def test_live_content_with_interval(self) -> None:
         """Test für live_content mit Intervall."""
@@ -38,7 +40,7 @@ class TestLiveContent(TemplateTagsTestCase):
     def test_live_content_shows_only_its_own_loading_indicator(self) -> None:
         """Polling must not reveal the indicators of forms or other components on the page."""
         rendered = self.render_template('{% load insight_tags %}{% live_content request_url="/api/live-data/" %}')
-        container = BeautifulSoup(rendered, "html.parser").select_one("[hx-get]")
+        container = found(BeautifulSoup(rendered, "html.parser").select_one("[hx-get]"))
 
         assert container["hx-indicator"] == "find .htmx-indicator"
         assert container.select_one(".htmx-indicator") is not None
@@ -53,9 +55,12 @@ class TestLiveContent(TemplateTagsTestCase):
             {"htmx": HtmxConfig(show_global_loading_indicator=True)},
         )
 
-        assert BeautifulSoup(default, "html.parser").select_one("[hx-get]")["data-insight-global-indicator"] == "false"
         assert (
-            not BeautifulSoup(enabled, "html.parser").select_one("[hx-get]").has_attr("data-insight-global-indicator")
+            found(BeautifulSoup(default, "html.parser").select_one("[hx-get]"))["data-insight-global-indicator"]
+            == "false"
+        )
+        assert not found(BeautifulSoup(enabled, "html.parser").select_one("[hx-get]")).has_attr(
+            "data-insight-global-indicator"
         )
 
     def test_live_content_polls_with_the_shared_request_options(self) -> None:
@@ -64,7 +69,7 @@ class TestLiveContent(TemplateTagsTestCase):
             '{% load insight_tags %}{% live_content request_url="/api/live-data/" interval=5 htmx=htmx %}',
             {"htmx": HtmxConfig(request_url="/ignored/", target="#stats", swap_method="outerHTML", vals={"a": 1})},
         )
-        container = BeautifulSoup(rendered, "html.parser").select_one("[hx-get]")
+        container = found(BeautifulSoup(rendered, "html.parser").select_one("[hx-get]"))
 
         assert container["hx-get"] == "/api/live-data/"
         assert container["hx-trigger"] == "load, every 5s"

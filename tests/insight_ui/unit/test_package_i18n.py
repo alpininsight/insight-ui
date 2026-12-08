@@ -17,6 +17,7 @@ import pytest
 from babel.messages.catalog import Catalog
 from babel.messages.pofile import read_po, write_po
 from bs4 import BeautifulSoup
+from django.http import HttpResponse
 from django.template import Context, Template
 from django.test import RequestFactory, override_settings
 from django.utils.translation import gettext as translate, override
@@ -38,6 +39,8 @@ from insight_ui.configs import (
     ToggleViewConfig,
 )
 from scripts.hatch_i18n import CustomBuildHook, compile_catalogs, extract_source_messages
+
+from tests.soup import found
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -81,6 +84,7 @@ def test_build_refuses_incomplete_or_invalid_catalogs(tmp_path: Path, defect: st
         with source.open("rb") as stream:
             catalog = read_po(stream, locale="de", abort_invalid=True)
         message = catalog.get("Hello %(name)s")
+        assert message is not None
         if defect == "empty":
             message.string = ""
         elif defect == "fuzzy":
@@ -241,7 +245,7 @@ def test_flip_back_accessible_name_identifies_card_front_not_home_navigation() -
     with override("de"):
         rendered = Template(source).render(Context(get_config()))
     soup = BeautifulSoup(rendered, "html.parser")
-    control = soup.select_one("[data-flip-back] button[data-flip-trigger]")
+    control = found(soup.select_one("[data-flip-back] button[data-flip-trigger]"))
     assert control["aria-label"] == "Zurück zur Vorderseite dieser Karte"
     assert "Startseite" not in control["aria-label"]
 
@@ -271,7 +275,7 @@ def test_external_link_announces_complete_new_tab_context(component: str) -> Non
         rendered = Template("{% load insight_tags %}{% " + component + " config=config %}").render(
             Context({"config": configs[component]})
         )
-    external = BeautifulSoup(rendered, "html.parser").select_one('a[href="https://example.com/"]')
+    external = found(BeautifulSoup(rendered, "html.parser").select_one('a[href="https://example.com/"]'))
     assert external["target"] == "_blank"
     assert "(wird in einem neuen Tab geöffnet)" in external.get_text(" ", strip=True)
 
@@ -327,8 +331,8 @@ def test_multiselect_bulk_actions_render_grammatical_german_labels() -> None:
             Context({"config": config})
         )
     soup = BeautifulSoup(rendered, "html.parser")
-    assert soup.select_one("button.select-all").get_text(strip=True) == "Alle auswählen"
-    assert soup.select_one("button.deselect-all").get_text(strip=True) == "Alle Optionen abwählen"
+    assert found(soup.select_one("button.select-all")).get_text(strip=True) == "Alle auswählen"
+    assert found(soup.select_one("button.deselect-all")).get_text(strip=True) == "Alle Optionen abwählen"
 
 
 @pytest.mark.parametrize("domain", ["django", "djangojs"])
@@ -353,6 +357,7 @@ def test_javascript_catalog_delivers_translations_and_plural_forms() -> None:
     """Django serves the app's compiled JS domain, not the source checkout's PO text."""
     with override_settings(LOCALE_PATHS=[]), override("de"):
         response = JavaScriptCatalog.as_view(packages=["insight_ui"])(RequestFactory().get("/jsi18n/"))
+    assert isinstance(response, HttpResponse)
     assert response.status_code == HTTPStatus.OK
     assert '"Copy": "Kopieren"' in response.content.decode()
     with (ROOT / "insight_ui/locale/de/LC_MESSAGES/djangojs.mo").open("rb") as stream:

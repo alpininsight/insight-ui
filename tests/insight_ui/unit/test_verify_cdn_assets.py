@@ -9,6 +9,7 @@ one. These tests run without network access.
 from __future__ import annotations
 
 import urllib.error
+from email.message import Message
 from typing import Any
 
 import pytest
@@ -16,7 +17,7 @@ from scripts import verify_cdn_assets as verify_module
 from scripts.verify_cdn_assets import asset_url, check_asset, css_class_selector, stylesheet_contains, verify
 
 IMMUTABLE = "public, max-age=31536000, immutable"
-MANIFEST = {
+MANIFEST: dict[str, Any] = {
     "cdn_prefix": "insight-ui",
     "url_template": "{cdn_base_url}/{cdn_prefix}/{version}/{path}",
     "required": [
@@ -144,7 +145,7 @@ def test_a_stale_stylesheet_is_caught(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_a_missing_asset_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
     """A version published without every asset must fail loudly."""
-    _patch_response(monkeypatch, urllib.error.HTTPError("https://x/a.js", 404, "Not Found", {}, None))  # type: ignore[arg-type]
+    _patch_response(monkeypatch, urllib.error.HTTPError("https://x/a.js", 404, "Not Found", Message(), None))
 
     assert check_asset("https://cdn.example.com/a.js", {}) == ["expected HTTP 200, got 404"]
 
@@ -169,11 +170,12 @@ def test_verify_can_include_conditional_assets(monkeypatch: pytest.MonkeyPatch) 
     """A deployment enabling Prism must be able to gate on its stylesheet too."""
     _patch_response(monkeypatch, _FakeResponse(body=r".lg\:block{}"))
     requested: list[str] = []
-    monkeypatch.setattr(
-        verify_module,
-        "check_asset",
-        lambda url, entry, timeout=0: requested.append(url) or [],  # noqa: ARG005
-    )
+
+    def record(url: str, entry: dict[str, Any], timeout: int = 0) -> list[str]:
+        requested.append(url)
+        return []
+
+    monkeypatch.setattr(verify_module, "check_asset", record)
 
     verify("https://cdn.example.com", "v1.14.0", conditional={"css/prism.min.css"}, manifest=MANIFEST)
 

@@ -28,4 +28,4 @@ def test_content_inherits_the_page_language(tag: str) -> None:
     soup = BeautifulSoup(html, "html.parser")
 
     assert "Install the package" in soup.get_text()
-    assert soup.find(attrs={"lang": True}) is None
+    assert soup.select_one("[lang]") is None

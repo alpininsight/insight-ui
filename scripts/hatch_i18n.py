@@ -58,7 +58,7 @@ def _named_placeholders(value: str) -> Counter[str]:
 
 def _preserves_placeholders(message: Message) -> bool:
     """Check each singular/plural target against the matching English source form."""
-    source = message.id if isinstance(message.id, tuple) else (message.id,)
+    source = tuple(message.id) if isinstance(message.id, (tuple, list)) else (message.id,)
     target = message.string if isinstance(message.string, tuple) else (message.string,)
     return all(
         isinstance(value, str) and _named_placeholders(value) == _named_placeholders(source[0 if index == 0 else -1])
@@ -90,7 +90,8 @@ def compile_catalogs(root: Path) -> list[str]:
                 or not _preserves_placeholders(entry)
             )
         ]
-        if str(catalog.locale) != source.parent.parent.name or catalog.fuzzy or untranslated or list(catalog.check()):
+        problems = list(catalog.check())
+        if str(catalog.locale) != source.parent.parent.name or catalog.fuzzy or untranslated or problems:
             message = f"Catalog must be complete, non-fuzzy and preserve placeholders: {source.relative_to(root)}"
             raise ValueError(message)
         present = {(entry.id, entry.context) for entry in catalog if entry.id}
