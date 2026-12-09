@@ -124,7 +124,12 @@ class FilterConfig:
         return self.name
 
     def __post_init__(self) -> None:
-        """Require a name and validate that selected_option is included in options, if both are set."""
+        """Require a name and validate that selected_option is included in options, if both are set.
+
+        Raises:
+            ValueError: If name is empty or selected_option is not in options.
+
+        """
         validate_not_empty(self, "name")
         if self.selected_option and self.options and self.selected_option not in self.options:
             raise ValueError(f"selected_option '{self.selected_option}' must be included in 'options'.")  # noqa: TRY003
@@ -224,7 +229,12 @@ class QueryBuilderFieldConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require a field name and operations and validate the type."""
+        """Require a field name and operations and validate the type.
+
+        Raises:
+            ValueError: If field or operations is empty, the type is invalid or a choice field has no values.
+
+        """
         validate_not_empty(self, "field", "operations")
         validate_filter_field_type(self.type, "type")
         if self.type == "choice" and not self.values:
@@ -321,7 +331,13 @@ class QueryBuilderConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require an ID and a parameter name; reject a request_url with a scheme that is not allowed."""
+        """Require an ID and a parameter name; reject a request_url with a scheme that is not allowed.
+
+        Raises:
+            ValueError: If tag_id or param_name is empty, request_url uses a scheme that is not allowed
+                or max_filters is less than 1.
+
+        """
         validate_urls(self)
         validate_not_empty(self, "tag_id", "param_name")
         if self.max_filters < 1:

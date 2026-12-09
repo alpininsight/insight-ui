@@ -28,8 +28,9 @@ from insight_ui.config import get_config
 def insight_ui_context(_request: HttpRequest) -> dict[str, Any]:
     """Provide INSIGHT_UI configuration to all templates.
 
-    Returns a dictionary with the ``INSIGHT_UI`` key containing the merged
-    configuration (user settings + library defaults).
+    Returns:
+        A dictionary with the ``INSIGHT_UI`` key containing the merged configuration (user settings + library
+        defaults).
 
     """
     return get_config()

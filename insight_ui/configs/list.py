@@ -92,7 +92,12 @@ class PaginationIppConfig:
     selected_option: int | None = field(default=None, metadata={"doc": _("Currently selected value.")})
 
     def __post_init__(self) -> None:
-        """Check whether 'selected_option' is included in 'options'."""
+        """Check whether 'selected_option' is included in 'options'.
+
+        Raises:
+            ValueError: If selected_option is not in options.
+
+        """
         if self.selected_option is None:
             self.selected_option = self.options[0]
 
@@ -149,7 +154,13 @@ class PaginationConfig:
     )
 
     def __post_init__(self) -> None:
-        """Reject empty values and HTMX requests without a swap target."""
+        """Reject empty values and HTMX requests without a swap target.
+
+        Raises:
+            ValueError: If request_url, tag_id or page_param is empty, request_url uses a scheme that is not
+                allowed or htmx has no target.
+
+        """
         validate_urls(self)
         validate_not_empty(self, "request_url", "tag_id", "page_param")
         if self.htmx is not None and not self.htmx.target.strip():

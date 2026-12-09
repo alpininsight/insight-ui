@@ -45,7 +45,15 @@ SOURCE_ONLY = {
 
 
 def check_metadata(raw: bytes) -> None:
-    """Require built metadata to match the reviewed public project contract."""
+    """Require built metadata to match the reviewed public project contract.
+
+    Args:
+        raw: The METADATA or PKG-INFO file of the archive.
+
+    Raises:
+        SystemExit: If a metadata field differs from pyproject.toml or the description differs from the README.
+
+    """
     root = Path(__file__).resolve().parents[1]
     project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
     metadata = BytesParser(policy=policy.default).parsebytes(raw)
@@ -68,7 +76,15 @@ def check_metadata(raw: bytes) -> None:
 
 
 def check_archive(archive: Path) -> None:
-    """Fail if app/enterprise files leaked or required public assets are absent."""
+    """Fail if app/enterprise files leaked or required public assets are absent.
+
+    Args:
+        archive: The wheel or sdist to check.
+
+    Raises:
+        SystemExit: If files leaked, required files are missing, or the archive lacks exactly one metadata file.
+
+    """
     is_wheel = archive.suffix == ".whl"
     if is_wheel:
         with zipfile.ZipFile(archive) as wheel:

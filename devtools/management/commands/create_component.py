@@ -82,7 +82,12 @@ class Command(BaseCommand):
     requires_system_checks = ()
 
     def add_arguments(self, parser: ArgumentParser) -> None:
-        """Add command arguments."""
+        """Add command arguments.
+
+        Args:
+            parser: The parser of the command.
+
+        """
         parser.add_argument("--name", type=str, help="Component name in Title Case (e.g., 'My Component')")
         parser.add_argument("--category", type=str, choices=CATEGORIES, help="Component category")
         javascript = parser.add_mutually_exclusive_group()
@@ -91,7 +96,18 @@ class Command(BaseCommand):
         parser.add_argument("--dry-run", action="store_true", help="Validate and list changes without writing")
 
     def _get_validated_name(self, name: str | None) -> str | None:
-        """Get and validate component name from option or user input."""
+        """Get and validate component name from option or user input.
+
+        Args:
+            name: The --name option; asks for the name when empty.
+
+        Returns:
+            The component name.
+
+        Raises:
+            CommandError: If the name is empty or contains characters other than letters, digits and spaces.
+
+        """
         if not name:
             name = input("Enter component name (Title Case, e.g., 'My Component'): ").strip()
 
@@ -106,7 +122,18 @@ class Command(BaseCommand):
         return name
 
     def _get_category(self, category: str | None) -> str | None:
-        """Get category from option or user input."""
+        """Get category from option or user input.
+
+        Args:
+            category: The --category option; asks for the category when empty.
+
+        Returns:
+            The category.
+
+        Raises:
+            CommandError: If the entered number or name is not a category.
+
+        """
         if category:
             return category
 
@@ -129,14 +156,30 @@ class Command(BaseCommand):
         raise CommandError(message)
 
     def _should_create_js(self, js_option: bool | None) -> bool:
-        """Determine if JavaScript file should be created."""
+        """Determine if JavaScript file should be created.
+
+        Args:
+            js_option: The --js / --no-js option; asks when None.
+
+        Returns:
+            Whether to create a JavaScript file.
+
+        """
         if js_option is not None:
             return js_option
         js_choice = input("\nDoes this component need JavaScript? [y/N]: ").strip().lower()
         return js_choice in ("y", "yes", "j", "ja")
 
     def _derive_names(self, name: str) -> ComponentNames:
-        """Derive all name variants from the component name."""
+        """Derive all name variants from the component name.
+
+        Args:
+            name: The component name in Title Case.
+
+        Returns:
+            The slug, class, JavaScript and Config names.
+
+        """
         words = re.findall(r"[a-zA-Z0-9]+", name)
         slug = "_".join(word.lower() for word in words)
         class_name = "".join(word[:1].upper() + word[1:] for word in words)
@@ -148,8 +191,13 @@ class Command(BaseCommand):
             config_class_name=f"{class_name}Config",
         )
 
-    def handle(self, *args: Any, **options: Any) -> None:  # noqa: ANN401, ARG002
-        """Execute the command to scaffold a new UI component."""
+    def handle(self, *_args: Any, **options: Any) -> None:  # noqa: ANN401
+        """Execute the command to scaffold a new UI component.
+
+        Args:
+            **options: The parsed command options.
+
+        """
         name = self._get_validated_name(options.get("name"))
         if not name:
             return
@@ -182,7 +230,20 @@ class Command(BaseCommand):
         *,
         dry_run: bool = False,
     ) -> None:
-        """Validate the complete scaffold before writing any package files."""
+        """Validate the complete scaffold before writing any package files.
+
+        Args:
+            ui_path: The insight_ui package directory.
+            names: The derived component names.
+            category: The component category.
+            needs_js: Whether to create a JavaScript file.
+            git_user: Author for the TODO comments.
+            dry_run: List the planned files instead of writing them.
+
+        Raises:
+            CommandError: If the component collides with existing code or a generated Python file does not parse.
+
+        """
         self._source_root = ui_path.parent.resolve()
         self._originals: dict[Path, bytes | None] = {}
         self._pending_writes: dict[Path, str] = {}
@@ -219,7 +280,12 @@ class Command(BaseCommand):
         self._print_success(names, category, needs_js)
 
     def _apply_scaffold(self) -> None:
-        """Restore previous contents on reported write failures, including truncation."""
+        """Restore previous contents on reported write failures, including truncation.
+
+        Raises:
+            CommandError: If a write fails, after rolling back; it names the files that need manual recovery.
+
+        """
         for path in self._originals:
             self._assert_unchanged(path)
         written = []
@@ -252,7 +318,15 @@ class Command(BaseCommand):
             raise CommandError(message) from exc
 
     def _validate_path(self, path: Path) -> None:
-        """Reject redirected source files and targets outside this checkout."""
+        """Reject redirected source files and targets outside this checkout.
+
+        Args:
+            path: The file to read or write.
+
+        Raises:
+            CommandError: If the path leaves the checkout or passes through a symlink.
+
+        """
         if not path.is_relative_to(self._source_root) or not path.resolve().is_relative_to(self._source_root):
             message = f"Scaffold path escapes the source checkout: {path}"
             raise CommandError(message)
@@ -264,14 +338,30 @@ class Command(BaseCommand):
                 raise CommandError(message)
 
     def _snapshot(self, path: Path) -> bytes | None:
-        """Capture each planning input once, before deriving replacement content."""
+        """Capture each planning input once, before deriving replacement content.
+
+        Args:
+            path: The file to capture.
+
+        Returns:
+            The contents from the first capture, or None if the file did not exist.
+
+        """
         self._validate_path(path)
         if path not in self._originals:
             self._originals[path] = path.read_bytes() if path.exists() else None
         return self._originals[path]
 
     def _assert_unchanged(self, path: Path) -> None:
-        """Do not overwrite changes made after the plan was prepared."""
+        """Do not overwrite changes made after the plan was prepared.
+
+        Args:
+            path: A file captured during planning.
+
+        Raises:
+            CommandError: If the file changed since it was captured.
+
+        """
         self._validate_path(path)
         current = path.read_bytes() if path.exists() else None
         if current != self._originals[path]:
@@ -280,12 +370,31 @@ class Command(BaseCommand):
 
     @staticmethod
     def _module_bindings(source: str, path: Path) -> set[str]:
-        """Include imports, assignments and definitions, not only function names."""
+        """Include imports, assignments and definitions, not only function names.
+
+        Args:
+            source: The module source.
+            path: The module path, for error messages.
+
+        Returns:
+            The names bound at module level.
+
+        """
         table = symtable.symtable(source, str(path), "exec")
         return {symbol.get_name() for symbol in table.get_symbols() if symbol.is_assigned() or symbol.is_imported()}
 
     def _validate_new_component(self, ui_path: Path, names: ComponentNames, category: str) -> None:
-        """Reject collisions and incomplete source checkouts before planning."""
+        """Reject collisions and incomplete source checkouts before planning.
+
+        Args:
+            ui_path: The insight_ui package directory.
+            names: The derived component names.
+            category: The component category.
+
+        Raises:
+            CommandError: If the category or name is unusable, the component exists or the checkout is incomplete.
+
+        """
         if category not in CATEGORY_TO_CONFIG_FILE or keyword.iskeyword(names.slug):
             message = "Choose a supported category and a non-keyword component name."
             raise CommandError(message)
@@ -313,7 +422,14 @@ class Command(BaseCommand):
             raise CommandError(message)
 
     def _print_success(self, names: ComponentNames, category: str, needs_js: bool) -> None:
-        """Print success message and next steps."""
+        """Print success message and next steps.
+
+        Args:
+            names: The derived component names.
+            category: The component category.
+            needs_js: Whether a JavaScript file was created.
+
+        """
         self.stdout.write(self.style.SUCCESS(f"\nComponent '{names.name}' created successfully!"))
         self.stdout.write("\nNext steps:")
         self.stdout.write(f"  1. Edit the template: insight_ui/templates/insight_ui/components/{names.slug}.html")
@@ -331,7 +447,16 @@ class Command(BaseCommand):
         )
 
     def _find_category_section_end(self, content: str, category: str) -> int | None:
-        """Find the end position of a category section in insight_tags.py."""
+        """Find the end position of a category section in insight_tags.py.
+
+        Args:
+            content: The source of insight_tags.py.
+            category: The component category.
+
+        Returns:
+            The position where the next section starts or the file ends, or None without the section.
+
+        """
         section_header = CATEGORY_TO_SECTION[category]
         section_pattern = rf"#\s*=+\s*\n#\s*\n#\s+{re.escape(section_header)}\s*\n#\s*\n#\s*=+"
         match = re.search(section_pattern, content, re.IGNORECASE)
@@ -348,26 +473,52 @@ class Command(BaseCommand):
         return len(content)
 
     def _read_file(self, file_path: Path) -> str:
-        """Read file contents with error handling."""
+        """Read file contents with error handling.
+
+        Args:
+            file_path: The file to read.
+
+        Returns:
+            The planned content if the file is already staged, otherwise its contents.
+
+        Raises:
+            CommandError: If the file is missing or cannot be read.
+
+        """
         if file_path in self._pending_writes:
             return self._pending_writes[file_path]
         try:
             original = self._snapshot(file_path)
-            if original is None:
-                raise FileNotFoundError(file_path)
-            return original.decode("utf-8")
         except OSError as exc:
             message = f"Cannot read {file_path}; no files written: {exc}"
             raise CommandError(message) from exc
+        if original is None:
+            message = f"Cannot read {file_path}; no files written: the file does not exist."
+            raise CommandError(message)
+        return original.decode("utf-8")
 
     def _write_file(self, file_path: Path, content: str) -> bool:
-        """Stage content until every generated Python file has been validated."""
+        """Stage content until every generated Python file has been validated.
+
+        Args:
+            file_path: The file to write.
+            content: The new content.
+
+        Returns:
+            Always True: the write is staged.
+
+        """
         self._snapshot(file_path)
         self._pending_writes[file_path] = content
         return True
 
     def _get_git_username(self) -> str:
-        """Get the Git username from the local or global config."""
+        """Get the Git username from the local or global config.
+
+        Returns:
+            The user.name setting, or "Unknown" without Git or without the setting.
+
+        """
         try:
             result = subprocess.run(
                 ["git", "config", "user.name"],  # noqa: S607  # nosec B603, B607
@@ -382,7 +533,19 @@ class Command(BaseCommand):
         return "Unknown"
 
     def _add_config_import(self, content: str, config_class_name: str) -> str:
-        """Add a config class to the parenthesized insight_ui.configs import block."""
+        """Add a config class to the parenthesized insight_ui.configs import block.
+
+        Args:
+            content: The source of insight_tags.py.
+            config_class_name: The class to import.
+
+        Returns:
+            The source with the class in the sorted import block; unchanged if it is already imported.
+
+        Raises:
+            CommandError: If the import block is missing.
+
+        """
         if re.search(rf"^\s+{re.escape(config_class_name)},$", content, re.MULTILINE):
             return content
 
@@ -399,7 +562,15 @@ class Command(BaseCommand):
         return content[: match.start()] + replacement + content[match.end() :]
 
     def _create_template(self, ui_path: Path, slug: str, name: str, *, needs_js: bool) -> None:
-        """Create the HTML template file for the component."""
+        """Create the HTML template file for the component.
+
+        Args:
+            ui_path: The insight_ui package directory.
+            slug: The component slug.
+            name: The component name.
+            needs_js: Whether to add the data attribute the JavaScript class looks for.
+
+        """
         template_dir = ui_path / "templates" / "insight_ui" / "components"
         template_path = template_dir / f"{slug}.html"
 
@@ -430,7 +601,16 @@ class Command(BaseCommand):
             self.stdout.write(f"  [PLAN] Create template {slug}.html")
 
     def _add_inclusion_tag(self, ui_path: Path, slug: str, category: str, name: str, config_class_name: str) -> None:
-        """Add inclusion tag to insight_tags.py."""
+        """Add inclusion tag to insight_tags.py.
+
+        Args:
+            ui_path: The insight_ui package directory.
+            slug: The component slug, also the tag name.
+            category: The component category; the tag goes to the end of its section.
+            name: The component name.
+            config_class_name: The Config class of the tag.
+
+        """
         file_path = ui_path / "templatetags" / "insight_tags.py"
         content = self._read_file(file_path)
         if content is None:
@@ -450,7 +630,9 @@ class Command(BaseCommand):
             return
 
         new_tag = f'''@register.inclusion_tag("insight_ui/components/{slug}.html")
-def {slug}(config: {config_class_name} | None = None, *, tag_id: str | Unset = UNSET) -> dict[str, Any]:
+def {slug}(  # noqa: DOC101, DOC103, DOC201
+    config: {config_class_name} | None = None, *, tag_id: str | Unset = UNSET
+) -> dict[str, Any]:
     """Render the {name.lower()} component."""
     config = build_config({config_class_name}, config, tag_id=tag_id)
     return {{"{slug}_config": config}}
@@ -462,7 +644,16 @@ def {slug}(config: {config_class_name} | None = None, *, tag_id: str | Unset = U
             self.stdout.write(f"  [PLAN] Add {slug} inclusion tag to insight_tags.py")
 
     def _create_javascript(self, ui_path: Path, js_slug: str, class_name: str, slug: str, git_user: str) -> None:
-        """Create the JavaScript file with class boilerplate."""
+        """Create the JavaScript file with class boilerplate.
+
+        Args:
+            ui_path: The insight_ui package directory.
+            js_slug: The component slug with hyphens.
+            class_name: The JavaScript class name.
+            slug: The component slug.
+            git_user: Author for the TODO comment.
+
+        """
         js_dir = ui_path / "static" / "insight_ui" / "js"
         js_path = js_dir / f"insight-ui-{js_slug}.js"
 
@@ -524,7 +715,20 @@ export class {class_name} {{
     def _create_config_dataclass(  # noqa: PLR0913, PLR0917
         self, ui_path: Path, config_class_name: str, slug: str, category: str, name: str, git_user: str
     ) -> None:
-        """Create config dataclass in the appropriate config file and update __init__.py."""
+        """Create config dataclass in the appropriate config file and update __init__.py.
+
+        Args:
+            ui_path: The insight_ui package directory.
+            config_class_name: The Config class name.
+            slug: The component slug.
+            category: The component category; it selects the config module.
+            name: The component name.
+            git_user: Author for the TODO comment.
+
+        Raises:
+            CommandError: If the class exists or the config module lacks the dataclasses.field import.
+
+        """
         config_file = CATEGORY_TO_CONFIG_FILE[category]
         file_path = ui_path / "configs" / config_file
         content = self._read_file(file_path)
@@ -577,7 +781,18 @@ class {config_class_name}:
         self._add_config_to_init(ui_path, config_class_name, config_file, category)
 
     def _add_config_to_init(self, ui_path: Path, config_class_name: str, config_file: str, category: str) -> None:
-        """Add config class to configs/__init__.py imports and __all__."""
+        """Add config class to configs/__init__.py imports and __all__.
+
+        Args:
+            ui_path: The insight_ui package directory.
+            config_class_name: The Config class name.
+            config_file: The config module file name.
+            category: The component category; it selects the __all__ section.
+
+        Raises:
+            CommandError: If configs/__init__.py does not import from the config module.
+
+        """
         init_path = ui_path / "configs" / "__init__.py"
         content = self._read_file(init_path)
         if content is None:
