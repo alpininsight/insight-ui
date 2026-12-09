@@ -39,6 +39,12 @@ repos:
       - id: ruff-format
         stages: [pre-commit, pre-push]
 
+  # Docstrings document every argument, return value and raised exception ([tool.pydoclint] in pyproject.toml)
+  - repo: https://github.com/jsh9/pydoclint
+    rev: 0.12.0
+    hooks:
+      - id: pydoclint
+
   # Modernize Python syntax
   - repo: https://github.com/asottile/pyupgrade
     rev: v3.21.2
