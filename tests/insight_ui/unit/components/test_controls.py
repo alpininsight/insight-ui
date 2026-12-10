@@ -23,7 +23,16 @@ from tests.soup import found
 
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template snippet with insight_tags loaded."""
+    """Render a template snippet with insight_tags loaded.
+
+    Args:
+        template: Template source without the load tag.
+        context: Template context; empty if None.
+
+    Returns:
+        The parsed HTML.
+
+    """
     html = Template("{% load insight_tags %}" + template).render(Context(context or {}))
     return BeautifulSoup(html, "html.parser")
 
@@ -42,7 +51,13 @@ CONTROLS = [
 @pytest.mark.parametrize("tag", CONTROLS)
 @pytest.mark.parametrize("color", BUTTON_COLOR_VALUES)
 def test_color_selects_the_control_color_class(tag: str, color: str) -> None:
-    """The color parameter maps to the control color class that the fill, track and thumb use."""
+    """The color parameter maps to the control color class that the fill, track and thumb use.
+
+    Args:
+        tag: Opening of the control's tag, without the closing %}.
+        color: The control color.
+
+    """
     soup = render(f'{tag} color="{color}" %}}', {"items": ITEMS})
 
     assert soup.select_one(f".control-{color}") is not None
@@ -50,7 +65,12 @@ def test_color_selects_the_control_color_class(tag: str, color: str) -> None:
 
 @pytest.mark.parametrize("tag", CONTROLS)
 def test_controls_default_to_primary(tag: str) -> None:
-    """Without a color the controls keep the primary look."""
+    """Without a color the controls keep the primary look.
+
+    Args:
+        tag: Opening of the control's tag, without the closing %}.
+
+    """
     assert render(tag + " %}", {"items": ITEMS}).select_one(".control-primary") is not None
 
 
@@ -64,13 +84,27 @@ def test_controls_default_to_primary(tag: str) -> None:
     ],
 )
 def test_unknown_colors_are_rejected(config: Callable[[], object]) -> None:
-    """The controls accept the button colors only."""
+    """The controls accept the button colors only.
+
+    Args:
+        config: Builds a control config with a color that is not a button color.
+
+    """
     with pytest.raises(ValueError, match="neutral"):
         config()
 
 
 def control_and_label(soup: BeautifulSoup, input_id: str) -> tuple[Tag, Tag]:
-    """Return an input and the element right after it, which shows its state."""
+    """Return an input and the element right after it, which shows its state.
+
+    Args:
+        soup: The rendered control.
+        input_id: ID of the input.
+
+    Returns:
+        The input and the element that shows its state.
+
+    """
     control = found(soup.find(id=input_id))
     return control, found(control.find_next_sibling())
 
@@ -141,7 +175,13 @@ def test_toggle_with_text_has_no_tooltip() -> None:
     ],
 )
 def test_icon_only_toggle_needs_an_icon_and_a_label(arguments: dict, message: str) -> None:
-    """Without an icon nothing is visible, without a label the toggle has no name."""
+    """Without an icon nothing is visible, without a label the toggle has no name.
+
+    Args:
+        arguments: The incomplete ToggleConfig arguments.
+        message: Part of the expected error message.
+
+    """
     with pytest.raises(ValueError, match=message):
         ToggleConfig(name="bold", icon_only=True, **arguments)
 
@@ -170,7 +210,14 @@ VARIANT_CONTROLS = [
 @pytest.mark.parametrize(("tag", "selector"), VARIANT_CONTROLS)
 @pytest.mark.parametrize("variant", CONTROL_VARIANT_VALUES)
 def test_variant_selects_the_choice_class(tag: str, selector: str, variant: str) -> None:
-    """The variant parameter maps to the choice class that builds the look."""
+    """The variant parameter maps to the choice class that builds the look.
+
+    Args:
+        tag: Opening of the control's tag, without the closing %}.
+        selector: Selects the element with the choice class.
+        variant: The control variant.
+
+    """
     soup = render(f'{tag} variant="{variant}" %}}', {"items": ITEMS})
 
     assert f"choice-{variant}" in found(soup.select_one(selector))["class"]
@@ -178,13 +225,24 @@ def test_variant_selects_the_choice_class(tag: str, selector: str, variant: str)
 
 @pytest.mark.parametrize(("tag", "selector"), VARIANT_CONTROLS)
 def test_controls_default_to_the_neutral_variant(tag: str, selector: str) -> None:
-    """Without a variant toggle buttons and radio blocks are neutral."""
+    """Without a variant toggle buttons and radio blocks are neutral.
+
+    Args:
+        tag: Opening of the control's tag, without the closing %}.
+        selector: Selects the element with the choice class.
+
+    """
     assert "choice-neutral" in found(render(tag + " %}", {"items": ITEMS}).select_one(selector))["class"]
 
 
 @pytest.mark.parametrize("variant", CONTROL_VARIANT_VALUES)
 def test_radio_block_variant_selects_the_group_class(variant: str) -> None:
-    """The options of a radio block share a track (neutral, subtle) or their borders (outline)."""
+    """The options of a radio block share a track (neutral, subtle) or their borders (outline).
+
+    Args:
+        variant: The control variant.
+
+    """
     soup = render(f'{{% radio_block name="view" items=items variant="{variant}" %}}', {"items": ITEMS})
 
     assert soup.select_one(f".choice-group-{variant}") is not None
@@ -198,7 +256,12 @@ def test_radio_block_variant_selects_the_group_class(variant: str) -> None:
     ],
 )
 def test_unknown_variants_are_rejected(config: Callable[[], object]) -> None:
-    """Toggle buttons and radio blocks accept the control variants only."""
+    """Toggle buttons and radio blocks accept the control variants only.
+
+    Args:
+        config: Builds a control config with a variant that is not a control variant.
+
+    """
     with pytest.raises(ValueError, match="solid"):
         config()
 

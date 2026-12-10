@@ -73,7 +73,12 @@ class TestBaseTemplateThemeAndHtmx(TestCase):
     """Pre-paint theme follows the system preference; HTMX sources are configurable."""
 
     def render_base(self) -> str:
-        """Render the base template with the resolved settings context."""
+        """Render the base template with the resolved settings context.
+
+        Returns:
+            The rendered page.
+
+        """
         return render_to_string("insight_ui/base.html", get_config())
 
     def test_pre_paint_script_falls_back_to_system_preference(self) -> None:
@@ -148,7 +153,12 @@ class TestBaseTemplateThemeAndHtmx(TestCase):
 
 @pytest.mark.parametrize("brand", [{}, {"title": "Host application"}, {"title": "<Host>"}])
 def test_base_page_title_preserves_host_configuration(brand: dict[str, str]) -> None:
-    """The fallback stays nonempty, while legacy host titles remain escaped."""
+    """The fallback stays nonempty, while legacy host titles remain escaped.
+
+    Args:
+        brand: The INSIGHT_UI brand setting of the host.
+
+    """
     with override_settings(
         ROOT_URLCONF=__name__,
         STORAGES={"staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}},
@@ -166,7 +176,12 @@ def test_base_page_title_preserves_host_configuration(brand: dict[str, str]) -> 
 
 
 def test_default_base_page_renders_with_strict_staticfiles(tmp_path: Path) -> None:
-    """Production defaults must work without icon overrides or lenient storage."""
+    """Production defaults must work without icon overrides or lenient storage.
+
+    Args:
+        tmp_path: STATIC_ROOT for collectstatic.
+
+    """
     with override_settings(
         DEBUG=False,
         ROOT_URLCONF=__name__,

@@ -118,7 +118,14 @@ REQUIRED_FIELDS: list = [
 @pytest.mark.parametrize(("build", "field_name"), REQUIRED_FIELDS)
 @pytest.mark.parametrize("empty", ["", None], ids=["empty-string", "none"])
 def test_required_field_rejects_empty_value(build: BuildConfig, field_name: str, empty: str | None) -> None:
-    """A valid config cannot be created or copied with an empty value in a field the component depends on."""
+    """A valid config cannot be created or copied with an empty value in a field the component depends on.
+
+    Args:
+        build: Builds a valid config.
+        field_name: The required field.
+        empty: The empty value to set.
+
+    """
     config = build()
 
     with pytest.raises(ValueError, match=f"requires a non-empty {field_name}"):

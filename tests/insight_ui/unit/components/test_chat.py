@@ -13,7 +13,15 @@ class TestChat(TemplateTagsTestCase):
     """Test suite for the chat component."""
 
     def render_chat(self, config: ChatConfig) -> BeautifulSoup:
-        """Render the chat for the given config."""
+        """Render the chat for the given config.
+
+        Args:
+            config: The chat config.
+
+        Returns:
+            The parsed chat.
+
+        """
         rendered = self.render_template("{% load insight_tags %}{% chat config %}", {"config": config})
         return BeautifulSoup(rendered, "html.parser")
 

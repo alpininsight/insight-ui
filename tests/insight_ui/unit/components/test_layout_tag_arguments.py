@@ -13,7 +13,16 @@ from tests.soup import found
 
 
 def render(body: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template snippet with layout_tags loaded."""
+    """Render a template snippet with layout_tags loaded.
+
+    Args:
+        body: Template source without the load tag.
+        context: The template context.
+
+    Returns:
+        The parsed output.
+
+    """
     html = Template("{% load layout_tags %}" + body).render(Context(context or {}))
     return BeautifulSoup(html, "html.parser")
 
@@ -59,7 +68,12 @@ EVIL = 'x" onmouseover="alert(1)'
     ],
 )
 def test_attribute_values_from_variables_are_escaped(body: str) -> None:
-    """A value from user data cannot break out of its attribute and add an event handler."""
+    """A value from user data cannot break out of its attribute and add an event handler.
+
+    Args:
+        body: Template source that passes the malicious value to the tag's attributes.
+
+    """
     soup = render(body, {"value": EVIL})
 
     assert not soup.select_one("[onmouseover]")
@@ -79,7 +93,12 @@ def test_attribute_values_from_variables_are_escaped(body: str) -> None:
     ],
 )
 def test_surface_accepts_relative_and_allowed_urls(href: str) -> None:
-    """Relative URLs and http, https and mailto render as links."""
+    """Relative URLs and http, https and mailto render as links.
+
+    Args:
+        href: A relative URL or one with an allowed scheme.
+
+    """
     link = found(render("{% surface href=href %}x{% endsurface %}", {"href": href}).find("a"))
 
     assert link["href"] == href
@@ -98,7 +117,12 @@ def test_surface_accepts_relative_and_allowed_urls(href: str) -> None:
     ],
 )
 def test_surface_rejects_schemes_that_can_run_code(href: str) -> None:
-    """Escaping does not neutralise javascript: and friends, so the scheme is checked against an allowlist."""
+    """Escaping does not neutralise javascript: and friends, so the scheme is checked against an allowlist.
+
+    Args:
+        href: A URL with a scheme that can run code, possibly disguised.
+
+    """
     with pytest.raises(ValueError, match="is not allowed"):
         render("{% surface href=href %}x{% endsurface %}", {"href": href})
 
@@ -116,7 +140,12 @@ def test_filtered_surface_href_is_resolved_before_the_scheme_check() -> None:
 
 @pytest.mark.parametrize("radius", ["xs", "s", "m", "l", "xl"])
 def test_surface_radius_uses_the_radius_token(radius: str) -> None:
-    """Radius picks the theme's radius token of the same name, so a theme stylesheet can change it."""
+    """Radius picks the theme's radius token of the same name, so a theme stylesheet can change it.
+
+    Args:
+        radius: The radius argument of the surface.
+
+    """
     surface = found(render(f'{{% surface radius="{radius}" %}}x{{% endsurface %}}').find("div"))
 
     assert f"rounded-insight-{radius}" in surface["class"]

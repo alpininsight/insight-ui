@@ -22,18 +22,43 @@ UNSAFE_LINKS = {
 
 
 def render(template: str, **context: object) -> BeautifulSoup:
-    """Render a template with the insight tags loaded."""
+    """Render a template with the insight tags loaded.
+
+    Args:
+        template: Template source without the load tag.
+        **context: Template variables.
+
+    Returns:
+        The parsed HTML.
+
+    """
     html = Template("{% load insight_tags %}" + template).render(Context(context))
     return BeautifulSoup(html, "html.parser")
 
 
 def render_infobox(message: str) -> BeautifulSoup:
-    """Render an infobox whose message is the given Markdown."""
+    """Render an infobox whose message is the given Markdown.
+
+    Args:
+        message: The infobox message as Markdown.
+
+    Returns:
+        The parsed HTML.
+
+    """
     return render("{% infobox config=config %}", config=InfoboxConfig(message=message))
 
 
 def render_page_header(description: str) -> BeautifulSoup:
-    """Render a page header whose description is the given Markdown."""
+    """Render a page header whose description is the given Markdown.
+
+    Args:
+        description: The page header description as Markdown.
+
+    Returns:
+        The parsed HTML.
+
+    """
     return render("{% page_header config=config %}", config=PageHeaderConfig(title="Title", description=description))
 
 
@@ -44,7 +69,12 @@ RENDERERS = {"infobox.message": render_infobox, "page_header.description": rende
 
 @pytest.mark.parametrize("render_markdown", RENDERERS.values(), ids=RENDERERS.keys())
 def test_raw_html_in_plain_markdown_is_shown_as_text(render_markdown: Renderer) -> None:
-    """Markdown formatting works, HTML tags from the text never become elements."""
+    """Markdown formatting works, HTML tags from the text never become elements.
+
+    Args:
+        render_markdown: Renders a component that shows the given Markdown.
+
+    """
     soup = render_markdown(RAW_HTML)
 
     assert soup.select_one("img[onerror]") is None
@@ -55,7 +85,13 @@ def test_raw_html_in_plain_markdown_is_shown_as_text(render_markdown: Renderer) 
 @pytest.mark.parametrize("render_markdown", RENDERERS.values(), ids=RENDERERS.keys())
 @pytest.mark.parametrize("source", UNSAFE_LINKS.values(), ids=UNSAFE_LINKS.keys())
 def test_links_with_disallowed_schemes_lose_their_url(render_markdown: Renderer, source: str) -> None:
-    """A link to javascript: keeps its text but cannot be followed."""
+    """A link to javascript: keeps its text but cannot be followed.
+
+    Args:
+        render_markdown: Renders a component that shows the given Markdown.
+        source: Markdown with a link to a disallowed scheme.
+
+    """
     link = render_markdown(source).find("a", string="Open")
 
     assert link is not None
@@ -72,7 +108,13 @@ def test_links_with_disallowed_schemes_lose_their_url(render_markdown: Renderer,
     ],
 )
 def test_allowed_links_keep_their_url(source: str, href: str) -> None:
-    """Relative URLs and the link schemes allowed in configs stay links."""
+    """Relative URLs and the link schemes allowed in configs stay links.
+
+    Args:
+        source: Markdown with one link.
+        href: The expected href of the link.
+
+    """
     link = render_infobox(source).find("a")
 
     assert link is not None

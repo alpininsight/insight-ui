@@ -10,13 +10,31 @@ from tests.soup import attribute, found
 
 
 def render(template: str) -> BeautifulSoup:
-    """Render a template snippet with insight_tags loaded."""
+    """Render a template snippet with insight_tags loaded.
+
+    Args:
+        template: Template source without the load tag; options is available in the context.
+
+    Returns:
+        The parsed HTML.
+
+    """
     html = Template("{% load insight_tags %}" + template).render(Context({"options": ["a", "b"]}))
     return BeautifulSoup(html, "html.parser")
 
 
 def is_labelled(soup: BeautifulSoup, control: Tag, text: str) -> bool:
-    """Whether the control gets its accessible name from a label with the given text."""
+    """Whether the control gets its accessible name from a label with the given text.
+
+    Args:
+        soup: The rendered field.
+        control: The form control.
+        text: The expected label text.
+
+    Returns:
+        True if a wrapping, referenced or for-linked label contains the text.
+
+    """
     if control.find_parent("label") is not None:
         return text in found(control.find_parent("label")).get_text()
     if control.has_attr("aria-labelledby"):
@@ -41,7 +59,13 @@ FIELDS = [
 
 @pytest.mark.parametrize(("tag", "selector"), FIELDS)
 def test_fields_without_tag_id_take_their_id_from_the_name(tag: str, selector: str) -> None:
-    """The label is associated with the control even without a tag_id."""
+    """The label is associated with the control even without a tag_id.
+
+    Args:
+        tag: Opening of the field tag, without the closing %}.
+        selector: Selects the control; {id} stands for the expected id.
+
+    """
     soup = render(tag + " %}")
     control = soup.select_one(selector.format(id="email"))
 
@@ -53,7 +77,13 @@ def test_fields_without_tag_id_take_their_id_from_the_name(tag: str, selector: s
 
 @pytest.mark.parametrize(("tag", "selector"), FIELDS)
 def test_tag_id_takes_precedence_over_the_name(tag: str, selector: str) -> None:
-    """Two fields with the same name can coexist on one page through their tag_id."""
+    """Two fields with the same name can coexist on one page through their tag_id.
+
+    Args:
+        tag: Opening of the field tag, without the closing %}.
+        selector: Selects the control; {id} stands for the expected id.
+
+    """
     soup = render(tag + ' tag_id="billing-email" %}')
     control = soup.select_one(selector.format(id="billing-email"))
 
@@ -64,7 +94,13 @@ def test_tag_id_takes_precedence_over_the_name(tag: str, selector: str) -> None:
 
 @pytest.mark.parametrize(("tag", "selector"), [field for field in FIELDS if field.id != "multiselect"])
 def test_the_name_stays_the_request_parameter(tag: str, selector: str) -> None:
-    """The tag_id only changes the id; the form still submits under the name."""
+    """The tag_id only changes the id; the form still submits under the name.
+
+    Args:
+        tag: Opening of the field tag, without the closing %}.
+        selector: Selects the control; {id} stands for the expected id.
+
+    """
     control = found(render(tag + ' tag_id="billing-email" %}').select_one(selector.format(id="billing-email")))
 
     assert control["name"] == "email"

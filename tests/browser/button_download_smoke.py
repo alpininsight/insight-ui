@@ -52,7 +52,16 @@ def main() -> None:
     )
 
     def app(environ: WSGIEnvironment, start_response: StartResponse) -> list[bytes]:
-        """Serve only the rendered fixture and a deterministic SVG payload."""
+        """Serve only the rendered fixture and a deterministic SVG payload.
+
+        Args:
+            environ: The WSGI environment of the request.
+            start_response: The WSGI callable that starts the response.
+
+        Returns:
+            The SVG payload for /fixture.svg, otherwise the rendered page.
+
+        """
         file_request = environ.get("PATH_INFO") == "/fixture.svg"
         content = PAYLOAD if file_request else html
         mime = "image/svg+xml" if file_request else "text/html; charset=utf-8"

@@ -50,7 +50,7 @@ class TestForm(TemplateTagsTestCase):
     """Test suite for the form component."""
 
     def test_form_basic(self) -> None:
-        """Test für grundlegende form Funktionalität."""
+        """Render a form with its title."""
         template_string = """
         {% load insight_tags %}
         {% form title="Test Form" request_url="/api/form_submit/" %}
@@ -105,7 +105,15 @@ class TestForm(TemplateTagsTestCase):
 
 
 def render_form(*fields: FormField) -> BeautifulSoup:
-    """Render a form with the given fields and parse the result."""
+    """Render a form with the given fields and parse the result.
+
+    Args:
+        *fields: The form fields.
+
+    Returns:
+        The parsed form.
+
+    """
     rendered = Template("{% load insight_tags %}{% form config=config %}").render(
         Context({"config": FormConfig(tag_id="test-form", fields=list(fields))})
     )
@@ -146,7 +154,13 @@ def render_form(*fields: FormField) -> BeautifulSoup:
     ],
 )
 def test_form_renders_each_supported_field_inside_one_form(form_field: FormField, selector: str) -> None:
-    """Every supported field config renders its control inside the form, without nesting another form."""
+    """Every supported field config renders its control inside the form, without nesting another form.
+
+    Args:
+        form_field: The field config.
+        selector: Selects the rendered control.
+
+    """
     soup = render_form(form_field)
 
     forms = soup.find_all("form")
@@ -187,14 +201,31 @@ def test_form_config_rejects_unsupported_field_config() -> None:
 
 
 def render_htmx_forms(*configs: FormConfig) -> BeautifulSoup:
-    """Render several HTMX forms on one page and parse the result."""
+    """Render several HTMX forms on one page and parse the result.
+
+    Args:
+        *configs: The form configs, in page order.
+
+    Returns:
+        The parsed page.
+
+    """
     template = "{% load insight_tags %}" + "".join(f"{{% form config=form_{i} %}}" for i in range(len(configs)))
     rendered = Template(template).render(Context({f"form_{i}": config for i, config in enumerate(configs)}))
     return BeautifulSoup(rendered, "html.parser")
 
 
 def htmx_form(tag_id: str = "", **kwargs: Any) -> FormConfig:  # noqa: ANN401 - passed through to FormConfig
-    """Create a form that submits via HTMX."""
+    """Create a form that submits via HTMX.
+
+    Args:
+        tag_id: ID of the form.
+        **kwargs: Further FormConfig arguments.
+
+    Returns:
+        The form config.
+
+    """
     return FormConfig(tag_id=tag_id, htmx=HtmxConfig(request_url="/submit/", target="#result"), **kwargs)
 
 

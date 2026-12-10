@@ -67,7 +67,12 @@ def test_insight_asset_template_tag_uses_latest_cdn_alias() -> None:
 
 @pytest.mark.parametrize("cdn_version", ["develop", "main"])
 def test_insight_asset_url_keeps_branch_cdn_aliases(cdn_version: str) -> None:
-    """Branch aliases should not be normalized as immutable SemVer paths."""
+    """Branch aliases should not be normalized as immutable SemVer paths.
+
+    Args:
+        cdn_version: A branch alias as CDN version.
+
+    """
     with override_settings(INSIGHT_UI={"assets": {"cdn_enabled": True, "cdn_version": cdn_version}}):
         assert (
             insight_asset_url("insight_ui/css/tailwind.css")
@@ -99,7 +104,12 @@ def test_config_merges_nested_asset_defaults() -> None:
     }
 )
 def test_base_template_uses_cdn_minified_assets(client: Client) -> None:
-    """Rendered pages should use CDN-backed minified Insight UI assets."""
+    """Rendered pages should use CDN-backed minified Insight UI assets.
+
+    Args:
+        client: Requests the page with the base template.
+
+    """
     response = client.get("/")
 
     assert response.status_code == HTTPStatus.OK

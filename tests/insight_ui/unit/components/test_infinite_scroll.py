@@ -25,14 +25,33 @@ def feed_config(
     items: list[dict[str, str]] | None = None,
     **options: Any,  # noqa: ANN401 - passed through to InfiniteScrollConfig
 ) -> InfiniteScrollConfig:
-    """Return a feed config for a page of the test items, two items per page."""
+    """Return a feed config for a page of the test items, two items per page.
+
+    Args:
+        page: The page number of the current page.
+        items: The items to paginate instead of ITEMS.
+        **options: Further InfiniteScrollConfig fields; they override the defaults.
+
+    Returns:
+        The config of the "news" feed.
+
+    """
     current_page = Paginator(ITEMS if items is None else items, 2).page(page)
     fields = {"tag_id": "news", "request_url": "/news/", "current_page": current_page, **options}
     return InfiniteScrollConfig(**fields)
 
 
 def render(tag: str, config: InfiniteScrollConfig) -> BeautifulSoup:
-    """Render the feed or a next-page response and parse it."""
+    """Render the feed or a next-page response and parse it.
+
+    Args:
+        tag: infinite_scroll for the feed or infinite_scroll_items for a next-page response.
+        config: The feed config.
+
+    Returns:
+        The parsed output.
+
+    """
     html = Template(f"{{% load insight_tags %}}{{% {tag} config %}}").render(Context({"config": config}))
     return BeautifulSoup(html, "html.parser")
 
@@ -124,7 +143,12 @@ def test_request_url_keeps_its_query_and_page_param() -> None:
 
 @pytest.mark.parametrize("tag", ["infinite_scroll", "infinite_scroll_items"])
 def test_lazy_request_url_is_resolved_for_page_links(tag: str) -> None:
-    """A validated Django lazy URL remains usable when the next request is built."""
+    """A validated Django lazy URL remains usable when the next request is built.
+
+    Args:
+        tag: The tag that renders the page links.
+
+    """
     config = feed_config(request_url=lazy(lambda: "/news/?topic=tech", str)())
     control = found(render(tag, config).select_one("[hx-get]"))
     assert control["hx-get"] == "/news/?topic=tech"
@@ -133,7 +157,12 @@ def test_lazy_request_url_is_resolved_for_page_links(tag: str) -> None:
 
 @pytest.mark.parametrize("method", ["get", "post"])
 def test_next_page_owns_its_parameter_without_mutating_shared_values(method: HttpMethod) -> None:
-    """A shared or inherited page value cannot restart the feed at the first page."""
+    """A shared or inherited page value cannot restart the feed at the first page.
+
+    Args:
+        method: The HTTP method of the next-page request.
+
+    """
     values = {"p": 1, "tenant": "one"}
     options = HtmxConfig(method=method, vals=values)
     config = feed_config(request_url="/news/?topic=tech&p=9", page_param="p", htmx=options)
@@ -146,7 +175,12 @@ def test_next_page_owns_its_parameter_without_mutating_shared_values(method: Htt
 
 @pytest.mark.parametrize("tag", ["infinite_scroll", "infinite_scroll_items"])
 def test_custom_item_template_receives_the_host_page_context(tag: str) -> None:
-    """Both full feeds and appended fragments preserve request, user and host variables."""
+    """Both full feeds and appended fragments preserve request, user and host variables.
+
+    Args:
+        tag: The tag that renders the items.
+
+    """
     templates = [
         {
             "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -210,14 +244,24 @@ def test_tag_accepts_keyword_arguments() -> None:
 
 @pytest.mark.parametrize("field", ["tag_id", "request_url", "page_param", "item_template"])
 def test_required_fields_reject_empty_values(field: str) -> None:
-    """The IDs, URLs and templates the feed depends on must not be empty."""
+    """The IDs, URLs and templates the feed depends on must not be empty.
+
+    Args:
+        field: The required field that is left empty.
+
+    """
     with pytest.raises(ValueError, match=f"requires a non-empty {field}"):
         unchecked(feed_config, **{field: ""})
 
 
 @pytest.mark.parametrize("auto_fetch", [True, False], ids=["scroll", "button"])
 def test_loading_text_shows_in_the_control_while_loading(auto_fetch: bool) -> None:
-    """Without an own indicator the control container is marked during the request and shows its text."""
+    """Without an own indicator the control container is marked during the request and shows its text.
+
+    Args:
+        auto_fetch: Whether the next page loads on scroll instead of with the button.
+
+    """
     more = found(render("infinite_scroll", feed_config(auto_fetch=auto_fetch)).find(id="news-more"))
 
     assert found(more.select_one("[hx-get]"))["hx-indicator"] == "#news-more"

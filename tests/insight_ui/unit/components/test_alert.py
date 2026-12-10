@@ -9,7 +9,7 @@ class TestAlert(TemplateTagsTestCase):
     """Test suite for the alert component."""
 
     def test_alert_basic(self) -> None:
-        """Test für grundlegende alert Funktionalität."""
+        """Render an alert with its message."""
         template_string = """
         {% load insight_tags %}
         {% alert message="Test message" %}
@@ -18,7 +18,7 @@ class TestAlert(TemplateTagsTestCase):
         assert "Test message" in rendered
 
     def test_alert_types(self) -> None:
-        """Test für verschiedene alert Typen."""
+        """Render the message for every severity."""
         for alert_type in ["info", "success", "warning", "error"]:
             with self.subTest(type=alert_type):
                 template_string = f"""

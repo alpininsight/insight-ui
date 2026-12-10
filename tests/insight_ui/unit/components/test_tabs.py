@@ -12,13 +12,30 @@ from tests.soup import found
 
 
 def render(body: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template snippet with layout_tags loaded."""
+    """Render a template snippet with layout_tags loaded.
+
+    Args:
+        body: Template source without the load tag.
+        context: The template context.
+
+    Returns:
+        The parsed output.
+
+    """
     html = Template("{% load layout_tags %}" + body).render(Context(context or {}))
     return BeautifulSoup(html, "html.parser")
 
 
 def tab_buttons(soup: BeautifulSoup) -> list:
-    """Return the tab buttons in order."""
+    """Return the tab buttons in order.
+
+    Args:
+        soup: The parsed tabs.
+
+    Returns:
+        The elements with role="tab".
+
+    """
     return soup.select('[role="tab"]')
 
 
@@ -255,7 +272,13 @@ def test_tab_outside_of_tabs_is_an_error() -> None:
     ],
 )
 def test_unknown_parameters_are_rejected(body: str, message: str) -> None:
-    """Typos in parameters fail instead of being ignored."""
+    """Typos in parameters fail instead of being ignored.
+
+    Args:
+        body: Template source with a misspelled parameter.
+        message: Part of the expected error message.
+
+    """
     with pytest.raises(ValueError, match=message):
         render(body)
 

@@ -17,7 +17,15 @@ pytestmark = pytest.mark.skipif(not (ROOT / ".git").exists(), reason="Workflow p
 
 
 def _workflows(directory: Path = WORKFLOWS) -> dict[str, dict]:
-    """Read safe YAML and normalize the YAML 1.1 interpretation of 'on'."""
+    """Read safe YAML and normalize the YAML 1.1 interpretation of 'on'.
+
+    Args:
+        directory: The directory with the workflow files.
+
+    Returns:
+        Each workflow by file name, with its triggers under the key on.
+
+    """
     workflows = {}
     for path in sorted((*directory.glob("*.yml"), *directory.glob("*.yaml"))):
         workflow = yaml.safe_load(path.read_text())
@@ -28,7 +36,12 @@ def _workflows(directory: Path = WORKFLOWS) -> dict[str, dict]:
 
 
 def _assert_public_workflows(directory: Path) -> None:
-    """Publication-only files must obey the same boundary as PR workflows."""
+    """Publication-only files must obey the same boundary as PR workflows.
+
+    Args:
+        directory: The directory with the workflow files.
+
+    """
     for name, workflow in _workflows(directory).items():
         source = (directory / name).read_text()
         assert ".github-private/" not in source, f"{name}: private workflows cannot be called from a public repo"
@@ -45,7 +58,14 @@ def test_all_workflows_have_no_private_access() -> None:
 @pytest.mark.parametrize("event", ["push", "workflow_dispatch", "schedule", "workflow_call"])
 @pytest.mark.parametrize("suffix", ["yml", "yaml"])
 def test_private_workflow_guard_covers_non_pr_triggers(tmp_path: Path, event: str, suffix: str) -> None:
-    """Reproduce the main-only startup failure that used to escape green PR CI."""
+    """Reproduce the main-only startup failure that used to escape green PR CI.
+
+    Args:
+        tmp_path: Directory for the workflow.
+        event: The trigger of the workflow.
+        suffix: The file extension of the workflow.
+
+    """
     path = tmp_path / f"release.{suffix}"
     path.write_text(
         yaml.safe_dump(
@@ -64,7 +84,12 @@ def test_private_workflow_guard_covers_non_pr_triggers(tmp_path: Path, event: st
 
 
 def test_private_workflow_guard_accepts_public_builds(tmp_path: Path) -> None:
-    """Public-only push and manual checks remain supported."""
+    """Public-only push and manual checks remain supported.
+
+    Args:
+        tmp_path: Directory for the workflow.
+
+    """
     (tmp_path / "build.yml").write_text('"on": {push: {}, workflow_dispatch: {}}\njobs: {}\n')
     _assert_public_workflows(tmp_path)
 

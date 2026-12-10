@@ -15,7 +15,7 @@ class TestLiveContent(TemplateTagsTestCase):
     """Test suite for the live_content component."""
 
     def test_live_content_basic(self) -> None:
-        """Test für grundlegende live_content Funktionalität."""
+        """Render the request URL of the polling container."""
         template_string = """
         {% load insight_tags %}
         {% live_content request_url="/api/live-data/" %}
@@ -29,7 +29,7 @@ class TestLiveContent(TemplateTagsTestCase):
             unchecked(LiveContentConfig)
 
     def test_live_content_with_interval(self) -> None:
-        """Test für live_content mit Intervall."""
+        """Render the request URL with a custom interval as well."""
         template_string = """
         {% load insight_tags %}
         {% live_content request_url="/api/live-data/" interval=5000 %}

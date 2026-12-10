@@ -63,7 +63,12 @@ def _header_files() -> list[Path]:
 
 @pytest.mark.parametrize("path", _header_files(), ids=lambda p: p.relative_to(ROOT).as_posix())
 def test_source_file_carries_spdx_header(path: Path) -> None:
-    """Every Python and JavaScript source file starts with the SPDX copyright and licence lines."""
+    """Every Python and JavaScript source file starts with the SPDX copyright and licence lines.
+
+    Args:
+        path: A Python or JavaScript source file.
+
+    """
     head = path.read_text(encoding="utf-8").splitlines()[:6]
     assert any(COPYRIGHT_LINE in line for line in head), f"missing copyright header: {path}"
     assert any(LICENSE_TAG in line for line in head), f"missing licence header: {path}"
@@ -107,6 +112,11 @@ def test_licence_text_matches_its_canonical_source(name: str, digest: str) -> No
 
     Software-composition scanners compare licence files against the canonical texts;
     a modified file is reported as an unknown or custom licence.
+
+    Args:
+        name: The licence file, relative to the repository root.
+        digest: The SHA-256 of the published original.
+
     """
     actual = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
     assert actual == digest, f"{name} deviates from its canonical text (sha256 {actual})"

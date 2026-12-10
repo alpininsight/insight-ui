@@ -23,7 +23,12 @@ class TestBreadcrumbs(TemplateTagsTestCase):
     """Test suite for the breadcrumbs component."""
 
     def render_trail(self) -> BeautifulSoup:
-        """Render a three-level trail."""
+        """Render a three-level trail.
+
+        Returns:
+            The parsed breadcrumbs.
+
+        """
         config = BreadcrumbsConfig(
             items=[
                 BreadcrumbItemConfig(text="Home", request_url="/"),
@@ -110,7 +115,12 @@ def test_trail_can_be_configured_before_urlconf_population() -> None:
 
 @pytest.mark.parametrize("url", ["", "javascript:alert(1)"])
 def test_lazy_link_url_is_validated_before_rendering(url: str) -> None:
-    """Deferring a URL does not permit an empty or unsafe link in the rendered trail."""
+    """Deferring a URL does not permit an empty or unsafe link in the rendered trail.
+
+    Args:
+        url: The empty or unsafe URL behind the lazy string.
+
+    """
     config = BreadcrumbsConfig(
         items=[
             BreadcrumbItemConfig(text="Home", request_url=lazy(lambda: url, str)()),

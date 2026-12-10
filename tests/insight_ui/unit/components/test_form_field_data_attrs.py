@@ -19,7 +19,16 @@ from tests.soup import found
 
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template snippet with insight_tags loaded."""
+    """Render a template snippet with insight_tags loaded.
+
+    Args:
+        template: Template source without the load tag.
+        context: Template context; empty if None.
+
+    Returns:
+        The parsed HTML.
+
+    """
     html = Template("{% load insight_tags %}" + template).render(Context(context or {}))
     return BeautifulSoup(html, "html.parser")
 
@@ -48,7 +57,13 @@ FIELD_TAGS = [
 
 @pytest.mark.parametrize(("template", "selector"), FIELD_TAGS)
 def test_data_kwargs_render_on_the_field_element(template: str, selector: str) -> None:
-    """data_* arguments land on the element JavaScript works with, not on a wrapper."""
+    """data_* arguments land on the element JavaScript works with, not on a wrapper.
+
+    Args:
+        template: A field tag with a data_flow_hook argument.
+        selector: Selects the field element.
+
+    """
     soup = render(template, {"items": [RadioItemConfig(value="a")]})
 
     assert found(soup.select_one(selector))["data-flow-hook"] == "1"
@@ -133,7 +148,13 @@ def test_unknown_extra_argument_is_rejected() -> None:
     ],
 )
 def test_groups_render_group_and_option_data_attrs(tag: str, config: object) -> None:
-    """Group attributes sit on the fieldset, option attributes on each option's input."""
+    """Group attributes sit on the fieldset, option attributes on each option's input.
+
+    Args:
+        tag: The group tag.
+        config: Its config with group and option data attributes.
+
+    """
     soup = render(f"{{% {tag} config %}}", {"config": config})
 
     assert found(soup.select_one("fieldset")).has_attr("data-group")
@@ -144,7 +165,12 @@ def test_groups_render_group_and_option_data_attrs(tag: str, config: object) -> 
 
 @pytest.mark.parametrize("name", ["testid", "progress-retry", "insight-modal", "x1", "2fa-code"])
 def test_plain_attribute_names_are_accepted(name: str) -> None:
-    """Lowercase words joined by single hyphens are valid, including the library's own insight-* hooks."""
+    """Lowercase words joined by single hyphens are valid, including the library's own insight-* hooks.
+
+    Args:
+        name: A valid attribute name.
+
+    """
     assert DataAttrConfig(name=name).name == name
 
 
@@ -162,7 +188,12 @@ def test_plain_attribute_names_are_accepted(name: str) -> None:
     ],
 )
 def test_names_that_could_break_out_of_the_attribute_are_rejected(name: str) -> None:
-    """Names are rendered unescaped after data-, aria- or hx-, so only plain names are allowed."""
+    """Names are rendered unescaped after data-, aria- or hx-, so only plain names are allowed.
+
+    Args:
+        name: An attribute name that is not plain.
+
+    """
     with pytest.raises(ValueError, match="Invalid attribute name"):
         DataAttrConfig(name=name)
 

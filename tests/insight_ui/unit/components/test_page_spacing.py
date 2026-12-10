@@ -17,20 +17,45 @@ STATIC_STORAGE = {"staticfiles": {"BACKEND": "django.contrib.staticfiles.storage
 
 
 def render(body: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template snippet with insight_tags and layout_tags loaded."""
+    """Render a template snippet with insight_tags and layout_tags loaded.
+
+    Args:
+        body: Template source without the load tag.
+        context: The template context.
+
+    Returns:
+        The parsed output.
+
+    """
     html = Template("{% load insight_tags layout_tags %}" + body).render(Context(context or {}))
     return BeautifulSoup(html, "html.parser")
 
 
 def render_base(**context: object) -> BeautifulSoup:
-    """Render the base template with the merged INSIGHT_UI config and extra context."""
+    """Render the base template with the merged INSIGHT_UI config and extra context.
+
+    Args:
+        **context: Context variables added to the INSIGHT_UI config.
+
+    Returns:
+        The parsed page.
+
+    """
     with override_settings(STORAGES=STATIC_STORAGE):
         html = render_to_string("insight_ui/base.html", {**get_config(), **context})
     return BeautifulSoup(html, "html.parser")
 
 
 def classes(element: Tag) -> set[str]:
-    """Return the class names of an element."""
+    """Return the class names of an element.
+
+    Args:
+        element: The element to read.
+
+    Returns:
+        The class names.
+
+    """
     return set(element.get_attribute_list("class"))
 
 
@@ -57,7 +82,13 @@ def test_page_is_a_full_bleed_band_with_its_content_in_the_box() -> None:
     ],
 )
 def test_page_padding_is_vertical_only(padding: str, expected: set[str]) -> None:
-    """The content box provides the horizontal gutter, so padding only sets the band's height."""
+    """The content box provides the horizontal gutter, so padding only sets the band's height.
+
+    Args:
+        padding: The padding argument of the page.
+        expected: The classes the padding maps to.
+
+    """
     band = found(render(f'{{% page id="p" padding="{padding}" %}}x{{% endpage %}}').find(id="p"))
 
     assert expected <= classes(band)
@@ -164,7 +195,12 @@ def test_header_is_not_sticky_by_default() -> None:
 
 @pytest.mark.parametrize("navbar_fixed", [True, False])
 def test_header_stacks_above_the_page(navbar_fixed: bool) -> None:
-    """The open mobile menu reaches below the navbar; it must cover the page header, sticky or not."""
+    """The open mobile menu reaches below the navbar; it must cover the page header, sticky or not.
+
+    Args:
+        navbar_fixed: The navbar_fixed setting.
+
+    """
     with override_settings(INSIGHT_UI={**settings.INSIGHT_UI, "navbar_fixed": navbar_fixed}):
         header = found(render_base().find(id="header"))
 

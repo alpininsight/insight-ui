@@ -31,7 +31,16 @@ LANGUAGE_URL = "/i18n/setlang/"
 
 
 def _navbar_response(request: HttpRequest, *, status: int = HTTPStatus.OK) -> HttpResponse:
-    """Render a synthetic host's canonical destination, including override fixtures."""
+    """Render a synthetic host's canonical destination, including override fixtures.
+
+    Args:
+        request: The request to the host view.
+        status: The HTTP status of the response.
+
+    Returns:
+        The page with the navbar and its language selector.
+
+    """
     context = RequestContext(
         request,
         {
@@ -45,13 +54,29 @@ def _navbar_response(request: HttpRequest, *, status: int = HTTPStatus.OK) -> Ht
 
 @require_GET
 def _detail(request: HttpRequest) -> HttpResponse:
-    """Provide a GET destination without an application or database dependency."""
+    """Provide a GET destination without an application or database dependency.
+
+    Args:
+        request: The GET request.
+
+    Returns:
+        The page with the navbar.
+
+    """
     return _navbar_response(request)
 
 
 @require_POST
 def _invalid_action(request: HttpRequest) -> HttpResponse:
-    """Represent a rejected host action that renders its normal navigation."""
+    """Represent a rejected host action that renders its normal navigation.
+
+    Args:
+        request: The POST request.
+
+    Returns:
+        The page with the navbar and status 400.
+
+    """
     return _navbar_response(request, status=HTTPStatus.BAD_REQUEST)
 
 
@@ -64,7 +89,15 @@ urlpatterns = [
 
 
 def _language_data(response: _MonkeyPatchedWSGIResponse) -> dict[str, str]:
-    """Submit the actual rendered inputs instead of reconstructing host context."""
+    """Submit the actual rendered inputs instead of reconstructing host context.
+
+    Args:
+        response: A response with the navbar's language form.
+
+    Returns:
+        The hidden fields of the form, with German as the chosen language.
+
+    """
     form = BeautifulSoup(response.content, "html.parser").select_one(f'form[action="{LANGUAGE_URL}"]')
     assert form is not None
     data = {attribute(field, "name"): attribute(field, "value") for field in form.select('input[type="hidden"]')}

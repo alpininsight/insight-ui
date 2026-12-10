@@ -30,7 +30,16 @@ class TestCarousel(TemplateTagsTestCase):
     """Test suite for the carousel component."""
 
     def render_carousel(self, config: CarouselConfig, **context: object) -> BeautifulSoup:
-        """Render the carousel tag with the config and return the parsed HTML."""
+        """Render the carousel tag with the config and return the parsed HTML.
+
+        Args:
+            config: The carousel config.
+            **context: Further template variables.
+
+        Returns:
+            The parsed carousel.
+
+        """
         rendered = self.render_template("{% load insight_tags %}{% carousel config %}", {"config": config, **context})
         return BeautifulSoup(rendered, "html.parser")
 

@@ -19,7 +19,16 @@ ZOOM = 6
 
 
 def map_data(rendered: str, tag_id: str = "map") -> dict[str, Any]:
-    """Read the JSON the map script works with."""
+    """Read the JSON the map script works with.
+
+    Args:
+        rendered: The rendered map HTML.
+        tag_id: The tag_id of the map; its data script has the id <tag_id>-data.
+
+    Returns:
+        The parsed map data.
+
+    """
     script = found(BeautifulSoup(rendered, "html.parser").find("script", id=f"{tag_id}-data"))
     data: dict[str, Any] = json.loads(script.get_text())
     return data
@@ -29,7 +38,15 @@ class TestGeoMap(TemplateTagsTestCase):
     """Test suite for the geo_map component."""
 
     def render_map(self, config: GeoMapConfig) -> str:
-        """Render a map from a config."""
+        """Render a map from a config.
+
+        Args:
+            config: The map to render.
+
+        Returns:
+            The rendered HTML.
+
+        """
         return self.render_template("{% load insight_tags %}{% geo_map config=map %}", {"map": config})
 
     def test_default_ids_and_accessible_description(self) -> None:

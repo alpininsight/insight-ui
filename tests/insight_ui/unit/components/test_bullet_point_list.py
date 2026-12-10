@@ -15,7 +15,16 @@ class TestBulletPointList(TemplateTagsTestCase):
     """Test suite for the bullet_point_list component."""
 
     def render_items(self, *items: BulletPointItemConfig, htmx: HtmxConfig | None = None) -> BeautifulSoup:
-        """Render a bullet point list with the given items."""
+        """Render a bullet point list with the given items.
+
+        Args:
+            *items: The list items.
+            htmx: Request options of the list.
+
+        Returns:
+            The parsed list.
+
+        """
         config = BulletPointListConfig(items=list(items), htmx=htmx)
         rendered = self.render_template("{% load insight_tags %}{% bullet_point_list config %}", {"config": config})
         return BeautifulSoup(rendered, "html.parser")
