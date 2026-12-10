@@ -21,13 +21,14 @@ from insight_ui.configs.navigation import (
 from insight_ui.configs.utils import BrandMarkConfig, LogoConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestNavbar(TemplateTagsTestCase):
     """Test suite for the navbar component."""
 
     def test_navbar(self) -> None:
-        """Test für grundlegende navbar Funktionalität."""
+        """Render a navbar with a complete brand, links and controls."""
         nav_config = NavbarConfig(
             brand=NavbarBrandConfig(
                 request_url="/",
@@ -83,7 +84,7 @@ class TestNavbar(TemplateTagsTestCase):
         assert trigger is not None
         assert menu is not None
         # State class: menu must be hidden initially (JS toggles this)
-        assert "hidden" in menu.get("class", [])
+        assert "hidden" in menu.get_attribute_list("class")
 
     def test_navbar_language_form_preserves_return_url(self) -> None:
         """The nested language form receives the host's canonical GET URL."""
@@ -246,10 +247,10 @@ class TestNavbar(TemplateTagsTestCase):
         )
         soup = BeautifulSoup(rendered, "html.parser")
 
-        brand_link = soup.find("a", href="/")
+        brand_link = found(soup.find("a", href="/"))
         assert not brand_link.has_attr("aria-label")
         assert brand_link.get_text(" ", strip=True) == "Insight UI"
-        assert brand_link.find("img")["alt"] == ""
+        assert found(brand_link.find("img"))["alt"] == ""
         assert brand_link.find("svg") is None
 
     def test_navbar_link_config_warns_without_request_url_modal_id_or_dropdown(self) -> None:
@@ -283,7 +284,16 @@ class TestNavbar(TemplateTagsTestCase):
 
 
 def render_navbar(config: NavbarConfig, user: User | AnonymousUser | None = None) -> BeautifulSoup:
-    """Render a navbar with the given config, optionally for a user."""
+    """Render a navbar with the given config, optionally for a user.
+
+    Args:
+        config: The navbar to render.
+        user: The user in the template context; None renders without one.
+
+    Returns:
+        The parsed navbar.
+
+    """
     from django.template import Context, Template  # noqa: PLC0415
 
     html = Template("{% load insight_tags %}{% navbar config=config %}").render(
@@ -293,7 +303,15 @@ def render_navbar(config: NavbarConfig, user: User | AnonymousUser | None = None
 
 
 def packages_dropdown(*, show_arrow: bool = True) -> NavbarLinkConfig:
-    """Navbar entry that opens a dropdown menu."""
+    """Navbar entry that opens a dropdown menu.
+
+    Args:
+        show_arrow: The show_arrow value of the dropdown.
+
+    Returns:
+        The "Packages" link with its dropdown.
+
+    """
     return NavbarLinkConfig(
         text="Packages",
         dropdown=DropdownConfig(
@@ -307,7 +325,13 @@ def packages_dropdown(*, show_arrow: bool = True) -> NavbarLinkConfig:
 
 @pytest.mark.parametrize(("show_arrow", "expected"), [(True, True), (False, False)])
 def test_navbar_dropdown_trigger_shows_the_arrow_from_its_config(show_arrow: bool, expected: bool) -> None:
-    """The dropdown trigger shows an arrow exactly when DropdownConfig.show_arrow asks for it."""
+    """The dropdown trigger shows an arrow exactly when DropdownConfig.show_arrow asks for it.
+
+    Args:
+        show_arrow: The show_arrow value of the dropdown.
+        expected: Whether the trigger shows an arrow.
+
+    """
     soup = render_navbar(NavbarConfig(links=[packages_dropdown(show_arrow=show_arrow)]))
 
     trigger = soup.select_one('button[data-insight-dropdown="packages-menu"]')
@@ -356,7 +380,15 @@ def test_navbar_link_visibility_follows_need_auth_and_staff_only(
     user: User | AnonymousUser,
     visible: bool,
 ) -> None:
-    """need_auth limits a link to logged-in users and staff_only to administrators, each on its own."""
+    """need_auth limits a link to logged-in users and staff_only to administrators, each on its own.
+
+    Args:
+        need_auth: The need_auth value of the link.
+        staff_only: The staff_only value of the link.
+        user: The visitor, member or administrator viewing the navbar.
+        visible: Whether the link is rendered.
+
+    """
     link = NavbarLinkConfig(text="Reports", request_url="/reports/", need_auth=need_auth, staff_only=staff_only)
     soup = render_navbar(NavbarConfig(links=[link]), user=user)
 
@@ -390,7 +422,7 @@ def test_external_navbar_link_tells_screen_readers_about_the_new_tab() -> None:
         )
     )
 
-    assert soup.find("a", href="https://example.com/").get_text(" ", strip=True) == "Docs (opens in a new tab)"
+    assert found(soup.find("a", href="https://example.com/")).get_text(" ", strip=True) == "Docs (opens in a new tab)"
     assert "Home" in [link.get_text(" ", strip=True) for link in soup.find_all("a", href="/")]
 
 
@@ -405,4 +437,4 @@ def test_brand_logo_without_wordmark_keeps_its_name() -> None:
     mark = BrandMarkConfig(logo=LogoConfig(url="insight_ui/svg/insight-ui-logo.svg", alt="Insight UI"))
     soup = render_navbar(NavbarConfig(brand=NavbarBrandConfig(request_url="/home/", mark=mark)))
 
-    assert soup.find("a", href="/home/").find("img")["alt"] == "Insight UI"
+    assert found(found(soup.find("a", href="/home/")).find("img"))["alt"] == "Insight UI"

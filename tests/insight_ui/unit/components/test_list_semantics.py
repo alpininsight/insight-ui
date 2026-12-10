@@ -79,7 +79,14 @@ LISTS: list[tuple[str, str, dict[str, Any], str]] = [
 
 @pytest.mark.parametrize(("template", "context", "selector"), [case[1:] for case in LISTS], ids=[c[0] for c in LISTS])
 def test_list_without_markers_keeps_its_list_role(template: str, context: dict[str, Any], selector: str) -> None:
-    """The list carries role="list", so Safari still announces it as a list with its number of items."""
+    """The list carries role="list", so Safari still announces it as a list with its number of items.
+
+    Args:
+        template: Template source of the list component.
+        context: The template context.
+        selector: CSS selector of the list element.
+
+    """
     html = Template(template).render(Context(context))
     element = BeautifulSoup(html, "html.parser").select_one(selector)
 

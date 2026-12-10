@@ -17,11 +17,22 @@ SOURCE_ROOT = Path(__file__).resolve().parent.parent
 REQUIRED_ASSETS = {"insight_ui/css/tailwind.css", "insight_ui/js/insight-ui-init.js"}
 PUBLIC_MODULES = ("insight_ui", "django", "markdown", "defusedxml")
 STEP_TIMEOUT = 600
-urlpatterns = []
+urlpatterns: list[object] = []
 
 
 def find_archives(directory: Path) -> list[Path]:
-    """Require both formats and return every exact artifact in stable order."""
+    """Require both formats and return every exact artifact in stable order.
+
+    Args:
+        directory: The build directory that holds the archives.
+
+    Returns:
+        The resolved wheel paths, then the resolved sdist paths, each sorted.
+
+    Raises:
+        ValueError: If the directory lacks a wheel or an sdist.
+
+    """
     wheels = sorted(path.resolve() for path in directory.glob("*.whl") if path.is_file())
     sdists = sorted(path.resolve() for path in directory.glob("*.tar.gz") if path.is_file())
     if not wheels or not sdists:
@@ -31,7 +42,15 @@ def find_archives(directory: Path) -> list[Path]:
 
 
 def clean_environment(root: Path) -> dict[str, str]:
-    """Keep only platform essentials, with disposable config and credential homes."""
+    """Keep only platform essentials, with disposable config and credential homes.
+
+    Args:
+        root: The disposable directory that becomes home, config, cache, credential and temp location.
+
+    Returns:
+        The environment variables for the install and probe subprocesses.
+
+    """
     allowed = {"PATH", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "PATHEXT", "LANG", "LC_ALL"}
     environment = {key: value for key, value in os.environ.items() if key in allowed}
     environment.update(
@@ -52,24 +71,53 @@ def clean_environment(root: Path) -> dict[str, str]:
 
 
 def require_origin(path: Path, root: Path) -> None:
-    """Reject imports and assets resolved outside the disposable installation."""
+    """Reject imports and assets resolved outside the disposable installation.
+
+    Args:
+        path: The module file or asset to check; symlinks are resolved.
+        root: The directory the path must resolve into.
+
+    Raises:
+        RuntimeError: If the path resolves outside root.
+
+    """
     if not path.resolve().is_relative_to(root.resolve()):
         message = f"Unexpected origin outside {root}: {path}"
         raise RuntimeError(message)
 
 
 def check_imports(environment: Path) -> Path:
-    """Check dependencies and all loaded package submodules, including symlinks."""
+    """Check dependencies and all loaded package submodules, including symlinks.
+
+    Args:
+        environment: The disposable virtual environment the modules must come from.
+
+    Returns:
+        The directory of the installed insight_ui package.
+
+    Raises:
+        RuntimeError: If insight_ui was imported without a file location.
+
+    """
     for name in PUBLIC_MODULES:
         importlib.import_module(name)
     for name, module in tuple(sys.modules.items()):
-        if name.split(".")[0] in PUBLIC_MODULES and getattr(module, "__file__", None):
-            require_origin(Path(module.__file__), environment)
-    return Path(sys.modules["insight_ui"].__file__).resolve().parent
+        if name.split(".")[0] in PUBLIC_MODULES and (file := getattr(module, "__file__", None)):
+            require_origin(Path(file), environment)
+    package_file = sys.modules["insight_ui"].__file__
+    if package_file is None:
+        message = "insight_ui was imported without a file location."
+        raise RuntimeError(message)
+    return Path(package_file).resolve().parent
 
 
 def check_component() -> None:
-    """Render the public button tag with the package's host configuration API."""
+    """Render the public button tag with the package's host configuration API.
+
+    Raises:
+        RuntimeError: If the rendered button lacks its expected markup.
+
+    """
     from django.template import Context, Template  # noqa: PLC0415
     from insight_ui.config import get_config  # noqa: PLC0415
 
@@ -83,7 +131,16 @@ def check_component() -> None:
 
 
 def check_assets(package: Path, destination: Path) -> None:
-    """Discover installed core assets and compare every collected file's content."""
+    """Discover installed core assets and compare every collected file's content.
+
+    Args:
+        package: The directory of the installed insight_ui package.
+        destination: The STATIC_ROOT that collectstatic writes to.
+
+    Raises:
+        RuntimeError: If a core asset is missing, static discovery selects another file, or collectstatic changes one.
+
+    """
     from django.contrib.staticfiles import finders  # noqa: PLC0415
     from django.core.management import call_command  # noqa: PLC0415
 
@@ -109,7 +166,12 @@ def check_assets(package: Path, destination: Path) -> None:
 
 
 def check_base_page() -> None:
-    """Render the complete default page after strict manifest collection."""
+    """Render the complete default page after strict manifest collection.
+
+    Raises:
+        RuntimeError: If the page lacks its doctype or default title.
+
+    """
     from django.template.loader import render_to_string  # noqa: PLC0415
     from insight_ui.config import get_config  # noqa: PLC0415
 
@@ -120,9 +182,18 @@ def check_base_page() -> None:
 
 
 def check_translations(package: Path) -> None:
-    """Require app-local DE/EN SSR and the JS catalog in the installed artifact."""
+    """Require app-local DE/EN SSR and the JS catalog in the installed artifact.
+
+    Args:
+        package: The directory of the installed insight_ui package, which must hold the catalogs.
+
+    Raises:
+        RuntimeError: If a catalog leaves a text untranslated or a rendered text or the JS catalog entry is missing.
+
+    """
     import gettext  # noqa: PLC0415
 
+    from django.http import HttpResponse  # noqa: PLC0415
     from django.template import Context, Template  # noqa: PLC0415
     from django.template.loader import render_to_string  # noqa: PLC0415
     from django.test import RequestFactory  # noqa: PLC0415
@@ -184,20 +255,30 @@ def check_translations(package: Path) -> None:
         with override(language):
             rendered = template.render(Context(context))
             base = render_to_string("insight_ui/base.html", get_config())
-            catalog = JavaScriptCatalog.as_view(packages=["insight_ui"])(RequestFactory().get("/jsi18n/"))
+            response = JavaScriptCatalog.as_view(packages=["insight_ui"])(RequestFactory().get("/jsi18n/"))
         expected = [german[source] if language == "de" else source for source in messages]
         skip = german[skip_link] if language == "de" else skip_link
         if not all(text in rendered for text in expected) or skip not in base:
             message = f"Installed app-local {language} shell translations are incomplete."
             raise RuntimeError(message)
         # Django serializes the JavaScript catalog with json.dumps, so the entry is built the same way.
-        if language == "de" and f'"Copy": {json.dumps(copy)}' not in catalog.content.decode():
+        if language == "de" and (
+            not isinstance(response, HttpResponse) or f'"Copy": {json.dumps(copy)}' not in response.content.decode()
+        ):
             message = "Installed German JavaScript catalog is missing."
             raise RuntimeError(message)
 
 
 def probe(environment: Path) -> None:
-    """Run a minimal, local-only Django host inside the artifact's environment."""
+    """Run a minimal, local-only Django host inside the artifact's environment.
+
+    Args:
+        environment: The virtual environment the artifact is installed in.
+
+    Raises:
+        RuntimeError: If the probe does not run isolated in that environment or runs inside the source checkout.
+
+    """
     if not sys.flags.isolated or Path(sys.prefix).resolve() != environment.resolve() or sys.prefix == sys.base_prefix:
         message = "The runtime probe requires its own virtual environment and Python -I."
         raise RuntimeError(message)
@@ -243,7 +324,16 @@ def probe(environment: Path) -> None:
 
 
 def smoke_archive(archive: Path, uv: str) -> None:
-    """Install one exact archive, never an editable checkout or index substitute."""
+    """Install one exact archive, never an editable checkout or index substitute.
+
+    Args:
+        archive: The wheel or sdist to install and probe.
+        uv: The path of the uv executable.
+
+    Raises:
+        RuntimeError: If the temporary directory is inside the checkout or a venv, install or probe step fails.
+
+    """
     with tempfile.TemporaryDirectory(prefix="insight-ui-distribution-") as temporary:
         root = Path(temporary).resolve()
         if root.is_relative_to(SOURCE_ROOT):
@@ -283,7 +373,15 @@ def smoke_archive(archive: Path, uv: str) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Smoke all artifacts in a build directory, stopping on the first failure."""
+    """Smoke all artifacts in a build directory, stopping on the first failure.
+
+    Args:
+        argv: The command-line arguments; None reads them from sys.argv.
+
+    Returns:
+        The exit code: 0 if every artifact passed, otherwise 1.
+
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", nargs="?", type=Path, default=Path("dist"))
     parser.add_argument("--probe", type=Path, help=argparse.SUPPRESS)

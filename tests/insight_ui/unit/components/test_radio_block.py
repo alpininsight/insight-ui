@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup
 from insight_ui.configs import HtmxConfig, RadioBlockConfig, RadioItemConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestRadioBlock(TemplateTagsTestCase):
@@ -37,10 +38,10 @@ class TestRadioBlock(TemplateTagsTestCase):
         rendered = self.render_template(template_string, {"config": config})
         soup = BeautifulSoup(rendered, "html.parser")
 
-        wrapper = soup.find("fieldset")
+        wrapper = found(soup.find("fieldset"))
 
         # Check label (legend element for accessibility)
-        legend = wrapper.find("legend")
+        legend = found(wrapper.find("legend"))
         assert legend.text.strip() == "Select size:"
 
         form = wrapper.find("form", id="size")
@@ -98,8 +99,8 @@ class TestRadioBlock(TemplateTagsTestCase):
         rendered = self.render_template("{% load insight_tags %}{% radio_block config %}", {"config": config})
         soup = BeautifulSoup(rendered, "html.parser")
 
-        radio = soup.find("input", {"type": "radio"})
-        label = soup.find("label")
+        radio = found(soup.find("input", {"type": "radio"}))
+        label = found(soup.find("label"))
         assert radio["id"] == "view-card"
         assert radio["aria-label"] == "card"
         assert label["for"] == "view-card"
@@ -141,7 +142,7 @@ class TestRadioBlock(TemplateTagsTestCase):
 
         rendered = self.render_template("{% load insight_tags %}{% radio_block config %}", {"config": config})
 
-        assert BeautifulSoup(rendered, "html.parser").find("input", type="radio")["hx-get"] == "/products/"
+        assert found(BeautifulSoup(rendered, "html.parser").find("input", type="radio"))["hx-get"] == "/products/"
 
 
 @pytest.mark.parametrize(
@@ -157,6 +158,12 @@ class TestRadioBlock(TemplateTagsTestCase):
     ],
 )
 def test_radio_block_rejects_htmx_that_would_not_work(options: dict, message: str) -> None:
-    """An integrated block, a missing URL or a missing target would make the request a no-op or swap the radio."""
+    """An integrated block, a missing URL or a missing target would make the request a no-op or swap the radio.
+
+    Args:
+        options: Config arguments with an HTMX setup that cannot work.
+        message: Part of the expected error message.
+
+    """
     with pytest.raises(ValueError, match=message):
         RadioBlockConfig(name="view", items=[RadioItemConfig(value="card")], **options)

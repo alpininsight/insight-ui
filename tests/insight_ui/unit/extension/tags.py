@@ -24,5 +24,15 @@ register = template.Library()
 def card(
     config: configs.CardConfig | None = None, *, title: str | Unset = UNSET, items: Sequence[str] | Unset = UNSET
 ) -> str:
-    """Render the card title."""
+    """Render the card title.
+
+    Args:
+        config: The card config; keyword arguments override its fields.
+        title: The card title.
+        items: The card items.
+
+    Returns:
+        The title of the built config.
+
+    """
     return build_config(configs.CardConfig, config, title=title, items=items).title

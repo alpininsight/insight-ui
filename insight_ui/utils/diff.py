@@ -68,7 +68,15 @@ def text_parts(old: str, new: str) -> list[dict[str, str]]:
 
 
 def _merge_close(spans: list[Span]) -> list[Span]:
-    """Join spans that are only a few characters apart, so a change is not split into fragments."""
+    """Join spans that are only a few characters apart, so a change is not split into fragments.
+
+    Args:
+        spans: The changed spans of a line, in order.
+
+    Returns:
+        The spans with close neighbours joined.
+
+    """
     merged: list[Span] = []
     for start, end in spans:
         if merged and start - merged[-1][1] <= _MAX_GAP:
@@ -79,7 +87,16 @@ def _merge_close(spans: list[Span]) -> list[Span]:
 
 
 def _changed_spans(old_line: str, new_line: str) -> tuple[list[Span], list[Span]]:
-    """Return the changed parts of two similar lines; nothing if the line was rewritten."""
+    """Return the changed parts of two similar lines; nothing if the line was rewritten.
+
+    Args:
+        old_line: The removed line.
+        new_line: The added line at the same position.
+
+    Returns:
+        The changed spans in the old and in the new line, both empty if the lines differ too much.
+
+    """
     similarity, changes = word_changes(old_line, new_line)
     if similarity < _MIN_SIMILARITY:
         return [], []

@@ -10,6 +10,7 @@ from django.template import Context, Template
 from insight_ui.configs import SidebarCategoryConfig, SidebarDataConfig, SidebarItemConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import attribute, found
 
 
 class TestSidebarNavigation(TemplateTagsTestCase):
@@ -47,7 +48,15 @@ class TestSidebarNavigation(TemplateTagsTestCase):
 
 
 def _render_sidebar(sidebar_data: SidebarDataConfig) -> BeautifulSoup:
-    """Render the sidebar navigation partial."""
+    """Render the sidebar navigation partial.
+
+    Args:
+        sidebar_data: The navigation to render.
+
+    Returns:
+        The parsed navigation.
+
+    """
     html = Template('{% include "insight_ui/components/sidebar_nav.html" with sidebar_data=sidebar_data %}').render(
         Context({"sidebar_data": sidebar_data})
     )
@@ -55,8 +64,16 @@ def _render_sidebar(sidebar_data: SidebarDataConfig) -> BeautifulSoup:
 
 
 def _headings(soup: BeautifulSoup) -> list[tuple[str, str]]:
-    """Return (hook, tag name) of every heading in document order."""
-    return [(h["data-sidebar-heading"], h.name) for h in soup.find_all(re.compile(r"^h[1-6]$"))]
+    """Return (hook, tag name) of every heading in document order.
+
+    Args:
+        soup: The parsed navigation.
+
+    Returns:
+        The data-sidebar-heading value and the element name of each heading.
+
+    """
+    return [(attribute(h, "data-sidebar-heading"), h.name) for h in soup.find_all(re.compile(r"^h[1-6]$"))]
 
 
 CATEGORY = SidebarCategoryConfig(caption="Components", items=[SidebarItemConfig(text="Button", request_url="/button/")])
@@ -77,7 +94,14 @@ CATEGORY = SidebarCategoryConfig(caption="Components", items=[SidebarItemConfig(
     ],
 )
 def test_heading_levels_never_skip_a_level(title: str, categories_title: str, expected: list) -> None:
-    """Each heading sits exactly one level below the previous rendered one (axe heading-order)."""
+    """Each heading sits exactly one level below the previous rendered one (axe heading-order).
+
+    Args:
+        title: The navigation title; empty leaves it out.
+        categories_title: The title above the categories; empty leaves it out.
+        expected: The headings in document order.
+
+    """
     soup = _render_sidebar(SidebarDataConfig(title=title, categories_title=categories_title, categories=[CATEGORY]))
 
     assert _headings(soup) == expected
@@ -90,6 +114,8 @@ def test_heading_look_does_not_depend_on_the_level() -> None:
         SidebarDataConfig(categories=[CATEGORY]),
     ]
 
-    classes = {tuple(_render_sidebar(v).find(attrs={"data-sidebar-heading": "category"})["class"]) for v in variants}
+    classes = {
+        tuple(found(_render_sidebar(v).select_one('[data-sidebar-heading="category"]'))["class"]) for v in variants
+    }
 
     assert len(classes) == 1

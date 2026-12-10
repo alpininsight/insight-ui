@@ -116,7 +116,15 @@ def tag_problems(
 
 
 def _positional_field_problems(config_cls: type) -> list[str]:
-    """Report fields that can be passed by position."""
+    """Report fields that can be passed by position.
+
+    Args:
+        config_cls: The Config dataclass to check.
+
+    Returns:
+        One problem naming the positional fields, or an empty list.
+
+    """
     positional = [
         name
         for name, parameter in inspect.signature(config_cls).parameters.items()
@@ -128,7 +136,15 @@ def _positional_field_problems(config_cls: type) -> list[str]:
 
 
 def _field_doc_problems(config_cls: type) -> list[str]:
-    """Report fields whose docstring entry and ``metadata["doc"]`` are missing or differ."""
+    """Report fields whose docstring entry and ``metadata["doc"]`` are missing or differ.
+
+    Args:
+        config_cls: The Config dataclass to check.
+
+    Returns:
+        The problems found, empty if docstring and metadata agree.
+
+    """
     name = config_cls.__name__
     documented = _attribute_docs(config_cls.__doc__ or "")
     config_fields = fields(config_cls)
@@ -158,6 +174,13 @@ def _attribute_docs(docstring: str) -> dict[str, str]:
     """Return the field descriptions of a Google docstring's ``Attributes`` section.
 
     Continuation lines are dedented and kept on their own lines, as in docstring_parser.
+
+    Args:
+        docstring: The class docstring, possibly empty.
+
+    Returns:
+        The descriptions by field name, empty without an Attributes section.
+
     """
     match = _ATTRIBUTES_SECTION.search(inspect.cleandoc(docstring) + "\n")
     block = match.group(1).strip("\n") if match else ""
@@ -184,7 +207,19 @@ def _single_tag_problems(
     config_only: bool,
     without_argument: set[str],
 ) -> list[str]:
-    """Report the contract problems of one tag."""
+    """Report the contract problems of one tag.
+
+    Args:
+        name: Name of the tag, used in the messages.
+        func: The tag function.
+        convenience: Arguments that are allowed without a Config field.
+        config_only: Whether the tag takes a complete Config and no field arguments.
+        without_argument: Config fields that are allowed to have no tag argument.
+
+    Returns:
+        The problems found, empty if the tag fulfils the contract.
+
+    """
     config_cls = _config_class(func)
     if config_cls is None:
         return [f"{name}: the annotation of config names no single Config dataclass"]
@@ -225,6 +260,13 @@ def _config_class(func: Callable[..., Any]) -> type | None:
     An annotation written as text (``from __future__ import annotations``) is resolved name by name in the tag's
     module, following attributes such as ``configs.CardConfig``. Only this annotation is resolved: other parameters
     may use names that are imported for type checking only.
+
+    Args:
+        func: The tag function.
+
+    Returns:
+        The Config dataclass, or None if the annotation names none or several.
+
     """
     annotation = inspect.signature(func).parameters["config"].annotation
     if isinstance(annotation, str):
@@ -237,7 +279,16 @@ def _config_class(func: Callable[..., Any]) -> type | None:
 
 
 def _resolve_dotted_name(dotted: str, namespace: Mapping[str, Any]) -> object:
-    """Look up ``module.Class`` in a module namespace; None if any part is missing."""
+    """Look up ``module.Class`` in a module namespace; None if any part is missing.
+
+    Args:
+        dotted: The name, with dots between its parts.
+        namespace: The globals of the module to look in.
+
+    Returns:
+        The object the name refers to, or None.
+
+    """
     first, *attributes = dotted.split(".")
     value = namespace.get(first)
     for attribute in attributes:
@@ -246,7 +297,16 @@ def _resolve_dotted_name(dotted: str, namespace: Mapping[str, Any]) -> object:
 
 
 def _dict_config_problems(name: str, func: Callable[..., Any]) -> list[str]:
-    """Report a tag that does not reject a dict as ``config`` through ``build_config()``."""
+    """Report a tag that does not reject a dict as ``config`` through ``build_config()``.
+
+    Args:
+        name: Name of the tag, used in the messages.
+        func: The tag function, called with a dict as config.
+
+    Returns:
+        One problem if the dict is accepted or fails differently, otherwise an empty list.
+
+    """
     context_args = (Context(),) if next(iter(inspect.signature(func).parameters)) == "context" else ()
     try:
         func(*context_args, config={"name": "field", "label": "Label"})

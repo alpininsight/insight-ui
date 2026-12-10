@@ -17,17 +17,33 @@ from insight_ui import configs
 from tests.insight_ui.unit.extension import configs as extension_configs, tags as extension_tags
 
 
-def _module(*members: object) -> ModuleType:
-    """Return a Config module that exports the given members."""
+def _module(*members: type | Callable[..., object]) -> ModuleType:
+    """Return a Config module that exports the given members.
+
+    Args:
+        *members: The classes and functions to export by name.
+
+    Returns:
+        A module whose __all__ lists the members.
+
+    """
     module = ModuleType("extension.configs")
-    for member in members:
-        setattr(module, member.__name__, member)  # type: ignore[attr-defined]
-    module.__all__ = [member.__name__ for member in members]  # type: ignore[attr-defined]
+    exported = {member.__name__: member for member in members}
+    vars(module).update(exported, __all__=list(exported))
     return module
 
 
 def _library(*funcs: Callable[..., Any], takes_context: bool = False) -> template.Library:
-    """Return a template library with the given functions as simple tags."""
+    """Return a template library with the given functions as simple tags.
+
+    Args:
+        *funcs: The tag functions.
+        takes_context: Whether the tags take the template context first.
+
+    Returns:
+        The library with one simple tag per function.
+
+    """
     library = template.Library()
     for func in funcs:
         library.simple_tag(func, takes_context=takes_context)
@@ -118,7 +134,13 @@ def test_config_problems_accept_documented_keyword_only_configs() -> None:
     ],
 )
 def test_config_problems_report_drift(config_cls: type, names: list[str]) -> None:
-    """Each kind of drift is reported once, with the Config and the field."""
+    """Each kind of drift is reported once, with the Config and the field.
+
+    Args:
+        config_cls: A Config with one kind of drift.
+        names: Texts the reported problem must contain.
+
+    """
     problems = config_problems(_module(config_cls))
 
     assert len(problems) == 1, problems
@@ -144,43 +166,112 @@ def test_config_problems_compare_the_source_text_in_any_language() -> None:
 
 
 def matching(config: TagConfig | None = None, *, label: str | Unset = UNSET, tone: str | Unset = UNSET) -> str:
-    """Tag whose arguments are the fields of its Config."""
+    """Tag whose arguments are the fields of its Config.
+
+    Args:
+        config: The Config to build on.
+        label: Overrides the label field.
+        tone: Overrides the tone field.
+
+    Returns:
+        The label of the built Config.
+
+    """
     return build_config(TagConfig, config, label=label, tone=tone).label
 
 
 def extra_argument(
     config: TagConfig | None = None, *, label: str | Unset = UNSET, tone: str | Unset = UNSET, size: str = "m"
 ) -> str:
-    """Tag with an argument that is no field."""
+    """Tag with an argument that is no field.
+
+    Args:
+        config: The Config to build on.
+        label: Overrides the label field.
+        tone: Overrides the tone field.
+        size: The argument without a TagConfig field.
+
+    Returns:
+        The label of the built Config followed by size.
+
+    """
     return build_config(TagConfig, config, label=label, tone=tone).label + size
 
 
 def missing_argument(config: TagConfig | None = None, *, label: str | Unset = UNSET) -> str:
-    """Tag without an argument for the tone field."""
+    """Tag without an argument for the tone field.
+
+    Args:
+        config: The Config to build on.
+        label: Overrides the label field.
+
+    Returns:
+        The label of the built Config.
+
+    """
     return build_config(TagConfig, config, label=label).label
 
 
 def lenient(config: TagConfig | None = None, *, label: str | Unset = UNSET, tone: str | Unset = UNSET) -> str:
-    """Tag that renders whatever it gets instead of building its Config."""
+    """Tag that renders whatever it gets instead of building its Config.
+
+    Args:
+        config: Rendered as given, a dict included.
+        label: Rendered as given.
+        tone: Rendered as given.
+
+    Returns:
+        The three arguments as text.
+
+    """
     return f"{config} {label} {tone}"
 
 
 def untyped(config: object = None) -> str:
-    """Tag whose config annotation names no Config."""
+    """Tag whose config annotation names no Config.
+
+    Args:
+        config: Any object.
+
+    Returns:
+        The object as text.
+
+    """
     return str(config)
 
 
 def with_context(
     context: template.Context, config: TagConfig | None = None, *, label: str | Unset = UNSET, tone: str | Unset = UNSET
 ) -> str:
-    """Tag that takes the template context first."""
+    """Tag that takes the template context first.
+
+    Args:
+        context: The template context.
+        config: The Config to build on.
+        label: Overrides the label field.
+        tone: Overrides the tone field.
+
+    Returns:
+        The label of the built Config followed by the number of context layers.
+
+    """
     return build_config(TagConfig, config, label=label, tone=tone).label + str(len(context.dicts))
 
 
 def keyword_only_config(
     *, config: TagConfig | None = None, label: str | Unset = UNSET, tone: str | Unset = UNSET
 ) -> str:
-    """Tag that takes config after the *, like a field argument."""
+    """Tag that takes config after the *, like a field argument.
+
+    Args:
+        config: The Config to build on.
+        label: Overrides the label field.
+        tone: Overrides the tone field.
+
+    Returns:
+        The label of the built Config.
+
+    """
     return build_config(TagConfig, config, label=label, tone=tone).label
 
 
@@ -228,7 +319,14 @@ def test_tag_problems_accept_listed_exceptions() -> None:
     ],
 )
 def test_tag_problems_report_drift(tag: Callable[..., Any], options: dict[str, Any], names: list[str]) -> None:
-    """Each kind of drift, including outdated exceptions, is reported once with the tag and the names involved."""
+    """Each kind of drift, including outdated exceptions, is reported once with the tag and the names involved.
+
+    Args:
+        tag: A tag function with one kind of drift.
+        options: Exceptions passed to tag_problems.
+        names: Texts the reported problem must contain.
+
+    """
     problems = tag_problems(_library(tag), **options)
 
     assert len(problems) == 1, problems

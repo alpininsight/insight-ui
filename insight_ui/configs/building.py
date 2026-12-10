@@ -31,11 +31,21 @@ class Unset(Enum):
     UNSET = "UNSET"
 
     def __repr__(self) -> Literal["UNSET"]:
-        """Show the sentinel by its name in tracebacks and signatures."""
+        """Show the sentinel by its name in tracebacks and signatures.
+
+        Returns:
+            The name UNSET.
+
+        """
         return "UNSET"
 
     def __str__(self) -> Literal["UNSET"]:
-        """Show the sentinel by its name in messages."""
+        """Show the sentinel by its name in messages.
+
+        Returns:
+            The name UNSET.
+
+        """
         return "UNSET"
 
 

@@ -12,54 +12,93 @@ from pathlib import Path
 
 import pytest
 from bs4 import BeautifulSoup
-from django.test import override_settings
+from django.test import Client, override_settings
 
 import insight_ui
+from tests.soup import attribute
 
 BUILT_CSS = Path(insight_ui.__file__).parent / "static" / "insight_ui" / "css" / "tailwind.css"
 CDN = {"assets": {"cdn_enabled": True, "cdn_base_url": "https://cdn.example.com", "cdn_version": "1.2.3"}}
 
 
-def stylesheets(client) -> list[str]:  # noqa: ANN001
-    """Render the base template and return the hrefs of its stylesheets in document order."""
+def stylesheets(client: Client) -> list[str]:
+    """Render the base template and return the hrefs of its stylesheets in document order.
+
+    Args:
+        client: Requests the page that renders the base template.
+
+    Returns:
+        The href of each stylesheet link.
+
+    """
     response = client.get("/")
     assert response.status_code == HTTPStatus.OK
-    return [link["href"] for link in BeautifulSoup(response.content, "html.parser").find_all("link", rel="stylesheet")]
+    return [
+        attribute(link, "href")
+        for link in BeautifulSoup(response.content, "html.parser").find_all("link", rel="stylesheet")
+    ]
 
 
 @pytest.mark.django_db
 @override_settings(INSIGHT_UI={"theme_stylesheet": "brand/theme.css"})
-def test_theme_stylesheet_follows_the_main_stylesheet(client) -> None:  # noqa: ANN001
-    """The theme stylesheet comes right after the package stylesheet, so its tokens win."""
+def test_theme_stylesheet_follows_the_main_stylesheet(client: Client) -> None:
+    """The theme stylesheet comes right after the package stylesheet, so its tokens win.
+
+    Args:
+        client: Requests the page that renders the base template.
+
+    """
     hrefs = stylesheets(client)
 
     assert hrefs[-2:] == ["/static/insight_ui/css/tailwind.css", "/static/brand/theme.css"]
 
 
 @pytest.mark.django_db
-def test_no_theme_stylesheet_by_default(client) -> None:  # noqa: ANN001
-    """Without the setting only the package stylesheet is loaded."""
+def test_no_theme_stylesheet_by_default(client: Client) -> None:
+    """Without the setting only the package stylesheet is loaded.
+
+    Args:
+        client: Requests the page that renders the base template.
+
+    """
     assert stylesheets(client)[-1] == "/static/insight_ui/css/tailwind.css"
 
 
 @pytest.mark.django_db
 @override_settings(INSIGHT_UI={**CDN, "theme_stylesheet": "brand/theme.css"})
-def test_theme_stylesheet_stays_local_with_the_cdn(client) -> None:  # noqa: ANN001
-    """The CDN only hosts the package's files; the host's theme stylesheet is served locally."""
+def test_theme_stylesheet_stays_local_with_the_cdn(client: Client) -> None:
+    """The CDN only hosts the package's files; the host's theme stylesheet is served locally.
+
+    Args:
+        client: Requests the page that renders the base template.
+
+    """
     assert "/static/brand/theme.css" in stylesheets(client)
 
 
 @pytest.fixture(scope="module")
 def built_css() -> str:
-    """Read the compiled stylesheet shipped in the package."""
+    """Read the compiled stylesheet shipped in the package.
+
+    Returns:
+        The content of tailwind.css.
+
+    """
     return BUILT_CSS.read_text(encoding="utf-8")
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("path", ["css/app.css", "insight_ui/css/app.css", "insight_ui/css/tailwind.css"])
 @pytest.mark.parametrize("use_minified", [False, True])
-def test_configured_main_stylesheet_stays_local(client, path: str, use_minified: bool) -> None:  # noqa: ANN001
-    """An explicit host build never resolves to a package CDN file."""
+def test_configured_main_stylesheet_stays_local(client: Client, path: str, use_minified: bool) -> None:
+    """An explicit host build never resolves to a package CDN file.
+
+    Args:
+        client: Requests the page that renders the base template.
+        path: The configured main stylesheet, also paths the package uses itself.
+        use_minified: Whether the package would serve minified assets.
+
+    """
     with override_settings(
         INSIGHT_UI={**CDN, "stylesheet": path, "assets": {**CDN["assets"], "use_minified": use_minified}}
     ):
@@ -81,7 +120,14 @@ def test_configured_main_stylesheet_stays_local(client, path: str, use_minified:
     ],
 )
 def test_token_classes_read_the_token_at_runtime(built_css: str, class_name: str, token: str) -> None:
-    """Each token group reaches its classes as var(), so a theme stylesheet can change it."""
+    """Each token group reaches its classes as var(), so a theme stylesheet can change it.
+
+    Args:
+        built_css: The compiled package stylesheet.
+        class_name: A class of the token group.
+        token: The token the class must read.
+
+    """
     rule = re.search(rf"^\s*\.{re.escape(class_name)} {{([^}}]*)}}", built_css, re.MULTILINE)
 
     assert rule, f".{class_name} is missing from the stylesheet"
@@ -89,7 +135,12 @@ def test_token_classes_read_the_token_at_runtime(built_css: str, class_name: str
 
 
 def test_page_font_reads_the_font_token(built_css: str) -> None:
-    """The page font comes from --font-sans, so a theme stylesheet can switch it."""
+    """The page font comes from --font-sans, so a theme stylesheet can switch it.
+
+    Args:
+        built_css: The compiled package stylesheet.
+
+    """
     assert "--default-font-family: var(--font-sans);" in built_css
     assert "font-family: var(--default-font-family" in built_css
 
@@ -101,7 +152,12 @@ RING_CLASS = re.compile(r"(?<![\w-])(?:[\w-]+:)*ring-[\w-]+")
 
 
 def shadowed_class_lists() -> list[tuple[str, str]]:
-    """Class lists of templates and @apply rules that use a shadow-insight-* class."""
+    """Class lists of templates and @apply rules that use a shadow-insight-* class.
+
+    Returns:
+        The template file name or input.css with each class attribute or @apply line found.
+
+    """
     found = []
     for template in (PACKAGE / "templates").rglob("*.html"):
         for match in CLASS_ATTRIBUTE.finditer(template.read_text(encoding="utf-8")):
@@ -125,7 +181,13 @@ def test_shadowed_elements_show_focus_with_an_outline() -> None:
 
 @pytest.mark.parametrize("shadow", ["subtle", "surface", "raised", "overlay", "focus"])
 def test_shadow_classes_set_box_shadow_alone(shadow: str, built_css: str) -> None:
-    """The class reads only its token, so none is a valid value and removes just the shadow."""
+    """The class reads only its token, so none is a valid value and removes just the shadow.
+
+    Args:
+        shadow: The shadow token.
+        built_css: The compiled package stylesheet.
+
+    """
     rule = re.search(rf"^\s*\.shadow-insight-{shadow} {{([^}}]*)}}", built_css, re.MULTILINE)
 
     assert rule is not None
@@ -134,7 +196,13 @@ def test_shadow_classes_set_box_shadow_alone(shadow: str, built_css: str) -> Non
 
 @pytest.mark.parametrize("shadow", ["subtle", "surface", "raised", "overlay"])
 def test_tailwind_shadow_form_combines_with_rings(shadow: str, built_css: str) -> None:
-    """shadow-(--shadow-insight-*) is in the package stylesheet and shares the box-shadow list with ring-*."""
+    """shadow-(--shadow-insight-*) is in the package stylesheet and shares the box-shadow list with ring-*.
+
+    Args:
+        shadow: The shadow token.
+        built_css: The compiled package stylesheet.
+
+    """
     selector = re.escape(rf".shadow-\(--shadow-insight-{shadow}\)")
     rule = re.search(rf"^\s*{selector} {{([^}}]*)}}", built_css, re.MULTILINE)
 

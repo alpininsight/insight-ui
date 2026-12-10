@@ -18,6 +18,8 @@ from insight_ui.configs import UNSET, ButtonConfig, build_config
 from insight_ui.templatetags import insight_tags
 from insight_ui.testing import tag_problems
 
+from tests.inputs import undeclared
+
 
 @dataclass
 class SampleConfig:
@@ -54,7 +56,12 @@ def test_build_config_ignores_unset_kwargs() -> None:
     ],
 )
 def test_build_config_ignores_a_copied_unset(clone: Callable[[object], object]) -> None:
-    """UNSET stays the same object when copied or pickled, so build_config still treats it as omitted."""
+    """UNSET stays the same object when copied or pickled, so build_config still treats it as omitted.
+
+    Args:
+        clone: Copies UNSET by copy, deepcopy or pickle.
+
+    """
     config = build_config(SampleConfig, name="email", label=clone(UNSET))
 
     assert config.label == ""
@@ -86,9 +93,14 @@ def test_build_config_rejects_missing_required_fields() -> None:
     ],
 )
 def test_build_config_rejects_non_dataclass_config(config: object) -> None:
-    """Only dataclass instances are accepted as config."""
+    """Only dataclass instances are accepted as config.
+
+    Args:
+        config: A value that is no dataclass instance.
+
+    """
     with pytest.raises(TypeError, match="config for SampleConfig must be a dataclass instance"):
-        build_config(SampleConfig, config)
+        build_config(SampleConfig, undeclared(config))
 
 
 # --- Template tags -----------------------------------------------------
@@ -147,7 +159,14 @@ def test_template_tag_rejects_dict_config() -> None:
     ],
 )
 def test_extension_tag_forwards_omitted_arguments_to_core_tag(arguments: str, label: str, tooltip: str | None) -> None:
-    """An extension tag passes its UNSET defaults on to a Core tag, which keeps the Config values for them."""
+    """An extension tag passes its UNSET defaults on to a Core tag, which keeps the Config values for them.
+
+    Args:
+        arguments: Keyword arguments of the extension tag call.
+        label: The expected button label.
+        tooltip: The expected tooltip, or None without one.
+
+    """
     engine = DjangoTemplates(
         {
             "NAME": "extension",
@@ -181,7 +200,12 @@ def profile_icon(
 
 @pytest.mark.slow
 def test_type_checkers_check_extensions_against_the_public_config_api(tmp_path: Path) -> None:
-    """Core ships its types, and `is UNSET` narrows a tag argument to the type the Config expects."""
+    """Core ships its types, and `is UNSET` narrows a tag argument to the type the Config expects.
+
+    Args:
+        tmp_path: Directory for the extension module, outside the checkout.
+
+    """
     (tmp_path / "extension_tags.py").write_text(EXTENSION_MODULE, encoding="utf-8")
     (tmp_path / "mypy.ini").write_text("[mypy]\n", encoding="utf-8")
 

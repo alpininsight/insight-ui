@@ -4,25 +4,31 @@
 
 import subprocess
 import sys
-from types import ModuleType
+from typing import ClassVar, cast
 
 import pytest
 from bs4 import BeautifulSoup
 from django.http import HttpResponse
 from django.template import Context, Template
 from django.test import override_settings
-from django.urls import clear_url_caches, path, reverse_lazy
+from django.urls import URLPattern, clear_url_caches, path, reverse_lazy
 from django.utils.functional import lazy
 from insight_ui.configs import BreadcrumbItemConfig, BreadcrumbsConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestBreadcrumbs(TemplateTagsTestCase):
     """Test suite for the breadcrumbs component."""
 
     def render_trail(self) -> BeautifulSoup:
-        """Render a three-level trail."""
+        """Render a three-level trail.
+
+        Returns:
+            The parsed breadcrumbs.
+
+        """
         config = BreadcrumbsConfig(
             items=[
                 BreadcrumbItemConfig(text="Home", request_url="/"),
@@ -37,10 +43,14 @@ class TestBreadcrumbs(TemplateTagsTestCase):
         """The trail is an ordered list inside a nav landmark named Breadcrumb."""
         soup = self.render_trail()
 
-        nav = soup.find("nav")
+        nav = found(soup.find("nav"))
         assert nav["aria-label"] == "Breadcrumb"
         assert not nav.has_attr("role")
-        assert [li.get_text(strip=True) for li in nav.find("ol").find_all("li")] == ["Home", "Products", "Laptops"]
+        assert [li.get_text(strip=True) for li in found(nav.find("ol")).find_all("li")] == [
+            "Home",
+            "Products",
+            "Laptops",
+        ]
         assert nav.find("ul") is None
 
     def test_only_the_last_item_is_the_current_page(self) -> None:
@@ -51,7 +61,7 @@ class TestBreadcrumbs(TemplateTagsTestCase):
             ("Home", "/"),
             ("Products", "/products/"),
         ]
-        current = soup.find_all(attrs={"aria-current": True})
+        current = soup.select("[aria-current]")
         assert [element.get_text(strip=True) for element in current] == ["Laptops"]
         assert current[0]["aria-current"] == "page"
 
@@ -80,27 +90,37 @@ def test_items_need_a_label() -> None:
 
 def test_trail_can_be_configured_before_urlconf_population() -> None:
     """A class-level trail may use reverse_lazy before the application URLs are loaded."""
-    urlconf = ModuleType("breadcrumb_lazy_urls")
-    urlconf.urlpatterns = []
-    with override_settings(ROOT_URLCONF=urlconf):
+
+    class Urls:
+        """The URL patterns, which do not exist yet when the config is created."""
+
+        urlpatterns: ClassVar[list[URLPattern]] = []
+
+    with override_settings(ROOT_URLCONF=Urls):
         config = BreadcrumbsConfig(
             items=[
-                BreadcrumbItemConfig(text="Home", request_url=reverse_lazy("home")),
+                # The lazy URL resolves at render time; the field accepts it like a str.
+                BreadcrumbItemConfig(text="Home", request_url=cast("str", reverse_lazy("home"))),
                 BreadcrumbItemConfig(text="Now"),
             ]
         )
-        urlconf.urlpatterns = [path("home/", lambda _request: HttpResponse("home"), name="home")]
+        Urls.urlpatterns = [path("home/", lambda _request: HttpResponse("home"), name="home")]
         clear_url_caches()
         rendered = Template("{% load insight_tags %}{% breadcrumbs config=config %}").render(
             Context({"config": config})
         )
-        assert BeautifulSoup(rendered, "html.parser").find("a")["href"] == "/home/"
+        assert found(BeautifulSoup(rendered, "html.parser").find("a"))["href"] == "/home/"
     clear_url_caches()
 
 
 @pytest.mark.parametrize("url", ["", "javascript:alert(1)"])
 def test_lazy_link_url_is_validated_before_rendering(url: str) -> None:
-    """Deferring a URL does not permit an empty or unsafe link in the rendered trail."""
+    """Deferring a URL does not permit an empty or unsafe link in the rendered trail.
+
+    Args:
+        url: The empty or unsafe URL behind the lazy string.
+
+    """
     config = BreadcrumbsConfig(
         items=[
             BreadcrumbItemConfig(text="Home", request_url=lazy(lambda: url, str)()),

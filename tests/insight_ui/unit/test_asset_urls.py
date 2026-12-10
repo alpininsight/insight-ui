@@ -7,7 +7,7 @@ from http import HTTPStatus
 import pytest
 from django.conf import settings
 from django.template import Context, Template
-from django.test import override_settings
+from django.test import Client, override_settings
 from insight_ui.asset_urls import insight_asset_url, to_minified_asset_path
 from insight_ui.config import get_config
 
@@ -67,7 +67,12 @@ def test_insight_asset_template_tag_uses_latest_cdn_alias() -> None:
 
 @pytest.mark.parametrize("cdn_version", ["develop", "main"])
 def test_insight_asset_url_keeps_branch_cdn_aliases(cdn_version: str) -> None:
-    """Branch aliases should not be normalized as immutable SemVer paths."""
+    """Branch aliases should not be normalized as immutable SemVer paths.
+
+    Args:
+        cdn_version: A branch alias as CDN version.
+
+    """
     with override_settings(INSIGHT_UI={"assets": {"cdn_enabled": True, "cdn_version": cdn_version}}):
         assert (
             insight_asset_url("insight_ui/css/tailwind.css")
@@ -80,6 +85,7 @@ def test_config_merges_nested_asset_defaults() -> None:
     """Partial asset settings should keep default CDN metadata."""
     assets = get_config("assets")
 
+    assert isinstance(assets, dict)
     assert assets["cdn_enabled"] is True
     assert assets["cdn_base_url"] == "https://cdn.alpininsight.ai"
     assert assets["cdn_prefix"] == "insight-ui"
@@ -97,8 +103,13 @@ def test_config_merges_nested_asset_defaults() -> None:
         }
     }
 )
-def test_base_template_uses_cdn_minified_assets(client) -> None:  # noqa: ANN001
-    """Rendered pages should use CDN-backed minified Insight UI assets."""
+def test_base_template_uses_cdn_minified_assets(client: Client) -> None:
+    """Rendered pages should use CDN-backed minified Insight UI assets.
+
+    Args:
+        client: Requests the page with the base template.
+
+    """
     response = client.get("/")
 
     assert response.status_code == HTTPStatus.OK

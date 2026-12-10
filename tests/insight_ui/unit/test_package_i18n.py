@@ -17,6 +17,7 @@ import pytest
 from babel.messages.catalog import Catalog
 from babel.messages.pofile import read_po, write_po
 from bs4 import BeautifulSoup
+from django.http import HttpResponse
 from django.template import Context, Template
 from django.test import RequestFactory, override_settings
 from django.utils.translation import gettext as translate, override
@@ -39,11 +40,18 @@ from insight_ui.configs import (
 )
 from scripts.hatch_i18n import CustomBuildHook, compile_catalogs, extract_source_messages
 
+from tests.soup import found
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
 def _fixture_catalogs(root: Path) -> None:
-    """Create independent valid build inputs, including a named placeholder."""
+    """Create independent valid build inputs, including a named placeholder.
+
+    Args:
+        root: Root of the package copy.
+
+    """
     for domain in ("django", "djangojs"):
         path = root / "insight_ui/locale/de/LC_MESSAGES" / f"{domain}.po"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -57,7 +65,13 @@ def _fixture_catalogs(root: Path) -> None:
 
 @pytest.mark.parametrize("target", ["wheel", "sdist"])
 def test_build_hook_compiles_ignored_catalogs_deterministically(tmp_path: Path, target: str) -> None:
-    """Both targets include exact compiled outputs without committing MO files."""
+    """Both targets include exact compiled outputs without committing MO files.
+
+    Args:
+        tmp_path: Root of the package copy with the catalogs.
+        target: The build target.
+
+    """
     _fixture_catalogs(tmp_path)
     hook = CustomBuildHook(str(tmp_path), {}, Mock(), Mock(), "dist", target)
     data = {"artifacts": ["existing-artifact"]}
@@ -72,7 +86,13 @@ def test_build_hook_compiles_ignored_catalogs_deterministically(tmp_path: Path, 
 
 @pytest.mark.parametrize("defect", ["missing", "empty", "fuzzy", "placeholder", "omitted", "duplicate", "locale"])
 def test_build_refuses_incomplete_or_invalid_catalogs(tmp_path: Path, defect: str) -> None:
-    """Build failure prevents a superficially successful English-only wheel."""
+    """Build failure prevents a superficially successful English-only wheel.
+
+    Args:
+        tmp_path: Root of the package copy with the catalogs.
+        defect: The defect to introduce in the German catalog.
+
+    """
     _fixture_catalogs(tmp_path)
     source = tmp_path / "insight_ui/locale/de/LC_MESSAGES/django.po"
     if defect == "missing":
@@ -81,6 +101,7 @@ def test_build_refuses_incomplete_or_invalid_catalogs(tmp_path: Path, defect: st
         with source.open("rb") as stream:
             catalog = read_po(stream, locale="de", abort_invalid=True)
         message = catalog.get("Hello %(name)s")
+        assert message is not None
         if defect == "empty":
             message.string = ""
         elif defect == "fuzzy":
@@ -100,7 +121,12 @@ def test_build_refuses_incomplete_or_invalid_catalogs(tmp_path: Path, defect: st
 
 
 def test_build_checks_every_plural_form_and_handles_escaped_percent(tmp_path: Path) -> None:
-    """Babel allows omitted named fields, so the package must reject them explicitly."""
+    """Babel allows omitted named fields, so the package must reject them explicitly.
+
+    Args:
+        tmp_path: Root of the package copy with the catalogs.
+
+    """
     _fixture_catalogs(tmp_path)
     source = tmp_path / "insight_ui/locale/de/LC_MESSAGES/django.po"
     with source.open("rb") as stream:
@@ -145,7 +171,16 @@ def test_build_checks_every_plural_form_and_handles_escaped_percent(tmp_path: Pa
 def test_build_rejects_new_source_messages_until_catalog_is_updated(
     tmp_path: Path, filename: str, content: str, message_id: str | tuple[str, str], context: str | None
 ) -> None:
-    """Real source additions cannot pass by validating only existing PO entries."""
+    """Real source additions cannot pass by validating only existing PO entries.
+
+    Args:
+        tmp_path: Root of the package copy with the catalogs.
+        filename: The new source file.
+        content: Its content with one new message.
+        message_id: The id of the new message, a pair for plural forms.
+        context: The message context, or None.
+
+    """
     _fixture_catalogs(tmp_path)
     domain = "djangojs" if filename.endswith(".js") else "django"
     (tmp_path / "insight_ui" / filename).write_text(content, encoding="utf-8")
@@ -170,7 +205,12 @@ def test_build_rejects_new_source_messages_until_catalog_is_updated(
 
 
 def test_source_extraction_excludes_hosts_and_generated_minified_javascript(tmp_path: Path) -> None:
-    """Only reusable package sources belong to the package catalog gate."""
+    """Only reusable package sources belong to the package catalog gate.
+
+    Args:
+        tmp_path: Root of the package copy with the catalogs.
+
+    """
     _fixture_catalogs(tmp_path)
     (tmp_path / "host.py").write_text('_("Host-only message")', encoding="utf-8")
     (tmp_path / "insight_ui/generated.min.js").write_text('gettext("Generated duplicate");', encoding="utf-8")
@@ -227,7 +267,13 @@ def test_source_extraction_excludes_hosts_and_generated_minified_javascript(tmp_
     ],
 )
 def test_german_config_docs_preserve_literal_api_values(source: str, literals: tuple[str, ...]) -> None:
-    """A German description must still give working configuration values and examples."""
+    """A German description must still give working configuration values and examples.
+
+    Args:
+        source: An English field description.
+        literals: Values and examples the German text must keep verbatim.
+
+    """
     with override("de"):
         translated = translate(source)
     assert translated != source
@@ -241,7 +287,7 @@ def test_flip_back_accessible_name_identifies_card_front_not_home_navigation() -
     with override("de"):
         rendered = Template(source).render(Context(get_config()))
     soup = BeautifulSoup(rendered, "html.parser")
-    control = soup.select_one("[data-flip-back] button[data-flip-trigger]")
+    control = found(soup.select_one("[data-flip-back] button[data-flip-trigger]"))
     assert control["aria-label"] == "Zurück zur Vorderseite dieser Karte"
     assert "Startseite" not in control["aria-label"]
 
@@ -260,7 +306,12 @@ def test_icon_rtl_docs_distinguish_default_none_from_false() -> None:
 
 @pytest.mark.parametrize("component", ["button", "navbar", "footer"])
 def test_external_link_announces_complete_new_tab_context(component: str) -> None:
-    """German accessible names must explain that an external link opens a new tab."""
+    """German accessible names must explain that an external link opens a new tab.
+
+    Args:
+        component: The tag that renders the external link.
+
+    """
     link = NavbarLinkConfig(text="Docs", request_url="https://example.com/", external=True)
     configs = {
         "button": ButtonConfig(label="Docs", request_url="https://example.com/", external=True),
@@ -271,7 +322,7 @@ def test_external_link_announces_complete_new_tab_context(component: str) -> Non
         rendered = Template("{% load insight_tags %}{% " + component + " config=config %}").render(
             Context({"config": configs[component]})
         )
-    external = BeautifulSoup(rendered, "html.parser").select_one('a[href="https://example.com/"]')
+    external = found(BeautifulSoup(rendered, "html.parser").select_one('a[href="https://example.com/"]'))
     assert external["target"] == "_blank"
     assert "(wird in einem neuen Tab geöffnet)" in external.get_text(" ", strip=True)
 
@@ -312,7 +363,12 @@ def test_infinite_scroll_description_uses_actual_loading_indicator_option() -> N
 
 @pytest.mark.parametrize("config", [CarouselConfig, RingCarouselConfig, ToggleViewConfig])
 def test_custom_item_template_description_preserves_context_variable(config: type) -> None:
-    """Custom template authors need the literal item context key in every carousel."""
+    """Custom template authors need the literal item context key in every carousel.
+
+    Args:
+        config: A config class with an item_template field.
+
+    """
     field = next(field for field in fields(config) if field.name == "item_template")
     with override("de"):
         description = str(field.metadata["doc"])
@@ -327,13 +383,18 @@ def test_multiselect_bulk_actions_render_grammatical_german_labels() -> None:
             Context({"config": config})
         )
     soup = BeautifulSoup(rendered, "html.parser")
-    assert soup.select_one("button.select-all").get_text(strip=True) == "Alle auswählen"
-    assert soup.select_one("button.deselect-all").get_text(strip=True) == "Alle Optionen abwählen"
+    assert found(soup.select_one("button.select-all")).get_text(strip=True) == "Alle auswählen"
+    assert found(soup.select_one("button.deselect-all")).get_text(strip=True) == "Alle Optionen abwählen"
 
 
 @pytest.mark.parametrize("domain", ["django", "djangojs"])
 def test_all_package_messages_compile_without_fuzzy_or_missing_forms(domain: str) -> None:
-    """Every marked message has a translated form with valid gettext placeholders."""
+    """Every marked message has a translated form with valid gettext placeholders.
+
+    Args:
+        domain: The gettext domain.
+
+    """
     source = ROOT / "insight_ui/locale/de/LC_MESSAGES" / f"{domain}.po"
     with source.open("rb") as stream:
         catalog = read_po(stream, locale="de", abort_invalid=True)
@@ -353,6 +414,7 @@ def test_javascript_catalog_delivers_translations_and_plural_forms() -> None:
     """Django serves the app's compiled JS domain, not the source checkout's PO text."""
     with override_settings(LOCALE_PATHS=[]), override("de"):
         response = JavaScriptCatalog.as_view(packages=["insight_ui"])(RequestFactory().get("/jsi18n/"))
+    assert isinstance(response, HttpResponse)
     assert response.status_code == HTTPStatus.OK
     assert '"Copy": "Kopieren"' in response.content.decode()
     with (ROOT / "insight_ui/locale/de/LC_MESSAGES/djangojs.mo").open("rb") as stream:

@@ -70,6 +70,9 @@ pytest = [
     "beautifulsoup4>=4.15.0",
     "pyyaml>=6.0.3",
 ]
+# The real-browser smokes in tests/browser. Keep the version equal to the Playwright
+# container image of the browser job, which supplies the matching browser revision.
+browser = ["playwright==1.64.0"]
 
 # For pip
 [project.optional-dependencies]
@@ -133,6 +136,15 @@ check_untyped_defs = true
 disallow_untyped_decorators = true
 no_implicit_optional = true
 strict_optional = true
+
+files = ["insight_ui", "devtools", "scripts", "tests"]
+platform = "linux"
+follow_untyped_imports = true
+warn_unused_ignores = true
+plugins = ["mypy_django_plugin.main"]
+
+[tool.django-stubs]
+django_settings_module = "tests.settings"
 
 [tool.coverage.run]
 omit = [
@@ -253,6 +265,9 @@ unfixable = []
 # Allow unused variables when underscore-prefixed.
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 
+# pydoclint's codes: RUF100 would otherwise drop them from "# noqa" comments.
+external = ["DOC"]
+
 [tool.ruff.lint.per-file-ignores]
 "insight_ui/configs/**.py" = ["E501"]
 "insight_ui/templatetags/insight_tags.py" = ["PLR0913", "PLR0917"]
@@ -298,6 +313,24 @@ mark-parentheses  = false
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
+
+# Docstring sections must match the signature and body: Args, Returns, Yields and Raises (runs as a pre-commit hook).
+# Ruff's D417 checks an existing Args section only, so a one-line docstring would pass it.
+[tool.pydoclint]
+style = "google"
+skip-checking-short-docstrings = false
+# Types live in the signature; the sections describe meaning only.
+arg-type-hints-in-docstring = false
+check-return-types = false
+check-yield-types = false
+check-class-attributes = false
+allow-init-docstring = true
+# Parameters with a leading underscore are unused on purpose (e.g. *_args of a command's handle()).
+ignore-private-args = true
+# "# noqa: DOC..." goes on the def line. Inclusion tags carry "# noqa: DOC101, DOC103, DOC201": their parameters are
+# documented in the Config dataclass, and they return the template context.
+native-mode-noqa-location = "definition"
+exclude = '(^|[/\\])(\.git|\.venv|\.cache|node_modules|_wt|migrations)[/\\]'
 
 [tool.commitizen]
 name = "cz_customize"

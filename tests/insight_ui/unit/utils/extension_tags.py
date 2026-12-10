@@ -12,7 +12,7 @@ register = template.Library()
 
 
 @register.inclusion_tag("insight_ui/components/button.html")
-def extension_button(
+def extension_button(  # noqa: DOC101, DOC103, DOC201
     config: ButtonConfig | None = None, *, label: str | Unset = UNSET, tooltip: str | Unset = UNSET
 ) -> dict[str, Any]:
     """Compose the Core button and forward the arguments, passed or not."""

@@ -48,6 +48,9 @@ class Command(BaseCommand):
             *args: Positional arguments (unused).
             **options: Command options from argparse.
 
+        Raises:
+            CommandError: If neither --dir nor --sprite is given.
+
         """
         if options.get("list_bundled"):
             self._list_bundled_icons()
@@ -101,6 +104,9 @@ class Command(BaseCommand):
         Returns:
             Dictionary mapping icon names to SVG content.
 
+        Raises:
+            CommandError: If the directory does not exist or is not a directory.
+
         """
         if not directory.exists():
             msg = f"Directory not found: {directory}"
@@ -129,6 +135,9 @@ class Command(BaseCommand):
 
         Returns:
             Dictionary mapping icon names to SVG content.
+
+        Raises:
+            CommandError: If the file does not exist or is no valid XML.
 
         """
         if not sprite_path.exists():
@@ -321,14 +330,7 @@ class Command(BaseCommand):
         svg_lines = svg.strip().split("\n")
 
         # Find minimum indentation of non-empty lines (excluding first line)
-        min_indent = float("inf")
-        for line in svg_lines[1:]:
-            if line.strip():
-                leading = len(line) - len(line.lstrip())
-                min_indent = min(min_indent, leading)
-
-        if min_indent == float("inf"):
-            min_indent = 0
+        min_indent = min((len(line) - len(line.lstrip()) for line in svg_lines[1:] if line.strip()), default=0)
 
         # Remove common indentation and apply new indentation
         result_lines = []

@@ -10,7 +10,9 @@ from bs4 import BeautifulSoup, Tag
 from django.template import Context, Template
 from insight_ui.configs import ButtonConfig, HtmxConfig, StatusScreenConfig
 
+from tests.inputs import unchecked
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import attribute, found
 
 
 class TestButton(TemplateTagsTestCase):
@@ -48,7 +50,7 @@ class TestButton(TemplateTagsTestCase):
         element = BeautifulSoup(rendered, "html.parser").find("button")
 
         assert element is not None
-        assert json.loads(element["hx-vals"]) == vals
+        assert json.loads(attribute(element, "hx-vals")) == vals
 
     def test_anchor_serializes_htmx_vals_as_json(self) -> None:
         """Anchor variant preserves typed additional HTMX values."""
@@ -60,12 +62,20 @@ class TestButton(TemplateTagsTestCase):
         element = BeautifulSoup(rendered, "html.parser").find("a")
 
         assert element is not None
-        assert json.loads(element["hx-vals"]) == vals
+        assert json.loads(attribute(element, "hx-vals")) == vals
 
     def render_button(self, config: ButtonConfig) -> Tag:
-        """Render a button config and return the <a> or <button> element."""
+        """Render a button config and return the <a> or <button> element.
+
+        Args:
+            config: The button config.
+
+        Returns:
+            The <a> or <button> element.
+
+        """
         rendered = self.render_template("{% load insight_tags %}{% button config=config %}", {"config": config})
-        return BeautifulSoup(rendered, "html.parser").find(["a", "button"])
+        return found(BeautifulSoup(rendered, "html.parser").find(["a", "button"]))
 
     def test_htmx_url_without_link_renders_an_action_button(self) -> None:
         """Only an HTMX URL renders a <button> that sends the request."""
@@ -116,7 +126,7 @@ class TestButton(TemplateTagsTestCase):
     def test_button_config_requires_label(self) -> None:
         """ButtonConfig requires label (used as visible text or screen-reader name)."""
         with pytest.raises(TypeError):
-            ButtonConfig()  # type: ignore[call-arg]
+            unchecked(ButtonConfig)
 
     def test_button_rejects_unknown_parameter_with_invalid_prefix(self) -> None:
         """Button tag raises ValueError for kwargs without valid dynamic prefix."""
@@ -142,9 +152,17 @@ class TestButton(TemplateTagsTestCase):
 
 
 def render_button(arguments: str) -> Tag:
-    """Render a button with the given tag arguments and return its element."""
+    """Render a button with the given tag arguments and return its element.
+
+    Args:
+        arguments: Arguments of the button tag, as written in the template.
+
+    Returns:
+        The <a> or <button> element.
+
+    """
     html = Template("{% load insight_tags %}{% button " + arguments + " %}").render(Context())
-    return BeautifulSoup(html, "html.parser").find(["a", "button"])
+    return found(BeautifulSoup(html, "html.parser").find(["a", "button"]))
 
 
 def test_external_link_tells_screen_readers_about_the_new_tab() -> None:
@@ -153,7 +171,7 @@ def test_external_link_tells_screen_readers_about_the_new_tab() -> None:
 
     assert link["target"] == "_blank"
     assert link.get_text(" ", strip=True) == "Docs (opens in a new tab)"
-    assert link.find("span", class_="sr-only").get_text(strip=True) == "(opens in a new tab)"
+    assert found(link.find("span", class_="sr-only")).get_text(strip=True) == "(opens in a new tab)"
 
 
 def test_external_icon_link_names_the_new_tab() -> None:

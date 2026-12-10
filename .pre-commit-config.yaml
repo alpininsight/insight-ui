@@ -39,6 +39,12 @@ repos:
       - id: ruff-format
         stages: [pre-commit, pre-push]
 
+  # Docstrings document every argument, return value and raised exception ([tool.pydoclint] in pyproject.toml)
+  - repo: https://github.com/jsh9/pydoclint
+    rev: 0.12.0
+    hooks:
+      - id: pydoclint
+
   # Modernize Python syntax
   - repo: https://github.com/asottile/pyupgrade
     rev: v3.21.2
@@ -105,6 +111,16 @@ repos:
         language: system
         files: '(^|/)templates/.*\.html$|^insight_ui/static/insight_ui/js/.*(?<!\.min)\.js$|^insight_ui/utils/input\.css$'
         require_serial: true
+
+      # Type check with the [tool.mypy] config in pyproject.toml. A local hook, because the django-stubs plugin
+      # imports the project and its settings. Runs in the pre-commit stage, so the CI pre-commit run checks it too.
+      - id: mypy
+        name: mypy
+        entry: uv run mypy
+        language: system
+        files: '\.pyi?$|^(pyproject\.toml|uv\.lock)$'
+        pass_filenames: false
+        stages: [pre-commit, pre-push]
 
       # Run pytest
       - id: pytest
