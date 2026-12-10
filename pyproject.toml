@@ -330,8 +330,7 @@ ignore-private-args = true
 # "# noqa: DOC..." goes on the def line. Inclusion tags carry "# noqa: DOC101, DOC103, DOC201": their parameters are
 # documented in the Config dataclass, and they return the template context.
 native-mode-noqa-location = "definition"
-# Tests are not checked yet.
-exclude = '(^|[/\\])(\.git|\.venv|\.cache|node_modules|_wt|migrations|tests)[/\\]'
+exclude = '(^|[/\\])(\.git|\.venv|\.cache|node_modules|_wt|migrations)[/\\]'
 
 [tool.commitizen]
 name = "cz_customize"

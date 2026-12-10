@@ -54,12 +54,16 @@ See [component anatomy](components.md) for the source map.
 
 ## Docstrings
 
-Python code outside `tests/` uses Google-style docstrings. pydoclint, a
+Python code, tests included, uses Google-style docstrings. pydoclint, a
 pre-commit hook configured in `[tool.pydoclint]` of `pyproject.toml`, checks
 that every docstring, also a one-line one, documents each argument, the return
 value, yielded values and directly raised exceptions. Types stay in the
 signature. Parameters with a leading underscore are unused on purpose and are
 not documented.
+
+A test documents its fixtures and parametrized values by their role in that
+test, e.g. `tmp_path: Directory for the copied package.`. A fixture describes
+what it provides in Returns, or in Yields if it yields.
 
 Inclusion tags do not describe their parameters: they are the fields of the
 tag's Config, documented in its `Attributes` and `metadata["doc"]`. Their def
