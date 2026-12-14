@@ -40,12 +40,27 @@ def _workflows(directory: Path = WORKFLOWS) -> dict[str, dict]:
 
 
 def _pyproject() -> dict:
-    """Read the project configuration."""
+    """Read the project configuration.
+
+    Returns:
+        The parsed pyproject.toml.
+
+    """
     return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
 
 def _hook(repository: str) -> dict:
-    """Return the one pre-commit entry for a hook repository."""
+    """Return the one pre-commit entry for a hook repository.
+
+    The unpacking fails if the repository is missing or listed more than once.
+
+    Args:
+        repository: The URL of the hook repository.
+
+    Returns:
+        The entry of that repository in .pre-commit-config.yaml.
+
+    """
     config = yaml.safe_load((ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
     entries: list[dict] = [repo for repo in config["repos"] if repo["repo"] == repository]
     (entry,) = entries
@@ -53,12 +68,29 @@ def _hook(repository: str) -> dict:
 
 
 def _requirement(values: list[str], name: str) -> Requirement:
-    """Return the requirement for one distribution from a list of requirement strings."""
+    """Return the requirement for one distribution from a list of requirement strings.
+
+    Args:
+        values: Requirement strings, e.g. a dependency group of pyproject.toml.
+        name: The distribution to look for.
+
+    Returns:
+        The first requirement for that distribution.
+
+    """
     return next(requirement for requirement in map(Requirement, values) if requirement.name == name)
 
 
 def _series(version: str) -> tuple[int, int]:
-    """Reduce a version to its feature series, e.g. 5.2.17 to (5, 2)."""
+    """Reduce a version to its feature series, e.g. 5.2.17 to (5, 2).
+
+    Args:
+        version: A version with at least a major and a minor part.
+
+    Returns:
+        The major and minor version.
+
+    """
     major, minor = version.split(".")[:2]
     return int(major), int(minor)
 
