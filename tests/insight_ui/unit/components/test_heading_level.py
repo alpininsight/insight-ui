@@ -43,14 +43,29 @@ COMPONENTS = [
 
 
 def headings(tag: str, config: object) -> list:
-    """Render a component and return its heading elements."""
+    """Render a component and return its heading elements.
+
+    Args:
+        tag: Name of the component tag.
+        config: The config passed to the tag.
+
+    Returns:
+        The h1 to h6 elements of the rendered component.
+
+    """
     html = Template(f"{{% load insight_tags %}}{{% {tag} config=config %}}").render(Context({"config": config}))
     return BeautifulSoup(html, "html.parser").find_all(["h1", "h2", "h3", "h4", "h5", "h6"])
 
 
 @pytest.mark.parametrize(("tag", "build"), COMPONENTS)
 def test_titles_default_to_h3(tag: str, build: Callable[..., object]) -> None:
-    """Without heading_level the output stays as before."""
+    """Without heading_level the output stays as before.
+
+    Args:
+        tag: Name of the component tag.
+        build: Builds the component's config.
+
+    """
     found = headings(tag, build())
 
     assert found
@@ -60,7 +75,14 @@ def test_titles_default_to_h3(tag: str, build: Callable[..., object]) -> None:
 @pytest.mark.parametrize(("tag", "build"), COMPONENTS)
 @pytest.mark.parametrize("level", HEADING_LEVEL_VALUES)
 def test_heading_level_sets_the_tag_but_not_the_look(tag: str, build: Callable[..., object], level: int) -> None:
-    """The level changes the element; the classes, and so the look, stay the same."""
+    """The level changes the element; the classes, and so the look, stay the same.
+
+    Args:
+        tag: Name of the component tag.
+        build: Builds the component's config.
+        level: The configured heading level.
+
+    """
     default = headings(tag, build())
     configured = headings(tag, build(heading_level=level))
 
@@ -71,14 +93,26 @@ def test_heading_level_sets_the_tag_but_not_the_look(tag: str, build: Callable[.
 @pytest.mark.parametrize(("tag", "build"), COMPONENTS)
 @pytest.mark.parametrize("level", [1, 7, 0])
 def test_invalid_heading_levels_are_rejected(tag: str, build: Callable[..., object], level: int) -> None:
-    """h1 is reserved for the page title, and HTML has no h7."""
+    """h1 is reserved for the page title, and HTML has no h7.
+
+    Args:
+        tag: Name of the component tag.
+        build: Builds the component's config.
+        level: A heading level outside 2 to 6.
+
+    """
     with pytest.raises(ValueError, match=f"Invalid heading_level {level}"):
         build(heading_level=level)
 
 
 @pytest.mark.parametrize("tag", ["card", "app_card", "flip_card", "infinite_scroll"])
 def test_heading_level_is_a_tag_argument(tag: str) -> None:
-    """The kwargs form accepts heading_level like the config."""
+    """The kwargs form accepts heading_level like the config.
+
+    Args:
+        tag: Name of the component tag that gets heading_level=2.
+
+    """
     arguments = {
         "card": 'title="Title" content="Text"',
         "app_card": 'title="Title" content="Text"',

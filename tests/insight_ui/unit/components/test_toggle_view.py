@@ -21,14 +21,33 @@ def switch(
     current: str = "",
     **options: Any,  # noqa: ANN401 - passed through to RadioBlockConfig
 ) -> RadioBlockConfig:
-    """Build a view switch that offers the given views."""
+    """Build a view switch that offers the given views.
+
+    Args:
+        *views: The views the switch offers.
+        current: The selected view.
+        **options: Further RadioBlockConfig fields.
+
+    Returns:
+        The view switch.
+
+    """
     return RadioBlockConfig(
         name="view", items=[RadioItemConfig(value=view) for view in views], current_value=current, **options
     )
 
 
 def render(config: ToggleViewConfig, **context: object) -> BeautifulSoup:
-    """Render a toggle view with the given config and page context."""
+    """Render a toggle view with the given config and page context.
+
+    Args:
+        config: The toggle view to render.
+        **context: Further template context.
+
+    Returns:
+        The parsed toggle view.
+
+    """
     html = Template("{% load insight_tags %}{% toggle_view config %}").render(Context({"config": config, **context}))
     return BeautifulSoup(html, "html.parser")
 
@@ -41,7 +60,15 @@ class TestToggleView(TemplateTagsTestCase):
     """The view switch reloads the whole component through HTMX."""
 
     def render_view(self, **switch_options: object) -> BeautifulSoup:
-        """Render a toggle view whose view switch gets the given options."""
+        """Render a toggle view whose view switch gets the given options.
+
+        Args:
+            **switch_options: Further RadioBlockConfig fields of the view switch.
+
+        Returns:
+            The parsed toggle view.
+
+        """
         config = ToggleViewConfig(
             tag_id="products", table=TABLE, view_switch=switch("grid", "table", current="table", **switch_options)
         )
@@ -84,7 +111,12 @@ def test_grid_renders_cards_with_all_their_fields() -> None:
 
 
 def test_grid_renders_own_items_with_the_item_template(tmp_path: Path) -> None:
-    """Any objects work as items; the item template sees the item and the page context."""
+    """Any objects work as items; the item template sees the item and the page context.
+
+    Args:
+        tmp_path: Template directory for the item template.
+
+    """
     (tmp_path / "product_tile.html").write_text("{{ item.name }} for {{ customer }}", encoding="utf-8")
     templates = [{**settings.TEMPLATES[0], "DIRS": [tmp_path]}]
     config = ToggleViewConfig(
@@ -139,7 +171,12 @@ def test_first_view_is_shown_when_nothing_is_selected() -> None:
 
 @pytest.mark.parametrize("view", ["card", "list", ""])
 def test_unknown_view_in_the_switch_is_rejected(view: str) -> None:
-    """Each switch value must be one of the views; a typo would otherwise fall back to the table silently."""
+    """Each switch value must be one of the views; a typo would otherwise fall back to the table silently.
+
+    Args:
+        view: A switch value that is not a view.
+
+    """
     with pytest.raises(ValueError, match="view_switch item value"):
         ToggleViewConfig(tag_id="products", table=TABLE, view_switch=switch("grid", view))
 

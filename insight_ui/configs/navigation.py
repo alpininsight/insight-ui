@@ -104,7 +104,12 @@ class NavbarLinkConfig:
     external: bool = field(default=False, metadata={"doc": _("**True** to open the link in a new tab.")})
 
     def __post_init__(self) -> None:
-        """Validate configuration and warn about potential issues."""
+        """Validate configuration and warn about potential issues.
+
+        Raises:
+            ValueError: If a URL uses a scheme that is not allowed or external is set without request_url.
+
+        """
         validate_urls(self)
         if self.external and not self.request_url:
             msg = f"NavbarLinkConfig '{self.text}': external only applies together with request_url."
@@ -539,7 +544,12 @@ class FooterContactConfig:
     privacy_url: str = field(default="", metadata={"doc": _("Link to a privacy policy.")})
 
     def __post_init__(self) -> None:
-        """Reject URL schemes the fields do not allow and an email that is not an address."""
+        """Reject URL schemes the fields do not allow and an email that is not an address.
+
+        Raises:
+            ValueError: If a URL uses a scheme that is not allowed or email starts with mailto: or is no address.
+
+        """
         validate_urls(self)
         if not self.email:
             return
@@ -668,7 +678,15 @@ class BreadcrumbsConfig:
         self.validate_items()
 
     def validate_items(self, *, resolve_lazy: bool = False) -> None:
-        """Keep lazy labels and URLs unresolved during setup, and validate them before rendering."""
+        """Keep lazy labels and URLs unresolved during setup, and validate them before rendering.
+
+        Args:
+            resolve_lazy: Whether to check lazy labels and URLs too; the tag sets it before rendering.
+
+        Raises:
+            ValueError: If an item has no text or an item before the last one has no request_url.
+
+        """
         for item in self.items:
             if resolve_lazy or not isinstance(item.text, Promise):
                 validate_not_empty(item, "text")

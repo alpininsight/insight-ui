@@ -72,7 +72,18 @@ type FilterValue = str | bool | Decimal | date | datetime | time
 
 
 def _to_number(raw: str) -> Decimal:
-    """Convert a submitted number; reject NaN and infinity."""
+    """Convert a submitted number; reject NaN and infinity.
+
+    Args:
+        raw: The submitted value.
+
+    Returns:
+        The number as a Decimal.
+
+    Raises:
+        ValueError: If the value is no number or not finite.
+
+    """
     try:
         number = Decimal(raw)
     except InvalidOperation as error:
@@ -83,7 +94,15 @@ def _to_number(raw: str) -> Decimal:
 
 
 def _to_datetime(raw: str) -> datetime:
-    """Convert a submitted date and time; it is in the current time zone if time zones are active."""
+    """Convert a submitted date and time; it is in the current time zone if time zones are active.
+
+    Args:
+        raw: The submitted value in ISO format.
+
+    Returns:
+        The date and time, aware if USE_TZ is set.
+
+    """
     value = datetime.fromisoformat(raw)
     if settings.USE_TZ and timezone.is_naive(value):
         value = timezone.make_aware(value)
@@ -213,7 +232,16 @@ def build_query(filters: Sequence[QueryBuilderFilterConfig]) -> Q:
 
 
 def _describe_value(field: QueryBuilderFieldConfig, value: object) -> str:
-    """Return the value as the user chose it: the label of a choice, a localized date or number, or quoted text."""
+    """Return the value as the user chose it: the label of a choice, a localized date or number, or quoted text.
+
+    Args:
+        field: The field the filter applies to.
+        value: The converted filter value.
+
+    Returns:
+        The value as text for the filter description.
+
+    """
     label = choices(field).get(format_value(value))
     if label is not None:
         return str(label)

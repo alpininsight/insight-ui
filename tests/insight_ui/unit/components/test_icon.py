@@ -16,7 +16,15 @@ ICONS_TEMPLATE = Path(insight_ui.__file__).parent / "templates/insight_ui/compon
 
 
 def render(template: str) -> BeautifulSoup:
-    """Render a template string that uses insight_tags and parse the result."""
+    """Render a template string that uses insight_tags and parse the result.
+
+    Args:
+        template: Template source without the load tag.
+
+    Returns:
+        The parsed output.
+
+    """
     return BeautifulSoup(Template("{% load insight_tags %}" + template).render(Context()), "html.parser")
 
 
@@ -41,7 +49,12 @@ def test_icon_wrapper_is_phrasing_content() -> None:
     ],
 )
 def test_no_block_elements_inside_phrasing_containers(template: str) -> None:
-    """Block elements inside <button>, <label> or <p> are invalid; in <p> the parser even splits the paragraph."""
+    """Block elements inside <button>, <label> or <p> are invalid; in <p> the parser even splits the paragraph.
+
+    Args:
+        template: A component or paragraph with an icon inside a button, label or p.
+
+    """
     soup = render(template)
     container = found(soup.find(["button", "p", "label"]))
 

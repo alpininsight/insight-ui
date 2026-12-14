@@ -65,7 +65,15 @@ class TestButton(TemplateTagsTestCase):
         assert json.loads(attribute(element, "hx-vals")) == vals
 
     def render_button(self, config: ButtonConfig) -> Tag:
-        """Render a button config and return the <a> or <button> element."""
+        """Render a button config and return the <a> or <button> element.
+
+        Args:
+            config: The button config.
+
+        Returns:
+            The <a> or <button> element.
+
+        """
         rendered = self.render_template("{% load insight_tags %}{% button config=config %}", {"config": config})
         return found(BeautifulSoup(rendered, "html.parser").find(["a", "button"]))
 
@@ -144,7 +152,15 @@ class TestButton(TemplateTagsTestCase):
 
 
 def render_button(arguments: str) -> Tag:
-    """Render a button with the given tag arguments and return its element."""
+    """Render a button with the given tag arguments and return its element.
+
+    Args:
+        arguments: Arguments of the button tag, as written in the template.
+
+    Returns:
+        The <a> or <button> element.
+
+    """
     html = Template("{% load insight_tags %}{% button " + arguments + " %}").render(Context())
     return found(BeautifulSoup(html, "html.parser").find(["a", "button"]))
 

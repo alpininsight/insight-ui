@@ -158,6 +158,12 @@ class TestRadioBlock(TemplateTagsTestCase):
     ],
 )
 def test_radio_block_rejects_htmx_that_would_not_work(options: dict, message: str) -> None:
-    """An integrated block, a missing URL or a missing target would make the request a no-op or swap the radio."""
+    """An integrated block, a missing URL or a missing target would make the request a no-op or swap the radio.
+
+    Args:
+        options: Config arguments with an HTMX setup that cannot work.
+        message: Part of the expected error message.
+
+    """
     with pytest.raises(ValueError, match=message):
         RadioBlockConfig(name="view", items=[RadioItemConfig(value="card")], **options)

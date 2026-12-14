@@ -18,7 +18,16 @@ from tests.soup import found
 
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template snippet with insight_tags loaded."""
+    """Render a template snippet with insight_tags loaded.
+
+    Args:
+        template: Template source without the load tag.
+        context: Template context; empty if None.
+
+    Returns:
+        The parsed HTML.
+
+    """
     html = Template("{% load insight_tags %}" + template).render(Context(context or {}))
     return BeautifulSoup(html, "html.parser")
 
@@ -42,7 +51,13 @@ FIELDS = [
 
 @pytest.mark.parametrize(("tag", "selector"), FIELDS)
 def test_help_and_error_are_linked_to_the_control(tag: str, selector: str) -> None:
-    """The control is described by help then error; the error also marks it as invalid."""
+    """The control is described by help then error; the error also marks it as invalid.
+
+    Args:
+        tag: Opening of the field tag, without the closing %}.
+        selector: Selects the control.
+
+    """
     soup = render(tag + ' help_text="Hint" error_text="Wrong" %}', ITEMS)
     control = found(soup.select_one(selector))
 
@@ -55,7 +70,13 @@ def test_help_and_error_are_linked_to_the_control(tag: str, selector: str) -> No
 
 @pytest.mark.parametrize(("tag", "selector"), FIELDS)
 def test_help_text_alone_does_not_mark_the_field_invalid(tag: str, selector: str) -> None:
-    """A hint is a description, not an error."""
+    """A hint is a description, not an error.
+
+    Args:
+        tag: Opening of the field tag, without the closing %}.
+        selector: Selects the control.
+
+    """
     control = found(render(tag + ' help_text="Hint" %}', ITEMS).select_one(selector))
 
     assert control["aria-describedby"] == "f-help"
@@ -65,7 +86,13 @@ def test_help_text_alone_does_not_mark_the_field_invalid(tag: str, selector: str
 
 @pytest.mark.parametrize(("tag", "selector"), FIELDS)
 def test_fields_without_texts_stay_unchanged(tag: str, selector: str) -> None:
-    """Without help or error no attribute points to a missing element."""
+    """Without help or error no attribute points to a missing element.
+
+    Args:
+        tag: Opening of the field tag, without the closing %}.
+        selector: Selects the control.
+
+    """
     soup = render(tag + " %}", ITEMS)
     control = found(soup.select_one(selector))
 
@@ -77,7 +104,13 @@ def test_fields_without_texts_stay_unchanged(tag: str, selector: str) -> None:
 
 @pytest.mark.parametrize(("tag", "selector"), FIELDS)
 def test_error_text_is_plain_text_not_a_live_region(tag: str, selector: str) -> None:
-    """Field errors are read with the field; only the form-level container announces itself."""
+    """Field errors are read with the field; only the form-level container announces itself.
+
+    Args:
+        tag: Opening of the field tag, without the closing %}.
+        selector: Selects the control.
+
+    """
     error = found(render(tag + ' error_text="Wrong" %}', ITEMS).find(id="f-error"))
 
     assert not error.has_attr("role")
@@ -104,7 +137,12 @@ def test_required_fields_rely_on_the_native_attribute() -> None:
 
 @pytest.mark.parametrize("tag", ["radio_group", "radio_block"])
 def test_radio_groups_are_radiogroups_named_by_their_legend(tag: str) -> None:
-    """Role radiogroup allows aria-invalid on the fieldset; the legend keeps naming it."""
+    """Role radiogroup allows aria-invalid on the fieldset; the legend keeps naming it.
+
+    Args:
+        tag: The radio group tag.
+
+    """
     soup = render(f'{{% {tag} name="plan" label="Plan" items=items %}}', ITEMS)
     fieldset = found(soup.find("fieldset"))
 
@@ -144,7 +182,13 @@ DISABLEABLE = [field for field in FIELDS if field.id not in {"radio_group", "rad
 
 @pytest.mark.parametrize(("tag", "selector"), DISABLEABLE)
 def test_disabled_reason_is_visible_and_linked(tag: str, selector: str) -> None:
-    """A disabled control cannot be focused, so its reason is visible text instead of a tooltip."""
+    """A disabled control cannot be focused, so its reason is visible text instead of a tooltip.
+
+    Args:
+        tag: Opening of the field tag, without the closing %}.
+        selector: Selects the control.
+
+    """
     soup = render(tag + ' disabled=True disabled_reason="Locked by an admin" help_text="Hint" %}', ITEMS)
     control = found(soup.select_one(selector))
 
@@ -155,7 +199,13 @@ def test_disabled_reason_is_visible_and_linked(tag: str, selector: str) -> None:
 
 @pytest.mark.parametrize(("tag", "selector"), DISABLEABLE)
 def test_disabled_reason_is_hidden_while_enabled(tag: str, selector: str) -> None:
-    """The reason only matters while the field is disabled."""
+    """The reason only matters while the field is disabled.
+
+    Args:
+        tag: Opening of the field tag, without the closing %}.
+        selector: Selects the control.
+
+    """
     soup = render(tag + ' disabled_reason="Locked" %}', ITEMS)
 
     assert soup.find(id="f-disabled") is None
@@ -171,7 +221,12 @@ def test_reason_does_not_become_part_of_the_label() -> None:
 
 @pytest.mark.parametrize("tag", ["radio_group", "radio_block"])
 def test_disabled_option_reason_is_linked_to_the_option(tag: str) -> None:
-    """Each disabled option points to its own reason; enabled options stay undescribed."""
+    """Each disabled option points to its own reason; enabled options stay undescribed.
+
+    Args:
+        tag: The radio group tag.
+
+    """
     items = [
         RadioItemConfig(value="a", label="A"),
         RadioItemConfig(value="b", label="B", disabled=True, disabled_reason="Sold out"),

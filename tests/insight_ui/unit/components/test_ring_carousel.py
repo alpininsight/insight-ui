@@ -27,7 +27,15 @@ CUSTOM_ITEM_TEMPLATES = [
 
 
 def cards(*titles: str) -> list[CardConfig]:
-    """Return a card per title."""
+    """Return a card per title.
+
+    Args:
+        *titles: The card titles.
+
+    Returns:
+        Cards with the titles and empty content.
+
+    """
     return [CardConfig(title=title, content="") for title in titles]
 
 
@@ -35,7 +43,16 @@ class TestRingCarousel(TemplateTagsTestCase):
     """Test suite for the ring_carousel component."""
 
     def render_carousel(self, config: RingCarouselConfig, **context: object) -> BeautifulSoup:
-        """Render the tag with the config and return the parsed HTML."""
+        """Render the tag with the config and return the parsed HTML.
+
+        Args:
+            config: The carousel to render.
+            **context: Further template context.
+
+        Returns:
+            The parsed carousel.
+
+        """
         rendered = self.render_template(
             "{% load insight_tags %}{% ring_carousel config %}", {"config": config, **context}
         )

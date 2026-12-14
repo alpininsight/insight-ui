@@ -371,7 +371,12 @@ def test_validate_button_color_accepts_valid_values() -> None:
 
 @pytest.mark.parametrize("color", ["invalid", "link", "disabled"])
 def test_validate_button_color_rejects_invalid_values(color: str) -> None:
-    """Link is a variant and disabled a state, neither is a color."""
+    """Link is a variant and disabled a state, neither is a color.
+
+    Args:
+        color: A value that is no button color.
+
+    """
     with pytest.raises(ValueError, match=f"Invalid color '{color}'"):
         validate_button_color(color)
 
@@ -406,7 +411,13 @@ def test_button_config_defaults_to_solid_primary() -> None:
 @pytest.mark.parametrize("color", BUTTON_COLOR_VALUES)
 @pytest.mark.parametrize("variant", BUTTON_VARIANT_VALUES)
 def test_button_config_combines_every_color_and_variant(color: ButtonColor, variant: ButtonVariant) -> None:
-    """Color and variant are independent."""
+    """Color and variant are independent.
+
+    Args:
+        color: A button color.
+        variant: A button variant.
+
+    """
     config = ButtonConfig(label="Test", color=color, variant=variant)
     assert (config.color, config.variant) == (color, variant)
 
@@ -434,7 +445,12 @@ def test_button_config_rejects_external_without_link() -> None:
     ],
 )
 def test_button_config_rejects_button_options_on_links(options: dict) -> None:
-    """A request_url renders an <a>, which has neither the config's onclick handler nor a button's form attributes."""
+    """A request_url renders an <a>, which has neither the config's onclick handler nor a button's form attributes.
+
+    Args:
+        options: A button-only option.
+
+    """
     with pytest.raises(ValueError, match="only apply to buttons without request_url"):
         ButtonConfig(label="Docs", request_url="/docs/", **options)
 
@@ -456,7 +472,12 @@ def test_badge_config_accepts_every_color_including_neutral() -> None:
 
 @pytest.mark.parametrize("color", ["invalid", "link", "disabled", "light"])
 def test_badge_config_rejects_invalid_colors(color: str) -> None:
-    """Link and light are button-only, disabled is the separate disabled field."""
+    """Link and light are button-only, disabled is the separate disabled field.
+
+    Args:
+        color: A value that is no badge color.
+
+    """
     with pytest.raises(ValueError, match=f"Invalid color '{color}'"):
         BadgeConfig(label="Test", color=undeclared(color))
 
@@ -616,20 +637,35 @@ def test_validate_severity_points_from_danger_to_error() -> None:
 
 @pytest.mark.parametrize("build", SEVERITY_CONFIGS)
 def test_configs_accept_every_severity(build: SeverityBuilder) -> None:
-    """Alert, infobox and status screen share one severity vocabulary."""
+    """Alert, infobox and status screen share one severity vocabulary.
+
+    Args:
+        build: Builds an alert, infobox or status screen config with the given severity.
+
+    """
     for severity in SEVERITY_VALUES:
         assert build(severity).severity == severity
 
 
 @pytest.mark.parametrize("build", SEVERITY_CONFIGS)
 def test_configs_default_to_info(build: SeverityBuilder) -> None:
-    """Without a severity, the message is informational."""
+    """Without a severity, the message is informational.
+
+    Args:
+        build: Builds an alert, infobox or status screen config with the given severity.
+
+    """
     assert build("info").severity == "info"
 
 
 @pytest.mark.parametrize("build", SEVERITY_CONFIGS)
 def test_configs_reject_danger_with_hint(build: SeverityBuilder) -> None:
-    """Passing the color name fails with a pointer to 'error'."""
+    """Passing the color name fails with a pointer to 'error'.
+
+    Args:
+        build: Builds an alert, infobox or status screen config with the given severity.
+
+    """
     with pytest.raises(ValueError, match=r"Invalid severity 'danger'.*Use 'error'"):
         build("danger")
 

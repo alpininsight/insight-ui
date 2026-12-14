@@ -42,12 +42,30 @@ FULL_CONFIG = HtmxConfig(
 
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template string that uses insight_tags and parse the result."""
+    """Render a template string that uses insight_tags and parse the result.
+
+    Args:
+        template: Template source without the load tag.
+        context: The template context.
+
+    Returns:
+        The parsed output.
+
+    """
     return BeautifulSoup(Template("{% load insight_tags %}" + template).render(Context(context or {})), "html.parser")
 
 
 def attributes(arguments: str = "", htmx: HtmxConfig | None = FULL_CONFIG) -> dict[str, str]:
-    """Render the HTMX attributes on a dummy element and return them."""
+    """Render the HTMX attributes on a dummy element and return them.
+
+    Args:
+        arguments: Override arguments for htmx_attributes, in template syntax.
+        htmx: The HtmxConfig passed to the tag.
+
+    Returns:
+        The attributes of the element by name.
+
+    """
     element = found(render(f"<div {{% htmx_attributes htmx {arguments} %}}></div>", {"htmx": htmx}).div)
     return {name: attribute(element, name) for name in element.attrs}
 
@@ -109,7 +127,14 @@ def test_component_values_take_precedence() -> None:
 def test_global_loading_bar_falls_back_to_the_component_default(
     config_value: bool | None, component_default: bool, shown: bool
 ) -> None:
-    """Without a value in the config, the component decides whether the global bar shows."""
+    """Without a value in the config, the component decides whether the global bar shows.
+
+    Args:
+        config_value: show_global_loading_indicator of the config.
+        component_default: The global_indicator the component passes.
+        shown: Whether the global loading bar shows.
+
+    """
     htmx = HtmxConfig(request_url="/items/", show_global_loading_indicator=config_value)
     rendered = attributes(f"global_indicator={component_default}", htmx=htmx)
 
@@ -146,7 +171,15 @@ def test_templates_render_htmxs_only_through_the_renderer() -> None:
 
 
 def find_requesting_element(soup: BeautifulSoup) -> Tag:
-    """Return the element that sends the HTMX request."""
+    """Return the element that sends the HTMX request.
+
+    Args:
+        soup: The parsed component.
+
+    Returns:
+        The first element with hx-get or hx-post.
+
+    """
     return found(soup.find(lambda tag: any(name in tag.attrs for name in ("hx-get", "hx-post"))))
 
 
@@ -175,7 +208,13 @@ def find_requesting_element(soup: BeautifulSoup) -> Tag:
     ],
 )
 def test_components_render_the_shared_request_options(template: str, context: dict) -> None:
-    """Components pass their HtmxConfig through the renderer, so shared options like confirm reach the HTML."""
+    """Components pass their HtmxConfig through the renderer, so shared options like confirm reach the HTML.
+
+    Args:
+        template: Template source of the component.
+        context: Context with the component's config, which uses FULL_CONFIG.
+
+    """
     element = find_requesting_element(render(template, context))
 
     assert element["hx-target"] == "#result"

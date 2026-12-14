@@ -10,7 +10,16 @@ from tests.soup import found
 
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template snippet with insight_tags loaded."""
+    """Render a template snippet with insight_tags loaded.
+
+    Args:
+        template: Template source without the load tag.
+        context: The template context.
+
+    Returns:
+        The parsed output.
+
+    """
     html = Template("{% load insight_tags %}" + template).render(Context(context or {}))
     return BeautifulSoup(html, "html.parser")
 
@@ -28,7 +37,13 @@ FIELDS = [
 
 @pytest.mark.parametrize(("tag", "selector"), FIELDS)
 def test_required_renders_the_native_attribute(tag: str, selector: str) -> None:
-    """Browsers only validate required fields when the attribute is on the control."""
+    """Browsers only validate required fields when the attribute is on the control.
+
+    Args:
+        tag: The opening of the field tag, without its closing %}.
+        selector: CSS selector of the control.
+
+    """
     soup = render(tag + " required=True %}", {"options": ["a", "b"]})
 
     assert found(soup.select_one(selector)).has_attr("required")
@@ -36,7 +51,13 @@ def test_required_renders_the_native_attribute(tag: str, selector: str) -> None:
 
 @pytest.mark.parametrize(("tag", "selector"), FIELDS)
 def test_optional_fields_omit_the_attribute(tag: str, selector: str) -> None:
-    """Without required=True the control stays optional."""
+    """Without required=True the control stays optional.
+
+    Args:
+        tag: The opening of the field tag, without its closing %}.
+        selector: CSS selector of the control.
+
+    """
     soup = render(tag + " %}", {"options": ["a", "b"]})
 
     assert not found(soup.select_one(selector)).has_attr("required")
@@ -73,7 +94,13 @@ LABELLED_FIELDS = [field for field in FIELDS if field.id != "toggle"]
 
 @pytest.mark.parametrize(("tag", "selector"), LABELLED_FIELDS)
 def test_required_label_marker_is_hidden_from_screen_readers(tag: str, selector: str) -> None:
-    """The asterisk is visual only; screen readers announce the native required attribute instead."""
+    """The asterisk is visual only; screen readers announce the native required attribute instead.
+
+    Args:
+        tag: The opening of the labelled field tag, without its closing %}.
+        selector: CSS selector of the control.
+
+    """
     soup = render(tag + " required=True %}", {"options": ["a"]})
 
     markers = [span for span in soup.find_all("span") if span.get_text(strip=True) == "*"]
@@ -84,7 +111,13 @@ def test_required_label_marker_is_hidden_from_screen_readers(tag: str, selector:
 
 @pytest.mark.parametrize(("tag", "selector"), FIELDS)
 def test_optional_fields_show_no_marker(tag: str, selector: str) -> None:
-    """Optional fields carry no asterisk."""
+    """Optional fields carry no asterisk.
+
+    Args:
+        tag: The opening of the field tag, without its closing %}.
+        selector: CSS selector of the control.
+
+    """
     soup = render(tag + " %}", {"options": ["a"]})
 
     assert not [span for span in soup.find_all("span") if span.get_text(strip=True) == "*"]

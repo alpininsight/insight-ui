@@ -11,13 +11,30 @@ from tests.soup import found
 
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template snippet with insight_tags loaded."""
+    """Render a template snippet with insight_tags loaded.
+
+    Args:
+        template: Template source without the load tag.
+        context: Template context; empty if None.
+
+    Returns:
+        The parsed HTML.
+
+    """
     html = Template("{% load insight_tags %}" + template).render(Context(context or {}))
     return BeautifulSoup(html, "html.parser")
 
 
 def button_classes(arguments: str) -> list[str]:
-    """Render a button and return the classes of the button or link element."""
+    """Render a button and return the classes of the button or link element.
+
+    Args:
+        arguments: Button tag arguments besides the label.
+
+    Returns:
+        The classes of the element.
+
+    """
     soup = render(f'{{% button label="Save" {arguments} %}}')
     return found(soup.find("button") or soup.find("a")).get_attribute_list("class")
 
@@ -25,7 +42,13 @@ def button_classes(arguments: str) -> list[str]:
 @pytest.mark.parametrize("color", BUTTON_COLOR_VALUES)
 @pytest.mark.parametrize("variant", ["outline", "subtle"])
 def test_colored_variants_combine_a_variant_and_a_color_class(color: str, variant: str) -> None:
-    """The variant class builds the look from the color class."""
+    """The variant class builds the look from the color class.
+
+    Args:
+        color: The button color.
+        variant: The colored variant.
+
+    """
     classes = button_classes(f'color="{color}" variant="{variant}"')
 
     assert {"btn", f"btn-{variant}", f"btn-{color}"} <= set(classes)
@@ -33,7 +56,12 @@ def test_colored_variants_combine_a_variant_and_a_color_class(color: str, varian
 
 @pytest.mark.parametrize("color", BUTTON_COLOR_VALUES)
 def test_solid_needs_no_variant_class(color: str) -> None:
-    """Solid is the default look of .btn, so only the color class is rendered."""
+    """Solid is the default look of .btn, so only the color class is rendered.
+
+    Args:
+        color: The button color.
+
+    """
     classes = button_classes(f'color="{color}" variant="solid"')
 
     assert {"btn", f"btn-{color}"} <= set(classes)
@@ -50,7 +78,12 @@ def test_solid_primary_is_the_default() -> None:
 
 @pytest.mark.parametrize("variant", ["link", "plain"])
 def test_link_and_plain_ignore_the_color(variant: str) -> None:
-    """Link and plain use the link or text color, so no color class is rendered."""
+    """Link and plain use the link or text color, so no color class is rendered.
+
+    Args:
+        variant: The variant that ignores the color.
+
+    """
     classes = button_classes(f'color="danger" variant="{variant}"')
 
     assert f"btn-{variant}" in classes
@@ -137,7 +170,13 @@ def test_disabled_badge_is_dimmed_and_disables_its_remove_button() -> None:
 
 @pytest.mark.parametrize(("color", "button_class"), [("neutral", "btn-plain"), ("danger", "btn-danger")])
 def test_remove_button_follows_the_badge_color(color: ColorType, button_class: str) -> None:
-    """The remove icon matches the badge; neutral has no button color and uses the text color."""
+    """The remove icon matches the badge; neutral has no button color and uses the text color.
+
+    Args:
+        color: The badge color.
+        button_class: The expected class of the remove button.
+
+    """
     config = BadgeConfig(label="Tag", color=color, remove_htmx=HtmxConfig(request_url="/filters/", target="#list"))
     button = found(render("{% badge config=config %}", {"config": config}).find("button"))
 

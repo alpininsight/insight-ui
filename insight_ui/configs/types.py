@@ -352,7 +352,20 @@ def url_scheme(url: str) -> str:
 
 
 def _validated_url(value: str | Promise, allowed: tuple[str, ...], field_label: str) -> str:
-    """Check the resolved URL while preserving its original escaping behavior."""
+    """Check the resolved URL while preserving its original escaping behavior.
+
+    Args:
+        value: The URL, possibly a lazy string that is resolved here.
+        allowed: Schemes the field accepts.
+        field_label: Config class and field name for the error message.
+
+    Returns:
+        The resolved URL, still safe if the value was marked safe.
+
+    Raises:
+        ValueError: If the URL uses a scheme outside allowed.
+
+    """
     resolved = force_str(value)
     # Templates preserve trusted entities; the browser decodes them in attributes.
     scheme_value = unescape(resolved) if isinstance(resolved, SafeData) else resolved
@@ -363,7 +376,7 @@ def _validated_url(value: str | Promise, allowed: tuple[str, ...], field_label: 
     return resolved
 
 
-def validate_urls(config: DataclassInstance, **schemes: tuple[str, ...]) -> None:
+def validate_urls(config: DataclassInstance, **schemes: tuple[str, ...]) -> None:  # noqa: DOC502
     """Validate the schemes of all URL fields of a config.
 
     URL fields are found by name: url, url_dark and *image_url / *avatar_url are images, every other
@@ -409,7 +422,7 @@ def validate_heading_level(value: int, field_name: str = "heading_level") -> Non
         )
 
 
-def validate_size(value: str, field_name: str = "size") -> None:
+def validate_size(value: str, field_name: str = "size") -> None:  # noqa: DOC502
     """Validate that a size value is one of the allowed sizes.
 
     Args:
@@ -423,7 +436,7 @@ def validate_size(value: str, field_name: str = "size") -> None:
     _validate_literal(value, SIZE_VALUES, field_name)
 
 
-def validate_color_type(value: str, field_name: str = "color") -> None:
+def validate_color_type(value: str, field_name: str = "color") -> None:  # noqa: DOC502
     """Validate that a color type value is one of the allowed types.
 
     Args:
@@ -456,7 +469,7 @@ def validate_button_color(value: str, field_name: str = "color") -> None:
     _validate_literal(value, BUTTON_COLOR_VALUES, field_name)
 
 
-def validate_button_variant(value: str, field_name: str = "variant") -> None:
+def validate_button_variant(value: str, field_name: str = "variant") -> None:  # noqa: DOC502
     """Validate that a button variant is one of the allowed variants.
 
     Args:
@@ -470,7 +483,7 @@ def validate_button_variant(value: str, field_name: str = "variant") -> None:
     _validate_literal(value, BUTTON_VARIANT_VALUES, field_name)
 
 
-def validate_control_variant(value: str, field_name: str = "variant") -> None:
+def validate_control_variant(value: str, field_name: str = "variant") -> None:  # noqa: DOC502
     """Validate that a toggle button or radio block variant is one of the allowed variants.
 
     Args:
@@ -484,7 +497,7 @@ def validate_control_variant(value: str, field_name: str = "variant") -> None:
     _validate_literal(value, CONTROL_VARIANT_VALUES, field_name)
 
 
-def validate_step_status(value: str, field_name: str = "status") -> None:
+def validate_step_status(value: str, field_name: str = "status") -> None:  # noqa: DOC502
     """Validate that a step status value is one of the allowed values.
 
     Args:
@@ -518,7 +531,7 @@ def validate_severity(value: str, field_name: str = "severity") -> None:
     _validate_literal(value, SEVERITY_VALUES, field_name)
 
 
-def validate_html_button_type(value: str, field_name: str = "button_type") -> None:
+def validate_html_button_type(value: str, field_name: str = "button_type") -> None:  # noqa: DOC502
     """Validate that an HTML button type value is one of the allowed values.
 
     Args:
@@ -532,7 +545,7 @@ def validate_html_button_type(value: str, field_name: str = "button_type") -> No
     _validate_literal(value, HTML_BUTTON_TYPE_VALUES, field_name)
 
 
-def validate_corner_position(value: str, field_name: str = "position") -> None:
+def validate_corner_position(value: str, field_name: str = "position") -> None:  # noqa: DOC502
     """Validate that a corner position value is one of the allowed values.
 
     Args:
@@ -546,7 +559,7 @@ def validate_corner_position(value: str, field_name: str = "position") -> None:
     _validate_literal(value, CORNER_POSITION_VALUES, field_name)
 
 
-def validate_inline_position(value: str, field_name: str = "position") -> None:
+def validate_inline_position(value: str, field_name: str = "position") -> None:  # noqa: DOC502
     """Validate that an inline position value is one of the allowed values.
 
     Args:
@@ -560,7 +573,7 @@ def validate_inline_position(value: str, field_name: str = "position") -> None:
     _validate_literal(value, INLINE_POSITION_VALUES, field_name)
 
 
-def validate_filter_field_type(value: str, field_name: str = "type") -> None:
+def validate_filter_field_type(value: str, field_name: str = "type") -> None:  # noqa: DOC502
     """Validate that a filter field type value is one of the allowed values.
 
     Args:
@@ -574,7 +587,7 @@ def validate_filter_field_type(value: str, field_name: str = "type") -> None:
     _validate_literal(value, FILTER_FIELD_TYPE_VALUES, field_name)
 
 
-def validate_query_logic(value: str, field_name: str = "logic") -> None:
+def validate_query_logic(value: str, field_name: str = "logic") -> None:  # noqa: DOC502
     """Validate that a query builder logic value is one of the allowed values.
 
     Args:
@@ -588,7 +601,7 @@ def validate_query_logic(value: str, field_name: str = "logic") -> None:
     _validate_literal(value, QUERY_LOGIC_VALUES, field_name)
 
 
-def validate_html_input_type(value: str, field_name: str = "input_type") -> None:
+def validate_html_input_type(value: str, field_name: str = "input_type") -> None:  # noqa: DOC502
     """Validate that an HTML input type value is one of the allowed values.
 
     Args:
@@ -602,7 +615,7 @@ def validate_html_input_type(value: str, field_name: str = "input_type") -> None
     _validate_literal(value, HTML_INPUT_TYPE_VALUES, field_name)
 
 
-def validate_htmx_swap_method(value: str, field_name: str = "swap_method") -> None:
+def validate_htmx_swap_method(value: str, field_name: str = "swap_method") -> None:  # noqa: DOC502
     """Validate that an HTMX swap method value is one of the allowed values.
 
     Args:
@@ -616,7 +629,7 @@ def validate_htmx_swap_method(value: str, field_name: str = "swap_method") -> No
     _validate_literal(value, HTMX_SWAP_METHOD_VALUES, field_name)
 
 
-def validate_http_method(value: str, field_name: str = "method") -> None:
+def validate_http_method(value: str, field_name: str = "method") -> None:  # noqa: DOC502
     """Validate that an HTTP method value is one of the allowed values.
 
     Args:
@@ -630,7 +643,7 @@ def validate_http_method(value: str, field_name: str = "method") -> None:
     _validate_literal(value, HTTP_METHOD_VALUES, field_name)
 
 
-def validate_geo_map_marker_type(value: str, field_name: str = "type") -> None:
+def validate_geo_map_marker_type(value: str, field_name: str = "type") -> None:  # noqa: DOC502
     """Validate that a geo map marker type value is one of the allowed values.
 
     Args:
@@ -644,7 +657,7 @@ def validate_geo_map_marker_type(value: str, field_name: str = "type") -> None:
     _validate_literal(value, GEO_MAP_MARKER_TYPE_VALUES, field_name)
 
 
-def validate_slider_legend_mode(value: str, field_name: str = "legend_mode") -> None:
+def validate_slider_legend_mode(value: str, field_name: str = "legend_mode") -> None:  # noqa: DOC502
     """Validate that a slider legend mode value is one of the allowed values.
 
     Args:
@@ -658,7 +671,7 @@ def validate_slider_legend_mode(value: str, field_name: str = "legend_mode") -> 
     _validate_literal(value, SLIDER_LEGEND_MODE_VALUES, field_name)
 
 
-def validate_toggle_view_type(value: str, field_name: str = "view") -> None:
+def validate_toggle_view_type(value: str, field_name: str = "view") -> None:  # noqa: DOC502
     """Validate that a toggle view type value is one of the allowed values.
 
     Args:
@@ -672,7 +685,7 @@ def validate_toggle_view_type(value: str, field_name: str = "view") -> None:
     _validate_literal(value, TOGGLE_VIEW_TYPE_VALUES, field_name)
 
 
-def validate_icon_color(value: str, field_name: str = "color") -> None:
+def validate_icon_color(value: str, field_name: str = "color") -> None:  # noqa: DOC502
     """Validate that an icon color value is one of the allowed values.
 
     Args:

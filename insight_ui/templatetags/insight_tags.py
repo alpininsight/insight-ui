@@ -169,6 +169,13 @@ def markdownify(value: str) -> SafeString:
 
     A plain string may come from users: its raw HTML is shown as text and links or images with a scheme outside
     the allowed URL schemes lose their URL. A safe string (``mark_safe``) is trusted and may contain HTML.
+
+    Args:
+        value: The markdown text.
+
+    Returns:
+        The HTML, with inline code as ``inline-tag`` spans and links in the link color.
+
     """
     html = markdown(value) if isinstance(value, SafeData) else render_untrusted(str(value))
 
@@ -184,7 +191,16 @@ def markdownify(value: str) -> SafeString:
 
 @register.filter
 def get_item(dictionary: dict, key: str) -> Any:  # noqa: ANN401
-    """Get the specified item of a dictionary."""
+    """Get the specified item of a dictionary.
+
+    Args:
+        dictionary: The dictionary to read from.
+        key: The key of the item.
+
+    Returns:
+        The item, or None if the key is missing.
+
+    """
     return dictionary.get(key)
 
 
@@ -194,6 +210,13 @@ def json_attribute(value: object) -> str:
 
     The returned string deliberately remains unsafe so Django's normal template
     auto-escaping protects the surrounding HTML attribute.
+
+    Args:
+        value: A JSON-serializable value.
+
+    Returns:
+        The compact JSON text.
+
     """
     return json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
@@ -203,6 +226,13 @@ def data_attributes(attrs: Iterable[DataAttrConfig], prefix: str = "data") -> Sa
     """Render DataAttrConfig entries as data-* (or aria-*/hx-*) HTML attributes.
 
     Usage: ``<input {% data_attributes config.data_attrs %}>``, ``{% data_attributes attrs prefix="aria" %}``
+
+    Args:
+        attrs: The attributes to render.
+        prefix: The attribute prefix: data, aria or hx.
+
+    Returns:
+        The attributes, separated by spaces.
 
     Raises:
         ValueError: If the prefix is not data, aria or hx.
@@ -223,6 +253,15 @@ def _collect_data_attrs(
 
     ``{% input_field name="title" data_inspector_label="" %}`` renders ``data-inspector-label=""``.
     Attributes from ``data_attrs`` (or else from the config) are kept.
+
+    Args:
+        tag_name: Name of the tag, for the error message.
+        config: The config passed to the tag, whose data_attrs are used when data_attrs is UNSET.
+        data_attrs: The data_attrs argument of the tag.
+        kwargs: The remaining keyword arguments of the tag.
+
+    Returns:
+        data_attrs unchanged without data_* arguments, otherwise the existing attributes followed by the new ones.
 
     Raises:
         ValueError: If a keyword argument does not start with ``data_``.
@@ -308,7 +347,7 @@ def htmx_attributes(
 
 
 @register.inclusion_tag("insight_ui/components/icons.html")
-def icon(
+def icon(  # noqa: DOC101, DOC103, DOC201
     config: IconConfig | None = None,
     *,
     name: str | Unset = UNSET,
@@ -329,7 +368,7 @@ def icon(
 
 
 @register.inclusion_tag("insight_ui/components/page_header.html")
-def page_header(
+def page_header(  # noqa: DOC101, DOC103, DOC201
     config: PageHeaderConfig | None = None,
     *,
     title: str | Unset = UNSET,
@@ -363,7 +402,7 @@ _ARTICLE_FIXED_CLASSES: dict[int, str] = {
 
 
 @register.inclusion_tag("insight_ui/components/article.html")
-def article(
+def article(  # noqa: DOC101, DOC103, DOC201
     config: ArticleConfig | None = None,
     *,
     content: str | Unset = UNSET,
@@ -397,7 +436,7 @@ def article(
 
 
 @register.inclusion_tag("insight_ui/components/hero.html")
-def hero(
+def hero(  # noqa: DOC101, DOC103, DOC201
     config: HeroConfig | None = None,
     *,
     title: str | Unset = UNSET,
@@ -422,7 +461,7 @@ STATUS_SCREEN_ICON_BY_SEVERITY = {
 
 
 @register.inclusion_tag("insight_ui/components/status_screen.html")
-def status_screen(
+def status_screen(  # noqa: DOC101, DOC103, DOC201
     config: StatusScreenConfig | None = None,
     *,
     title: str | Unset = UNSET,
@@ -478,7 +517,7 @@ def _resolve_url(url_or_name: str) -> str:
 
 
 @register.inclusion_tag("insight_ui/components/navbar.html", takes_context=True)
-def navbar(context: dict[str, Any], config: NavbarConfig | None = None, **kwargs: JsonValue) -> dict[str, Any]:
+def navbar(context: dict[str, Any], config: NavbarConfig | None = None, **kwargs: JsonValue) -> dict[str, Any]:  # noqa: DOC101, DOC103, DOC201
     """Render a configurable navigation bar.
 
     Without a ``config``, the navbar shows the brand from ``INSIGHT_UI["brand"]``
@@ -500,7 +539,7 @@ def navbar(context: dict[str, Any], config: NavbarConfig | None = None, **kwargs
 
 
 @register.inclusion_tag("insight_ui/components/toggle_theme.html")
-def theme_toggle() -> dict[str, Any]:
+def theme_toggle() -> dict[str, Any]:  # noqa: DOC101, DOC103, DOC201
     """Render the light/dark theme toggle button outside the navbar.
 
     Uses the same template and ``data-insight-theme-toggle`` behavior as
@@ -510,14 +549,14 @@ def theme_toggle() -> dict[str, Any]:
 
 
 @register.inclusion_tag("insight_ui/components/footer.html")
-def footer(config: FooterConfig) -> dict[str, Any]:
+def footer(config: FooterConfig) -> dict[str, Any]:  # noqa: DOC101, DOC103, DOC201
     """Render a footer with optional description, links, and a legal notice line."""
     config = build_config(FooterConfig, config)
     return {"footer_config": config, "align_to_content": get_config("align_navbar_footer_to_content")}
 
 
 @register.inclusion_tag("insight_ui/components/breadcrumbs.html")
-def breadcrumbs(
+def breadcrumbs(  # noqa: DOC101, DOC103, DOC201
     config: BreadcrumbsConfig | None = None,
     *,
     items: list[BreadcrumbItemConfig] | Unset = UNSET,
@@ -530,14 +569,14 @@ def breadcrumbs(
 
 
 @register.inclusion_tag("insight_ui/components/stepper.html")
-def stepper(config: StepperConfig | None = None, *, items: list[StepperItemConfig] | Unset = UNSET) -> dict[str, Any]:
+def stepper(config: StepperConfig | None = None, *, items: list[StepperItemConfig] | Unset = UNSET) -> dict[str, Any]:  # noqa: DOC101, DOC103, DOC201
     """Render a graphical representation of process steps."""
     config = build_config(StepperConfig, config, **{k: v for k, v in locals().items() if k != "config"})
     return {"items": config.items}
 
 
 @register.inclusion_tag("insight_ui/components/minimal_stepper.html")
-def minimal_stepper(
+def minimal_stepper(  # noqa: DOC101, DOC103, DOC201
     config: MinimalStepperConfig | None = None,
     *,
     steps: list[StepStatus] | Unset = UNSET,
@@ -564,7 +603,7 @@ def minimal_stepper(
 
 
 @register.inclusion_tag("insight_ui/components/bullet_point_list.html")
-def bullet_point_list(
+def bullet_point_list(  # noqa: DOC101, DOC103, DOC201
     config: BulletPointListConfig | None = None,
     *,
     items: list[BulletPointItemConfig] | Unset = UNSET,
@@ -576,7 +615,7 @@ def bullet_point_list(
 
 
 @register.inclusion_tag("insight_ui/components/accordion.html")
-def accordion(config: AccordionConfig) -> dict[str, Any]:
+def accordion(config: AccordionConfig) -> dict[str, Any]:  # noqa: DOC101, DOC103, DOC201
     """Render an accordion that can have one or more sections open."""
     config = build_config(AccordionConfig, config)
     return {"accordion_config": config}
@@ -590,7 +629,7 @@ def accordion(config: AccordionConfig) -> dict[str, Any]:
 
 
 @register.inclusion_tag("insight_ui/components/button.html")
-def button(
+def button(  # noqa: DOC101, DOC103, DOC201
     config: ButtonConfig | None = None,
     *,
     label: str | Unset = UNSET,
@@ -636,6 +675,10 @@ def button(
         {% button label="Load" hx_get="/api/data" hx_swap="outerHTML" %}
     becomes:
         <button hx-get="/api/data" hx-swap="outerHTML">Load</button>
+
+    Raises:
+        ValueError: If a keyword argument does not start with data_, aria_ or hx_.
+
     """
     icon: IconConfig | Unset | None = UNSET
     if icon_name is not UNSET:
@@ -717,7 +760,7 @@ def button(
 
 
 @register.inclusion_tag("insight_ui/components/input.html")
-def input_field(
+def input_field(  # noqa: DOC101, DOC103, DOC201
     config: InputFieldConfig | None = None,
     *,
     tag_id: str | Unset | None = UNSET,
@@ -748,7 +791,7 @@ def input_field(
 
 
 @register.inclusion_tag("insight_ui/components/textarea.html")
-def textarea(
+def textarea(  # noqa: DOC101, DOC103, DOC201
     config: TextareaConfig | None = None,
     *,
     tag_id: str | Unset | None = UNSET,
@@ -775,7 +818,7 @@ def textarea(
 
 
 @register.inclusion_tag("insight_ui/components/checkbox.html")
-def checkbox(
+def checkbox(  # noqa: DOC101, DOC103, DOC201
     config: CheckboxConfig | None = None,
     *,
     tag_id: str | Unset | None = UNSET,
@@ -800,21 +843,21 @@ def checkbox(
 
 
 @register.inclusion_tag("insight_ui/components/checkbox_group.html")
-def checkbox_group(config: CheckboxGroupConfig) -> dict[str, Any]:
+def checkbox_group(config: CheckboxGroupConfig) -> dict[str, Any]:  # noqa: DOC101, DOC103, DOC201
     """Render a group of checkbox elements."""
     config = build_config(CheckboxGroupConfig, config)
     return {"checkbox_group_config": config}
 
 
 @register.inclusion_tag("insight_ui/components/dropdown.html")
-def dropdown(config: DropdownConfig) -> dict[str, Any]:
+def dropdown(config: DropdownConfig) -> dict[str, Any]:  # noqa: DOC101, DOC103, DOC201
     """Render a dropdown menu."""
     config = build_config(DropdownConfig, config)
     return {"dropdown_config": config}
 
 
 @register.inclusion_tag("insight_ui/components/radio_group.html")
-def radio_group(
+def radio_group(  # noqa: DOC101, DOC103, DOC201
     config: RadioGroupConfig | None = None,
     *,
     name: str | Unset = UNSET,
@@ -836,7 +879,7 @@ def radio_group(
 
 
 @register.inclusion_tag("insight_ui/components/radio_block.html")
-def radio_block(
+def radio_block(  # noqa: DOC101, DOC103, DOC201
     config: RadioBlockConfig | None = None,
     *,
     name: str | Unset = UNSET,
@@ -864,7 +907,7 @@ def radio_block(
 
 
 @register.inclusion_tag("insight_ui/components/range_slider.html")
-def slider(
+def slider(  # noqa: DOC101, DOC103, DOC201
     config: SliderConfig | None = None,
     *,
     tag_id: str | Unset | None = UNSET,
@@ -897,7 +940,7 @@ def slider(
 
 
 @register.inclusion_tag("insight_ui/components/toggle_button.html")
-def toggle(
+def toggle(  # noqa: DOC101, DOC103, DOC201
     config: ToggleConfig | None = None,
     *,
     tag_id: str | Unset | None = UNSET,
@@ -926,7 +969,7 @@ def toggle(
 
 
 @register.inclusion_tag("insight_ui/components/select.html")
-def select(
+def select(  # noqa: DOC101, DOC103, DOC201
     config: SelectConfig | None = None,
     *,
     tag_id: str | Unset | None = UNSET,
@@ -949,7 +992,7 @@ def select(
 
 
 @register.inclusion_tag("insight_ui/components/multiselect.html")
-def multiselect(
+def multiselect(  # noqa: DOC101, DOC103, DOC201
     config: MultiselectConfig | None = None,
     *,
     tag_id: str | Unset | None = UNSET,
@@ -975,7 +1018,7 @@ def multiselect(
 
 
 @register.inclusion_tag("insight_ui/components/chat.html")
-def chat(
+def chat(  # noqa: DOC101, DOC103, DOC201
     config: ChatConfig | None = None,
     *,
     request_url: str | Unset = UNSET,
@@ -995,7 +1038,7 @@ def chat(
 
 
 @register.inclusion_tag("insight_ui/components/message_dialog.html")
-def message_dialog(
+def message_dialog(  # noqa: DOC101, DOC103, DOC201
     config: MessageDialogConfig | None = None,
     *,
     id: str | Unset = UNSET,  # noqa: A002 - matches the modal block tag
@@ -1024,7 +1067,7 @@ def message_dialog(
 
 
 @register.inclusion_tag("insight_ui/components/alert.html")
-def alert(
+def alert(  # noqa: DOC101, DOC103, DOC201
     config: AlertConfig | None = None,
     *,
     tag_id: str | Unset = UNSET,
@@ -1045,7 +1088,7 @@ def alert(
 
 
 @register.inclusion_tag("insight_ui/components/infobox.html")
-def infobox(
+def infobox(  # noqa: DOC101, DOC103, DOC201
     config: InfoboxConfig | None = None,
     *,
     severity: Severity | Unset = UNSET,
@@ -1065,7 +1108,7 @@ def infobox(
 
 
 @register.inclusion_tag("insight_ui/components/legal_notice.html")
-def legal_notice(
+def legal_notice(  # noqa: DOC101, DOC103, DOC201
     config: LegalNoticeConfig | None = None,
     *,
     year: int | str | Unset = UNSET,
@@ -1092,7 +1135,7 @@ def legal_notice(
 
 
 @register.inclusion_tag("insight_ui/components/text_diff.html")
-def text_diff(
+def text_diff(  # noqa: DOC101, DOC103, DOC201
     config: TextDiffConfig | None = None,
     *,
     before: str | Unset = UNSET,
@@ -1105,7 +1148,7 @@ def text_diff(
 
 
 @register.inclusion_tag("insight_ui/components/code_diff.html")
-def code_diff(
+def code_diff(  # noqa: DOC101, DOC103, DOC201
     config: CodeDiffConfig | None = None,
     *,
     before: str | Unset = UNSET,
@@ -1121,7 +1164,7 @@ def code_diff(
 
 
 @register.inclusion_tag("insight_ui/components/logo.html")
-def logo(
+def logo(  # noqa: DOC101, DOC103, DOC201
     config: LogoConfig | None = None,
     *,
     url: str | Unset | None = UNSET,
@@ -1162,7 +1205,7 @@ def logo(
 
 
 @register.inclusion_tag("insight_ui/components/brand_mark.html")
-def brand_mark(
+def brand_mark(  # noqa: DOC101, DOC103, DOC201
     config: BrandMarkConfig | None = None,
     *,
     primary_text: str | Unset = UNSET,
@@ -1185,7 +1228,7 @@ def brand_mark(
 
 
 @register.inclusion_tag("insight_ui/components/corner_ribbon.html")
-def corner_ribbon(
+def corner_ribbon(  # noqa: DOC101, DOC103, DOC201
     config: CornerRibbonConfig | None = None,
     *,
     text: str | Unset = UNSET,
@@ -1199,7 +1242,7 @@ def corner_ribbon(
 
 
 @register.inclusion_tag("insight_ui/components/progress_bar.html")
-def progress_bar(
+def progress_bar(  # noqa: DOC101, DOC103, DOC201
     config: ProgressBarConfig | None = None,
     *,
     tag_id: str | Unset = UNSET,
@@ -1226,7 +1269,7 @@ def progress_bar(
 
 
 @register.inclusion_tag("insight_ui/components/geo_map.html")
-def geo_map(
+def geo_map(  # noqa: DOC101, DOC103, DOC201
     config: GeoMapConfig | None = None,
     *,
     initial_coords: list[float] | Unset = UNSET,
@@ -1253,7 +1296,15 @@ def geo_map(
 
 
 def _plain_data(value: object) -> object:
-    """Turn config objects inside lists and dicts into dicts, so json_script can serialize them."""
+    """Turn config objects inside lists and dicts into dicts, so json_script can serialize them.
+
+    Args:
+        value: A config object, a list, tuple or dict that may contain them, or any other value.
+
+    Returns:
+        The value with config objects as dicts and tuples as lists; other values unchanged.
+
+    """
     if is_dataclass(value) and not isinstance(value, type):
         return asdict(value)
     if isinstance(value, dict):
@@ -1264,7 +1315,7 @@ def _plain_data(value: object) -> object:
 
 
 @register.inclusion_tag("insight_ui/components/charts/bar_chart.html")
-def bar_chart(
+def bar_chart(  # noqa: DOC101, DOC103, DOC201
     config: ChartConfig | None = None,
     *,
     tag_id: str | Unset = UNSET,
@@ -1279,7 +1330,7 @@ def bar_chart(
 
 
 @register.inclusion_tag("insight_ui/components/charts/line_chart.html")
-def line_chart(
+def line_chart(  # noqa: DOC101, DOC103, DOC201
     config: ChartConfig | None = None,
     *,
     tag_id: str | Unset = UNSET,
@@ -1294,12 +1345,20 @@ def line_chart(
 
 
 def _chart_context(config: ChartConfig) -> dict[str, Any]:
-    """Hand the chart data to the script through json_script, so titles and names can never end the script."""
+    """Hand the chart data to the script through json_script, so titles and names can never end the script.
+
+    Args:
+        config: The chart config.
+
+    Returns:
+        The template context with the config, the dataset as a dict and the id of its json_script element.
+
+    """
     return {"chart_config": config, "chart_data": asdict(config.dataset), "chart_data_id": f"{config.tag_id}-data"}
 
 
 @register.inclusion_tag("insight_ui/components/live_content.html")
-def live_content(
+def live_content(  # noqa: DOC101, DOC103, DOC201
     config: LiveContentConfig | None = None,
     *,
     tag_id: str | Unset = UNSET,
@@ -1318,7 +1377,7 @@ def live_content(
 
 
 @register.inclusion_tag("insight_ui/components/websocket.html")
-def websocket(
+def websocket(  # noqa: DOC101, DOC103, DOC201
     config: WebSocketConfig | None = None,
     *,
     tag_id: str | Unset = UNSET,
@@ -1331,7 +1390,7 @@ def websocket(
 
 
 @register.inclusion_tag("insight_ui/components/badge.html")
-def badge(
+def badge(  # noqa: DOC101, DOC103, DOC201
     config: BadgeConfig | None = None,
     *,
     label: str | Unset = UNSET,
@@ -1395,7 +1454,7 @@ def badge(
 
 
 @register.inclusion_tag("insight_ui/components/badge_list.html")
-def badge_list(
+def badge_list(  # noqa: DOC101, DOC103, DOC201
     config: BadgeListConfig | None = None,
     *,
     tag_id: str | Unset = UNSET,
@@ -1428,7 +1487,7 @@ def badge_list(
 
 
 @register.inclusion_tag("insight_ui/components/infinite_scroll.html", takes_context=True)
-def infinite_scroll(
+def infinite_scroll(  # noqa: DOC101, DOC103, DOC201
     context: template.Context,
     config: InfiniteScrollConfig | None = None,
     *,
@@ -1449,7 +1508,7 @@ def infinite_scroll(
 
 
 @register.inclusion_tag("insight_ui/components/infinite_scroll_items.html", takes_context=True)
-def infinite_scroll_items(context: template.Context, config: InfiniteScrollConfig) -> dict[str, Any]:
+def infinite_scroll_items(context: template.Context, config: InfiniteScrollConfig) -> dict[str, Any]:  # noqa: DOC101, DOC103, DOC201
     """Render the response to a request for the next page of an infinite_scroll feed."""
     config = build_config(InfiniteScrollConfig, config)
     return _infinite_scroll_context(context, config, next_page=True)
@@ -1505,19 +1564,38 @@ def _infinite_scroll_context(
 
 
 def _url_with_query(url: str, query: list[tuple[str, str]]) -> str:
-    """Return the URL with its query string replaced by the given parameters."""
+    """Replace the query string of a URL.
+
+    Args:
+        url: The URL.
+        query: The parameters of the new query string, in order.
+
+    Returns:
+        The URL with the given parameters as its query string.
+
+    """
     return urlunsplit(urlsplit(force_str(url))._replace(query=urlencode(query)))
 
 
 def _page_url(url: str, page_param: str, number: int) -> str:
-    """Return the URL of a page: other query parameters (filters, search) stay, only the page number is set."""
+    """Build the URL of a page: other query parameters (filters, search) stay, only the page number is set.
+
+    Args:
+        url: The URL of the paginated list.
+        page_param: Name of the query parameter that holds the page number.
+        number: The page number.
+
+    Returns:
+        The URL with the page number as the last query parameter.
+
+    """
     url = force_str(url)
     query = [(key, value) for key, value in parse_qsl(urlsplit(url).query, keep_blank_values=True) if key != page_param]
     return _url_with_query(url, [*query, (page_param, str(number))])
 
 
 @register.inclusion_tag("insight_ui/components/pagination.html")
-def pagination(
+def pagination(  # noqa: DOC101, DOC103, DOC201
     config: PaginationConfig | None = None,
     *,
     request_url: str | Unset = UNSET,
@@ -1591,7 +1669,7 @@ def pagination(
 
 
 @register.inclusion_tag("insight_ui/components/table.html")
-def table(config: TableConfig) -> dict[str, Any]:
+def table(config: TableConfig) -> dict[str, Any]:  # noqa: DOC101, DOC103, DOC201
     """Render a simple table."""
     config = build_config(TableConfig, config)
     return {"table_config": config}
@@ -1605,7 +1683,7 @@ def table(config: TableConfig) -> dict[str, Any]:
 
 
 @register.inclusion_tag("insight_ui/components/search_bar.html")
-def search_bar(
+def search_bar(  # noqa: DOC101, DOC103, DOC201
     config: SearchBarConfig | None = None,
     *,
     request_url: str | Unset = UNSET,
@@ -1625,7 +1703,7 @@ def search_bar(
 
 
 @register.inclusion_tag("insight_ui/components/generic_filter.html")
-def generic_filter(
+def generic_filter(  # noqa: DOC101, DOC103, DOC201
     config: GenericFilterConfig | None = None,
     *,
     filters: list[FilterConfig] | Unset = UNSET,
@@ -1639,7 +1717,7 @@ def generic_filter(
 
 
 @register.inclusion_tag("insight_ui/components/query_builder.html")
-def query_builder(
+def query_builder(  # noqa: DOC101, DOC103, DOC201
     config: QueryBuilderConfig | None = None,
     *,
     tag_id: str | Unset = UNSET,
@@ -1687,7 +1765,7 @@ def query_builder(
 
 
 @register.inclusion_tag("insight_ui/components/cards/card.html")
-def card(
+def card(  # noqa: DOC101, DOC103, DOC201
     config: CardConfig | None = None,
     *,
     title: str | Unset = UNSET,
@@ -1703,7 +1781,7 @@ def card(
 
 
 @register.inclusion_tag("insight_ui/components/cards/app_card.html")
-def app_card(
+def app_card(  # noqa: DOC101, DOC103, DOC201
     config: AppCardConfig | None = None,
     *,
     title: str | Unset = UNSET,
@@ -1720,7 +1798,7 @@ def app_card(
 
 
 @register.inclusion_tag("insight_ui/components/cards/flip_card.html")
-def flip_card(
+def flip_card(  # noqa: DOC101, DOC103, DOC201
     config: FlipCardConfig | None = None,
     *,
     title: str | Unset = UNSET,
@@ -1740,7 +1818,7 @@ def flip_card(
 
 
 @register.inclusion_tag("insight_ui/components/carousel.html", takes_context=True)
-def carousel(
+def carousel(  # noqa: DOC101, DOC103, DOC201
     context: template.Context,
     config: CarouselConfig | None = None,
     *,
@@ -1766,7 +1844,7 @@ def carousel(
 
 
 @register.inclusion_tag("insight_ui/components/carousels/ring_carousel.html", takes_context=True)
-def ring_carousel(
+def ring_carousel(  # noqa: DOC101, DOC103, DOC201
     context: template.Context,
     config: RingCarouselConfig | None = None,
     *,
@@ -1790,7 +1868,7 @@ def ring_carousel(
 
 
 @register.inclusion_tag("insight_ui/components/toggle_view.html", takes_context=True)
-def toggle_view(
+def toggle_view(  # noqa: DOC101, DOC103, DOC201
     context: template.Context,
     config: ToggleViewConfig | None = None,
     *,
@@ -1825,7 +1903,7 @@ def toggle_view(
 
 
 @register.inclusion_tag("insight_ui/components/turnstile.html")
-def turnstile(
+def turnstile(  # noqa: DOC101, DOC103, DOC201
     config: TurnstileConfig | None = None,
     *,
     site_key: str | Unset = UNSET,
@@ -1877,7 +1955,7 @@ def _render_form_field(form_field: FormField) -> SafeString:
 
 
 @register.inclusion_tag("insight_ui/components/form.html")
-def form(
+def form(  # noqa: DOC101, DOC103, DOC201
     config: FormConfig | None = None,
     *,
     tag_id: str | Unset = UNSET,

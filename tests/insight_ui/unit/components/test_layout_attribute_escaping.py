@@ -12,12 +12,30 @@ HOST_VALUE = 'x" onmouseover="alert(1)'
 
 
 def render(body: str, context: dict | None = None) -> str:
-    """Render a layout-tag snippet and return the HTML string."""
+    """Render a layout-tag snippet and return the HTML string.
+
+    Args:
+        body: Template source without the load tag.
+        context: The template context.
+
+    Returns:
+        The rendered HTML.
+
+    """
     return Template("{% load layout_tags %}" + body).render(Context(context or {}))
 
 
 def parse(body: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a layout-tag snippet and parse it."""
+    """Render a layout-tag snippet and parse it.
+
+    Args:
+        body: Template source without the load tag.
+        context: The template context.
+
+    Returns:
+        The parsed output.
+
+    """
     return BeautifulSoup(render(body, context), "html.parser")
 
 
@@ -38,7 +56,12 @@ def parse(body: str, context: dict | None = None) -> BeautifulSoup:
     ],
 )
 def test_attribute_values_from_variables_are_escaped(body: str) -> None:
-    """Host-supplied layout-tag values stay inside their attributes."""
+    """Host-supplied layout-tag values stay inside their attributes.
+
+    Args:
+        body: Template source that passes the host value to the tag's attributes.
+
+    """
     html = render(body, {"value": HOST_VALUE})
     soup = BeautifulSoup(html, "html.parser")
 
@@ -61,7 +84,12 @@ def test_attribute_values_from_variables_are_escaped(body: str) -> None:
     ],
 )
 def test_surface_accepts_relative_and_allowed_urls(href: str) -> None:
-    """Relative URLs and http, https and mailto render unchanged after parsing."""
+    """Relative URLs and http, https and mailto render unchanged after parsing.
+
+    Args:
+        href: A relative URL or one with an allowed scheme.
+
+    """
     link = parse("{% surface href=href %}x{% endsurface %}", {"href": href}).find("a")
 
     assert link is not None
@@ -91,6 +119,11 @@ def test_surface_escapes_reserved_characters_in_an_allowed_href() -> None:
     ],
 )
 def test_surface_rejects_disallowed_href_schemes(href: str) -> None:
-    """Disallowed schemes raise ValueError, the same way invalid layout config does."""
+    """Disallowed schemes raise ValueError, the same way invalid layout config does.
+
+    Args:
+        href: A URL with a disallowed scheme, possibly disguised.
+
+    """
     with pytest.raises(ValueError, match="is not allowed"):
         render("{% surface href=href %}x{% endsurface %}", {"href": href})

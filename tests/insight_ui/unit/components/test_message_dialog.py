@@ -11,12 +11,29 @@ from tests.soup import found
 
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template string and parse the result."""
+    """Render a template string and parse the result.
+
+    Args:
+        template: Template source.
+        context: The template context.
+
+    Returns:
+        The parsed output.
+
+    """
     return BeautifulSoup(Template(template).render(Context(context or {})), "html.parser")
 
 
 def render_dialog(config: MessageDialogConfig) -> Tag:
-    """Render a message dialog and return the dialog element."""
+    """Render a message dialog and return the dialog element.
+
+    Args:
+        config: The dialog to render.
+
+    Returns:
+        The modal element of the dialog.
+
+    """
     soup = render("{% load insight_tags %}{% message_dialog config %}", {"config": config})
     return found(soup.select_one('[aria-modal="true"]'))
 
@@ -83,7 +100,13 @@ def test_dialog_is_opened_like_a_modal() -> None:
     ],
 )
 def test_dialog_requires_id_and_message(kwargs: dict, message: str) -> None:
-    """The ID opens the dialog and the message is its content."""
+    """The ID opens the dialog and the message is its content.
+
+    Args:
+        kwargs: Config arguments with one required field left empty.
+        message: Part of the expected error message.
+
+    """
     with pytest.raises(ValueError, match=message):
         MessageDialogConfig(**kwargs)
 

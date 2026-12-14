@@ -17,7 +17,7 @@ class TestFooter(TemplateTagsTestCase):
     """Test suite for the footer component."""
 
     def test_footer_basic(self) -> None:
-        """Test für grundlegende footer Funktionalität."""
+        """Render the parts of a complete footer config."""
         footer_data = FooterConfig(
             description=FooterDescriptionConfig(
                 title="Insight UI",

@@ -13,7 +13,12 @@ from pytest_django.live_server_helper import LiveServer
 
 @pytest.fixture
 def distribution_metadata() -> EmailMessage:
-    """Create package metadata for the small archive fixtures from the source contract."""
+    """Create package metadata for the small archive fixtures from the source contract.
+
+    Returns:
+        Core metadata like a built archive carries, with the README as description.
+
+    """
     root = Path(__file__).resolve().parents[1]
     project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
     metadata = EmailMessage()
@@ -32,11 +37,24 @@ def distribution_metadata() -> EmailMessage:
 
 @pytest.fixture(scope="session")
 def live_server_class() -> type[StaticLiveServerTestCase]:
-    """Use Django's StaticLiveServerTestCase for serving static files."""
+    """Use Django's StaticLiveServerTestCase for serving static files.
+
+    Returns:
+        The test case class whose live server also serves static files.
+
+    """
     return StaticLiveServerTestCase
 
 
 @pytest.fixture
 def live_server_url(live_server: LiveServer) -> str:
-    """Fixture für Live-Server-URL."""
+    """Provide the URL of the live server.
+
+    Args:
+        live_server: The running live server.
+
+    Returns:
+        The base URL of the live server.
+
+    """
     return live_server.url

@@ -16,7 +16,7 @@ class TestTable(TemplateTagsTestCase):
     """Test suite for the table component."""
 
     def test_table_basic(self) -> None:
-        """Test für grundlegende table Funktionalität."""
+        """Render caption, headers and rows of a table config."""
         config = TableConfig(
             headers=["Name", "E-Mail", "Status", "Actions"],
             rows=[

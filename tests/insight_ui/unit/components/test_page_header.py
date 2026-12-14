@@ -13,7 +13,12 @@ class TestPageHeader(TemplateTagsTestCase):
     """Test suite for the page_header component."""
 
     def render_page_header(self) -> BeautifulSoup:
-        """Render the page header with a title, a chapter and a description."""
+        """Render the page header with a title, a chapter and a description.
+
+        Returns:
+            The parsed page header.
+
+        """
         config = PageHeaderConfig(
             title="Example Page",
             chapter="Insight UI",

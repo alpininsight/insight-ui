@@ -11,13 +11,31 @@ from tests.soup import found
 
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template string that uses insight_tags and parse the result."""
+    """Render a template string that uses insight_tags and parse the result.
+
+    Args:
+        template: Template source without the load tag.
+        context: Template context; empty if None.
+
+    Returns:
+        The parsed HTML.
+
+    """
     rendered = Template("{% load insight_tags %}" + template).render(Context(context or {}))
     return BeautifulSoup(rendered, "html.parser")
 
 
 def removable_badge(label: str, url: str) -> BadgeConfig:
-    """Create a badge that removes itself via a request to the given URL."""
+    """Create a badge that removes itself via a request to the given URL.
+
+    Args:
+        label: Text of the badge.
+        url: URL of the remove request.
+
+    Returns:
+        The removable badge.
+
+    """
     return BadgeConfig(label=label, remove_htmx=HtmxConfig(request_url=url, target="#results"))
 
 
@@ -103,7 +121,12 @@ def test_empty_badge_list_keeps_focusable_list() -> None:
 
 @pytest.mark.parametrize("has_items", [True, False], ids=["with-badges", "without-badges"])
 def test_remove_all_button_is_opt_in_and_hidden_without_badges(has_items: bool) -> None:
-    """The remove-all button appears only if configured and only while there is something to remove."""
+    """The remove-all button appears only if configured and only while there is something to remove.
+
+    Args:
+        has_items: Whether the list contains a removable badge.
+
+    """
     items = [removable_badge("Country: Germany", "?status=open")] if has_items else []
     config = BadgeListConfig(
         tag_id="active-filters",
@@ -145,6 +168,12 @@ def test_remove_all_button_is_not_rendered_by_default() -> None:
     ],
 )
 def test_badge_list_config_rejects_incomplete_values(kwargs: dict, message: str) -> None:
-    """The focus restore needs the ID, the list needs a name and the remove-all request a target."""
+    """The focus restore needs the ID, the list needs a name and the remove-all request a target.
+
+    Args:
+        kwargs: The incomplete BadgeListConfig arguments.
+        message: Part of the expected error message.
+
+    """
     with pytest.raises(ValueError, match=message):
         BadgeListConfig(**kwargs)

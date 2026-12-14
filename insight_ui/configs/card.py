@@ -201,7 +201,12 @@ class CarouselConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require a template and at least one item per page."""
+        """Require a template and at least one item per page.
+
+        Raises:
+            ValueError: If item_template is empty or items_per_slide is less than 1.
+
+        """
         validate_not_empty(self, "item_template")
         if self.items_per_slide < 1:
             msg = f"CarouselConfig needs items_per_slide of at least 1, got {self.items_per_slide}."
@@ -282,7 +287,12 @@ class RingCarouselConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require an ID and a template, and reject a negative duration."""
+        """Require an ID and a template, and reject a negative duration.
+
+        Raises:
+            ValueError: If tag_id or item_template is empty or the duration is negative.
+
+        """
         validate_not_empty(self, "tag_id", "item_template")
         if self.duration < 0:
             msg = f"RingCarouselConfig needs a duration of at least 0, got {self.duration}."
@@ -344,7 +354,13 @@ class ToggleViewConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require an ID and a template; every switch value must be a view, and the table view needs a table."""
+        """Require an ID and a template; every switch value must be a view, and the table view needs a table.
+
+        Raises:
+            ValueError: If tag_id or item_template is empty, there is no view, a switch value is not a view
+                or the table view has no table.
+
+        """
         validate_not_empty(self, "tag_id", "item_template")
         views = [item.value for item in self.view_switch.items]
         if not views:

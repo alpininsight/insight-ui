@@ -23,13 +23,29 @@ class TestQueryBuilder(TemplateTagsTestCase):
     """Test suite for the query_builder component."""
 
     def render_builder(self, **kwargs: Any) -> BeautifulSoup:  # noqa: ANN401 - passed through to QueryBuilderConfig
-        """Render the component with the test fields and parse the HTML."""
+        """Render the component with the test fields and parse the HTML.
+
+        Args:
+            **kwargs: Further QueryBuilderConfig fields.
+
+        Returns:
+            The parsed query builder.
+
+        """
         config = QueryBuilderConfig(tag_id="books", fields=FIELDS, **kwargs)
         html = self.render_template("{% load insight_tags %}{% query_builder config=config %}", {"config": config})
         return BeautifulSoup(html, "html.parser")
 
     def rows(self, soup: BeautifulSoup) -> list:
-        """Return the rendered filter rows, without the row template."""
+        """Return the rendered filter rows, without the row template.
+
+        Args:
+            soup: The parsed query builder.
+
+        Returns:
+            The filter row elements.
+
+        """
         return soup.select("[data-insight-query-builder-rows] > [data-insight-query-builder-row]")
 
     def test_renders_a_get_form_with_one_empty_filter(self) -> None:

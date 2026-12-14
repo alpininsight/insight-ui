@@ -71,7 +71,13 @@ class TestMinimalStepBar(TemplateTagsTestCase):
 @pytest.mark.parametrize("icon_size", ["xs", "s", "m", "l", "xl"])
 @pytest.mark.parametrize("mode", ["explicit_steps", "generated_steps"])
 def test_failed_step_uses_canonical_x_mark_in_every_supported_size(icon_size: Size, mode: str) -> None:
-    """Guard both 2.0 status APIs against a wrong but valid failure glyph."""
+    """Guard both 2.0 status APIs against a wrong but valid failure glyph.
+
+    Args:
+        icon_size: The icon size of the stepper.
+        mode: Whether the failed step comes from steps or from step_count and current_step_status.
+
+    """
     config = (
         MinimalStepperConfig(steps=["failed"], icon_size=icon_size)
         if mode == "explicit_steps"

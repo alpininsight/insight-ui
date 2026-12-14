@@ -13,7 +13,12 @@ ROOT = Path(__file__).resolve().parents[4]
 
 @pytest.mark.parametrize("family", FAMILIES)
 def test_outline_uses_existing_on_action_role_for_hover_and_active(family: str) -> None:
-    """Active ink is explicit, including keyboard activation without hover."""
+    """Active ink is explicit, including keyboard activation without hover.
+
+    Args:
+        family: The color family of the button and control rule.
+
+    """
     source = (ROOT / "insight_ui/utils/input.css").read_text()
     rule = re.search(rf"\.btn-{family}\s*,\s*\.control-{family}\s*\{{([^}}]+)\}}", source)
     assert rule is not None
@@ -30,7 +35,12 @@ def test_outline_uses_existing_on_action_role_for_hover_and_active(family: str) 
 
 @pytest.mark.parametrize("family", FAMILIES)
 def test_packaged_css_contains_the_interaction_ink(family: str) -> None:
-    """The shipped stylesheet, not just source @apply, must contain both states."""
+    """The shipped stylesheet, not just source @apply, must contain both states.
+
+    Args:
+        family: The color family of the button and control rule.
+
+    """
     css = (ROOT / "insight_ui/static/insight_ui/css/tailwind.css").read_text()
     rule = re.search(rf"\.btn-{family}\s*,\s*\.control-{family}\s*\{{([^}}]+)\}}", css)
     assert rule is not None

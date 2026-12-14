@@ -43,13 +43,30 @@ pytestmark = pytest.mark.skipif(
 
 
 def _code_blocks(path: Path, language: str) -> list[str]:
-    """Extract the actual fenced examples rather than duplicating their source."""
+    """Extract the actual fenced examples rather than duplicating their source.
+
+    Args:
+        path: The Markdown guide.
+        language: The language of the fences.
+
+    Returns:
+        The contents of the fenced blocks in that language.
+
+    """
     pattern = rf"^```{re.escape(language)}\n(.*?)^```"
     return re.findall(pattern, path.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
 
 
 def _documented_settings(path: Path) -> dict[str, ast.expr]:
-    """Collect top-level settings assignments from all Python examples of a guide."""
+    """Collect top-level settings assignments from all Python examples of a guide.
+
+    Args:
+        path: The Markdown guide.
+
+    Returns:
+        The assigned value of each setting name.
+
+    """
     settings = {}
     for code in _code_blocks(path, "python"):
         for node in ast.parse(code, filename=str(path)).body:
@@ -122,7 +139,12 @@ def test_readme_hero_uses_the_public_display_name() -> None:
 
 @pytest.mark.parametrize("path", DOCUMENTS, ids=lambda path: str(path.relative_to(ROOT)))
 def test_public_document_links_resolve(path: Path) -> None:
-    """Keep repository-relative guide, source and image links usable on GitHub."""
+    """Keep repository-relative guide, source and image links usable on GitHub.
+
+    Args:
+        path: A public Markdown document.
+
+    """
     html = markdown(path.read_text(encoding="utf-8"), extensions=["fenced_code", "tables"])
     soup = BeautifulSoup(html, "html.parser")
     for element in soup.select("[href], [src]"):
@@ -144,7 +166,12 @@ def test_public_document_links_resolve(path: Path) -> None:
 
 @pytest.mark.parametrize("path", DOCUMENTS, ids=lambda path: str(path.relative_to(ROOT)))
 def test_public_python_examples_parse(path: Path) -> None:
-    """Partial settings examples must still be valid Python snippets."""
+    """Partial settings examples must still be valid Python snippets.
+
+    Args:
+        path: A public Markdown document.
+
+    """
     for code in _code_blocks(path, "python"):
         ast.parse(code, filename=str(path))
 
@@ -161,7 +188,12 @@ def test_getting_started_shows_the_host_settings() -> None:
 
 @pytest.mark.parametrize("path", DOCUMENTS, ids=lambda path: str(path.relative_to(ROOT)))
 def test_public_template_examples_render(path: Path) -> None:
-    """Compile real tag signatures and render the documented template examples."""
+    """Compile real tag signatures and render the documented template examples.
+
+    Args:
+        path: A public Markdown document.
+
+    """
     for code in _code_blocks(path, "django"):
         template = engines["django"].from_string(code)
         rendered = template.render(
@@ -180,7 +212,12 @@ def test_public_template_examples_render(path: Path) -> None:
 
 @pytest.mark.parametrize("version", ["1.2.3", "v1.2.3"])
 def test_documented_cdn_example_resolves_versioned_minified_assets(version: str) -> None:
-    """The same documented include supports a host-owned, versioned CDN."""
+    """The same documented include supports a host-owned, versioned CDN.
+
+    Args:
+        version: The CDN version, with or without the v prefix.
+
+    """
     examples = _code_blocks(ROOT / "docs/static-assets.md", "django")
     assert examples
     with override_settings(

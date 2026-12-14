@@ -48,6 +48,9 @@ class Command(BaseCommand):
             *args: Positional arguments (unused).
             **options: Command options from argparse.
 
+        Raises:
+            CommandError: If neither --dir nor --sprite is given.
+
         """
         if options.get("list_bundled"):
             self._list_bundled_icons()
@@ -101,6 +104,9 @@ class Command(BaseCommand):
         Returns:
             Dictionary mapping icon names to SVG content.
 
+        Raises:
+            CommandError: If the directory does not exist or is not a directory.
+
         """
         if not directory.exists():
             msg = f"Directory not found: {directory}"
@@ -129,6 +135,9 @@ class Command(BaseCommand):
 
         Returns:
             Dictionary mapping icon names to SVG content.
+
+        Raises:
+            CommandError: If the file does not exist or is no valid XML.
 
         """
         if not sprite_path.exists():

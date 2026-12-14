@@ -14,7 +14,16 @@ from tests.soup import attribute, found
 
 
 def render(body: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template snippet with insight_tags loaded."""
+    """Render a template snippet with insight_tags loaded.
+
+    Args:
+        body: Template source without the load tag.
+        context: Template context; empty if None.
+
+    Returns:
+        The parsed HTML.
+
+    """
     html = Template("{% load insight_tags %}" + body).render(Context(context or {}))
     return BeautifulSoup(html, "html.parser")
 
@@ -23,7 +32,17 @@ def render(body: str, context: dict | None = None) -> BeautifulSoup:
 
 
 def text_diff(before: str, after: str, **kwargs: Any) -> BeautifulSoup:  # noqa: ANN401 - passed through to TextDiffConfig
-    """Render a text diff for two texts."""
+    """Render a text diff for two texts.
+
+    Args:
+        before: The old text.
+        after: The new text.
+        **kwargs: Further TextDiffConfig arguments.
+
+    Returns:
+        The parsed diff.
+
+    """
     return render("{% text_diff config=c %}", {"c": TextDiffConfig(before=before, after=after, **kwargs)})
 
 
@@ -90,7 +109,17 @@ def test_text_diff_accepts_tag_arguments() -> None:
 
 
 def code_diff(before: str, after: str, **kwargs: Any) -> BeautifulSoup:  # noqa: ANN401 - passed through to CodeDiffConfig
-    """Render a code diff for two snippets."""
+    """Render a code diff for two snippets.
+
+    Args:
+        before: The old code.
+        after: The new code.
+        **kwargs: Further CodeDiffConfig arguments.
+
+    Returns:
+        The parsed diff.
+
+    """
     return render("{% code_diff config=c %}", {"c": CodeDiffConfig(before=before, after=after, **kwargs)})
 
 

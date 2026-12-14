@@ -10,7 +10,12 @@ from insight_ui.configs import FooterConfig, LoginScreenConfig, LogoConfig
 
 
 def login_context() -> dict:
-    """Build an ordinary host config instead of importing a demo."""
+    """Build an ordinary host config instead of importing a demo.
+
+    Returns:
+        The insight_ui settings with a login screen and footer config.
+
+    """
     return get_config() | {
         "login_config": LoginScreenConfig(
             logo=LogoConfig(url="insight_ui/svg/insight-ui-logo.svg", alt="Insight UI Logo", height="8rem"),
@@ -27,7 +32,12 @@ def _activate_en() -> None:
 
 @pytest.fixture
 def mock_form() -> dict:
-    """Provide a minimal mock form for login template rendering."""
+    """Provide a minimal mock form for login template rendering.
+
+    Returns:
+        The form fields and the non_field_errors callable the login template reads.
+
+    """
     return {
         "username": type("Field", (), {"id_for_label": "id_username", "html_name": "username", "label": "Username"})(),
         "password": type("Field", (), {"id_for_label": "id_password", "html_name": "password", "label": "Password"})(),
@@ -36,7 +46,12 @@ def mock_form() -> dict:
 
 
 def test_base_login_screen(mock_form: dict) -> None:
-    """Check base login screen without logo and alternative login."""
+    """Check base login screen without logo and alternative login.
+
+    Args:
+        mock_form: Form with the username and password fields.
+
+    """
     context = login_context()
     context["login_config"] = LoginScreenConfig(alt_login_url="", sign_up_url="")
     context["form"] = mock_form
@@ -50,7 +65,12 @@ def test_base_login_screen(mock_form: dict) -> None:
 
 
 def test_login_screen_with_logo(mock_form: dict) -> None:
-    """Check login screen has a logo with a specific height."""
+    """Check login screen has a logo with a specific height.
+
+    Args:
+        mock_form: Form with the username and password fields.
+
+    """
     context = login_context()
     context["form"] = mock_form
     context["app_path"] = "/login/"
@@ -65,7 +85,12 @@ def test_login_screen_with_logo(mock_form: dict) -> None:
 
 @pytest.mark.django_db
 def test_login_screen_alt_login_section_is_rendered(mock_form: dict) -> None:
-    """Check that there is an alternative login section."""
+    """Check that there is an alternative login section.
+
+    Args:
+        mock_form: Form with the username and password fields.
+
+    """
     context = login_context()
     context["login_config"] = LoginScreenConfig(
         alt_login_url="/auth/google/",

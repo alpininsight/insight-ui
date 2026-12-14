@@ -28,7 +28,7 @@ class TestNavbar(TemplateTagsTestCase):
     """Test suite for the navbar component."""
 
     def test_navbar(self) -> None:
-        """Test für grundlegende navbar Funktionalität."""
+        """Render a navbar with a complete brand, links and controls."""
         nav_config = NavbarConfig(
             brand=NavbarBrandConfig(
                 request_url="/",
@@ -284,7 +284,16 @@ class TestNavbar(TemplateTagsTestCase):
 
 
 def render_navbar(config: NavbarConfig, user: User | AnonymousUser | None = None) -> BeautifulSoup:
-    """Render a navbar with the given config, optionally for a user."""
+    """Render a navbar with the given config, optionally for a user.
+
+    Args:
+        config: The navbar to render.
+        user: The user in the template context; None renders without one.
+
+    Returns:
+        The parsed navbar.
+
+    """
     from django.template import Context, Template  # noqa: PLC0415
 
     html = Template("{% load insight_tags %}{% navbar config=config %}").render(
@@ -294,7 +303,15 @@ def render_navbar(config: NavbarConfig, user: User | AnonymousUser | None = None
 
 
 def packages_dropdown(*, show_arrow: bool = True) -> NavbarLinkConfig:
-    """Navbar entry that opens a dropdown menu."""
+    """Navbar entry that opens a dropdown menu.
+
+    Args:
+        show_arrow: The show_arrow value of the dropdown.
+
+    Returns:
+        The "Packages" link with its dropdown.
+
+    """
     return NavbarLinkConfig(
         text="Packages",
         dropdown=DropdownConfig(
@@ -308,7 +325,13 @@ def packages_dropdown(*, show_arrow: bool = True) -> NavbarLinkConfig:
 
 @pytest.mark.parametrize(("show_arrow", "expected"), [(True, True), (False, False)])
 def test_navbar_dropdown_trigger_shows_the_arrow_from_its_config(show_arrow: bool, expected: bool) -> None:
-    """The dropdown trigger shows an arrow exactly when DropdownConfig.show_arrow asks for it."""
+    """The dropdown trigger shows an arrow exactly when DropdownConfig.show_arrow asks for it.
+
+    Args:
+        show_arrow: The show_arrow value of the dropdown.
+        expected: Whether the trigger shows an arrow.
+
+    """
     soup = render_navbar(NavbarConfig(links=[packages_dropdown(show_arrow=show_arrow)]))
 
     trigger = soup.select_one('button[data-insight-dropdown="packages-menu"]')
@@ -357,7 +380,15 @@ def test_navbar_link_visibility_follows_need_auth_and_staff_only(
     user: User | AnonymousUser,
     visible: bool,
 ) -> None:
-    """need_auth limits a link to logged-in users and staff_only to administrators, each on its own."""
+    """need_auth limits a link to logged-in users and staff_only to administrators, each on its own.
+
+    Args:
+        need_auth: The need_auth value of the link.
+        staff_only: The staff_only value of the link.
+        user: The visitor, member or administrator viewing the navbar.
+        visible: Whether the link is rendered.
+
+    """
     link = NavbarLinkConfig(text="Reports", request_url="/reports/", need_auth=need_auth, staff_only=staff_only)
     soup = render_navbar(NavbarConfig(links=[link]), user=user)
 

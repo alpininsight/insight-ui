@@ -21,7 +21,17 @@ def render_pagination(
     total: int = 30,
     **options: Any,  # noqa: ANN401 - passed through to PaginationConfig
 ) -> BeautifulSoup:
-    """Render the pagination with 10 items per page, turning warnings into errors like strict hosts do."""
+    """Render the pagination with 10 items per page, turning warnings into errors like strict hosts do.
+
+    Args:
+        page_number: The current page.
+        total: The number of items.
+        **options: Further PaginationConfig fields; request_url defaults to /items/.
+
+    Returns:
+        The parsed pagination.
+
+    """
     options.setdefault("request_url", "/items/")
     page = Paginator(range(total), 10).get_page(page_number)
     config = PaginationConfig(current_page=page, **options)
@@ -39,7 +49,15 @@ def test_lazy_request_url_keeps_filters_in_pagination_links() -> None:
 
 
 def page_links(soup: BeautifulSoup) -> dict[str, str]:
-    """Return the page number links as {visible number: href}."""
+    """Return the page number links as {visible number: href}.
+
+    Args:
+        soup: The parsed pagination.
+
+    Returns:
+        The href of each numbered page link by its visible number.
+
+    """
     return {
         a.get_text(strip=True): attribute(a, "href")
         for a in soup.select("nav a[href]")
@@ -65,7 +83,14 @@ def page_links(soup: BeautifulSoup) -> dict[str, str]:
     ],
 )
 def test_disabled_page_button_keeps_its_id(page_number: int, direction: str, disabled_label: str) -> None:
-    """Boundary buttons keep their focus-restoration ID and explain why they are disabled."""
+    """Boundary buttons keep their focus-restoration ID and explain why they are disabled.
+
+    Args:
+        page_number: The first or the last page.
+        direction: The button that is disabled on that page.
+        disabled_label: The accessible name of the disabled button.
+
+    """
     soup = render_pagination(page_number)
 
     button = soup.select_one(f'[aria-label="{disabled_label}"]')
@@ -144,7 +169,12 @@ def test_htmx_config_drives_the_page_links() -> None:
 
 @pytest.mark.parametrize("target", ["", "   "])
 def test_htmx_config_requires_a_target(target: str) -> None:
-    """An HTMX pagination must not replace only the clicked link with the list response."""
+    """An HTMX pagination must not replace only the clicked link with the list response.
+
+    Args:
+        target: An empty or blank HTMX target.
+
+    """
     with pytest.raises(ValueError, match=r"PaginationConfig\.htmx needs a target"):
         render_pagination(2, htmx=HtmxConfig(target=target))
 
@@ -207,7 +237,12 @@ def test_two_paginations_have_distinct_ids() -> None:
 
 @pytest.mark.parametrize("field", ["request_url", "tag_id", "page_param"])
 def test_identifying_fields_must_not_be_empty(field: str) -> None:
-    """Empty values would produce broken URLs or duplicate ids."""
+    """Empty values would produce broken URLs or duplicate ids.
+
+    Args:
+        field: The field that is left empty.
+
+    """
     with pytest.raises(ValueError, match=field):
         unchecked(render_pagination, 2, **{field: ""})
 

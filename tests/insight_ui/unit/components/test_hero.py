@@ -13,7 +13,12 @@ class TestHero(TemplateTagsTestCase):
     """Test suite for the hero component."""
 
     def render_hero(self) -> BeautifulSoup:
-        """Render a hero with a title, subtitle and description."""
+        """Render a hero with a title, subtitle and description.
+
+        Returns:
+            The parsed hero.
+
+        """
         config = HeroConfig(
             title="Identity without ambiguity",
             subtitle="A governed identity plane",

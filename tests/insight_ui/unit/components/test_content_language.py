@@ -23,7 +23,12 @@ COMPONENTS = {
 
 @pytest.mark.parametrize("tag", list(COMPONENTS))
 def test_content_inherits_the_page_language(tag: str) -> None:
-    """No element of the component sets its own lang, so the content follows the page language."""
+    """No element of the component sets its own lang, so the content follows the page language.
+
+    Args:
+        tag: The component whose example is rendered.
+
+    """
     html = Template("{% load insight_tags %}" + COMPONENTS[tag]).render(Context())
     soup = BeautifulSoup(html, "html.parser")
 

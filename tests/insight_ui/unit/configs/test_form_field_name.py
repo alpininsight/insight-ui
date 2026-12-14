@@ -58,13 +58,28 @@ GROUP_CONFIGS = [
 
 
 def render(template: str, context: dict | None = None) -> str:
-    """Render a template string that uses insight_tags."""
+    """Render a template string that uses insight_tags.
+
+    Args:
+        template: Template source without the load tag.
+        context: Template variables; none if omitted.
+
+    Returns:
+        The rendered HTML.
+
+    """
     return Template("{% load insight_tags %}" + template).render(Context(context or {}))
 
 
 @pytest.mark.parametrize(("config_class", "tag"), FIELD_CONFIGS)
 def test_field_renders_with_name_from_config_or_keyword(config_class: type[BaseFormFieldConfig], tag: str) -> None:
-    """The name can come from a config or from the name keyword."""
+    """The name can come from a config or from the name keyword.
+
+    Args:
+        config_class: The form field's config class.
+        tag: The form field's tag.
+
+    """
     from_config = render(f"{{% {tag} config=config %}}", {"config": config_class(name="field")})
     from_keyword = render(f"{{% {tag} name='field' %}}")
 
@@ -74,7 +89,13 @@ def test_field_renders_with_name_from_config_or_keyword(config_class: type[BaseF
 
 @pytest.mark.parametrize(("config_class", "tag"), FIELD_CONFIGS)
 def test_field_without_name_is_rejected(config_class: type[BaseFormFieldConfig], tag: str) -> None:
-    """Omitting the name entirely fails before anything is rendered."""
+    """Omitting the name entirely fails before anything is rendered.
+
+    Args:
+        config_class: The form field's config class.
+        tag: The form field's tag.
+
+    """
     with pytest.raises(ValueError, match="Missing required fields"):
         render(f"{{% {tag} label='Label' %}}")
 
@@ -89,7 +110,14 @@ def test_field_without_name_is_rejected(config_class: type[BaseFormFieldConfig],
     ],
 )
 def test_field_with_empty_name_is_rejected(config_class: type[BaseFormFieldConfig], tag: str, template: str) -> None:
-    """An empty name would render a field that is never submitted, so it is rejected."""
+    """An empty name would render a field that is never submitted, so it is rejected.
+
+    Args:
+        config_class: The form field's config class.
+        tag: The form field's tag.
+        template: A tag call whose name ends up empty, with {tag} as placeholder.
+
+    """
     context = {"config": config_class(name="field")}
 
     with pytest.raises(ValueError, match="requires a non-empty name"):
@@ -98,7 +126,13 @@ def test_field_with_empty_name_is_rejected(config_class: type[BaseFormFieldConfi
 
 @pytest.mark.parametrize(("config_class", "tag"), FIELD_CONFIGS)
 def test_config_with_empty_name_is_rejected(config_class: type[BaseFormFieldConfig], tag: str) -> None:
-    """The check also applies to configs built or copied in Python."""
+    """The check also applies to configs built or copied in Python.
+
+    Args:
+        config_class: The form field's config class.
+        tag: The form field's tag.
+
+    """
     with pytest.raises(ValueError, match="requires a non-empty name"):
         config_class(name="")
     with pytest.raises(ValueError, match="requires a non-empty name"):
@@ -107,7 +141,12 @@ def test_config_with_empty_name_is_rejected(config_class: type[BaseFormFieldConf
 
 @pytest.mark.parametrize("build", GROUP_CONFIGS)
 def test_group_config_with_empty_name_is_rejected(build: BuildNamedConfig) -> None:
-    """Checkbox and radio groups are form fields too and need a name to be submitted."""
+    """Checkbox and radio groups are form fields too and need a name to be submitted.
+
+    Args:
+        build: Builds a checkbox or radio group config with the given name.
+
+    """
     assert build("field") is not None
     for empty_name in ("", None):
         with pytest.raises(ValueError, match="requires a non-empty name"):
@@ -119,6 +158,12 @@ def test_group_config_with_empty_name_is_rejected(build: BuildNamedConfig) -> No
 @pytest.mark.parametrize("tag", ["radio_group", "radio_block"])
 @pytest.mark.parametrize("name", ["''", "undefined_variable"], ids=["empty-string", "undefined-template-variable"])
 def test_group_tag_with_empty_name_is_rejected(tag: str, name: str) -> None:
-    """Radio tags that take the name as a keyword reject an empty one."""
+    """Radio tags that take the name as a keyword reject an empty one.
+
+    Args:
+        tag: The radio tag.
+        name: A name argument that resolves to an empty value.
+
+    """
     with pytest.raises(ValueError, match="requires a non-empty name"):
         render(f"{{% {tag} name={name} %}}")
