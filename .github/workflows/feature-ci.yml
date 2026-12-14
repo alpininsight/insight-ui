@@ -38,7 +38,7 @@ jobs:
         run: uv sync --locked --all-groups
       - name: Check exported requirements
         run: |
-          uv export --no-emit-project --no-hashes --no-dev --format requirements.txt -o requirements.txt
+          uv export --no-emit-project --no-hashes --no-default-groups --format requirements.txt -o requirements.txt
           git diff --exit-code -- requirements.txt
       - name: Lint and format
         run: |
