@@ -39,7 +39,8 @@ def _pyproject() -> dict:
 def _hook(repository: str) -> dict:
     """Return the one pre-commit entry for a hook repository."""
     config = yaml.safe_load((ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
-    (entry,) = (repo for repo in config["repos"] if repo["repo"] == repository)
+    entries: list[dict] = [repo for repo in config["repos"] if repo["repo"] == repository]
+    (entry,) = entries
     return entry
 
 
