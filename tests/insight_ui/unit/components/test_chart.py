@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 from insight_ui.configs import ChartConfig, ChartDatasetConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestChart(TemplateTagsTestCase):
@@ -32,7 +33,7 @@ class TestChart(TemplateTagsTestCase):
         table = BeautifulSoup(rendered, "html.parser").find("table")
 
         assert table is not None
-        rows = table.find("tbody").find_all("tr")
+        rows = found(table.find("tbody")).find_all("tr")
         assert [[cell.get_text(strip=True) for cell in row.find_all(["th", "td"])] for row in rows] == [
             ["Mon", "12", "1"],
             ["Tue", "16", "0"],
@@ -81,7 +82,7 @@ class TestChart(TemplateTagsTestCase):
                 soup = BeautifulSoup(rendered, "html.parser")
 
                 assert soup.find("img") is None
-                assert json.loads(soup.find("script", id="quoted-chart-data").string) == {
+                assert json.loads(found(soup.find("script", id="quoted-chart-data")).get_text()) == {
                     "title": text,
                     "x_axis_legend": [text],
                     "series": [text],

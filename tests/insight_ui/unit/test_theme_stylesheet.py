@@ -12,24 +12,28 @@ from pathlib import Path
 
 import pytest
 from bs4 import BeautifulSoup
-from django.test import override_settings
+from django.test import Client, override_settings
 
 import insight_ui
+from tests.soup import attribute
 
 BUILT_CSS = Path(insight_ui.__file__).parent / "static" / "insight_ui" / "css" / "tailwind.css"
 CDN = {"assets": {"cdn_enabled": True, "cdn_base_url": "https://cdn.example.com", "cdn_version": "1.2.3"}}
 
 
-def stylesheets(client) -> list[str]:  # noqa: ANN001
+def stylesheets(client: Client) -> list[str]:
     """Render the base template and return the hrefs of its stylesheets in document order."""
     response = client.get("/")
     assert response.status_code == HTTPStatus.OK
-    return [link["href"] for link in BeautifulSoup(response.content, "html.parser").find_all("link", rel="stylesheet")]
+    return [
+        attribute(link, "href")
+        for link in BeautifulSoup(response.content, "html.parser").find_all("link", rel="stylesheet")
+    ]
 
 
 @pytest.mark.django_db
 @override_settings(INSIGHT_UI={"theme_stylesheet": "brand/theme.css"})
-def test_theme_stylesheet_follows_the_main_stylesheet(client) -> None:  # noqa: ANN001
+def test_theme_stylesheet_follows_the_main_stylesheet(client: Client) -> None:
     """The theme stylesheet comes right after the package stylesheet, so its tokens win."""
     hrefs = stylesheets(client)
 
@@ -37,14 +41,14 @@ def test_theme_stylesheet_follows_the_main_stylesheet(client) -> None:  # noqa: 
 
 
 @pytest.mark.django_db
-def test_no_theme_stylesheet_by_default(client) -> None:  # noqa: ANN001
+def test_no_theme_stylesheet_by_default(client: Client) -> None:
     """Without the setting only the package stylesheet is loaded."""
     assert stylesheets(client)[-1] == "/static/insight_ui/css/tailwind.css"
 
 
 @pytest.mark.django_db
 @override_settings(INSIGHT_UI={**CDN, "theme_stylesheet": "brand/theme.css"})
-def test_theme_stylesheet_stays_local_with_the_cdn(client) -> None:  # noqa: ANN001
+def test_theme_stylesheet_stays_local_with_the_cdn(client: Client) -> None:
     """The CDN only hosts the package's files; the host's theme stylesheet is served locally."""
     assert "/static/brand/theme.css" in stylesheets(client)
 
@@ -58,7 +62,7 @@ def built_css() -> str:
 @pytest.mark.django_db
 @pytest.mark.parametrize("path", ["css/app.css", "insight_ui/css/app.css", "insight_ui/css/tailwind.css"])
 @pytest.mark.parametrize("use_minified", [False, True])
-def test_configured_main_stylesheet_stays_local(client, path: str, use_minified: bool) -> None:  # noqa: ANN001
+def test_configured_main_stylesheet_stays_local(client: Client, path: str, use_minified: bool) -> None:
     """An explicit host build never resolves to a package CDN file."""
     with override_settings(
         INSIGHT_UI={**CDN, "stylesheet": path, "assets": {**CDN["assets"], "use_minified": use_minified}}

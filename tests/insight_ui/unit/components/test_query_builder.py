@@ -4,11 +4,13 @@
 
 import json
 from datetime import date
+from typing import Any
 
 from bs4 import BeautifulSoup
 from insight_ui.configs import HtmxConfig, QueryBuilderConfig, QueryBuilderFieldConfig, QueryBuilderFilterConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 FIELDS = [
     QueryBuilderFieldConfig(field="title", label="Title", operations={"icontains": "contains", "iexact": "is"}),
@@ -20,7 +22,7 @@ FIELDS = [
 class TestQueryBuilder(TemplateTagsTestCase):
     """Test suite for the query_builder component."""
 
-    def render_builder(self, **kwargs: object) -> BeautifulSoup:
+    def render_builder(self, **kwargs: Any) -> BeautifulSoup:  # noqa: ANN401 - passed through to QueryBuilderConfig
         """Render the component with the test fields and parse the HTML."""
         config = QueryBuilderConfig(tag_id="books", fields=FIELDS, **kwargs)
         html = self.render_template("{% load insight_tags %}{% query_builder config=config %}", {"config": config})
@@ -34,7 +36,7 @@ class TestQueryBuilder(TemplateTagsTestCase):
         """Without active filters the form offers one empty filter row."""
         soup = self.render_builder(request_url="/books/")
 
-        form = soup.find("form", id="books")
+        form = found(soup.find("form", id="books"))
         assert form["action"] == "/books/"
         assert form["method"] == "get"
         assert form["role"] == "search"
@@ -42,13 +44,13 @@ class TestQueryBuilder(TemplateTagsTestCase):
         assert len(rows) == 1
         field = rows[0].find("select", attrs={"name": "filters-0-field"})
         assert [option.text for option in field.find_all("option")][1:] == ["Title", "Published", "Available"]
-        assert rows[0].find(attrs={"name": "filters-0-operator"}).has_attr("disabled")
+        assert rows[0].select_one('[name="filters-0-operator"]').has_attr("disabled")
 
     def test_field_definitions_are_provided_for_the_script(self) -> None:
         """The browser builds operator and value controls from the JSON definitions."""
         soup = self.render_builder()
 
-        definitions = json.loads(soup.find("script", id="books-fields").string)
+        definitions = json.loads(found(soup.find("script", id="books-fields")).get_text())
         assert definitions[0] == {
             "field": "title",
             "label": "Title",
@@ -71,7 +73,7 @@ class TestQueryBuilder(TemplateTagsTestCase):
 
         first, second, third = self.rows(soup)
         assert first.find("select", attrs={"name": "filters-0-field"}).find("option", selected=True)["value"] == "title"
-        assert first.find(attrs={"name": "filters-0-operator"}).find("option", selected=True)["value"] == "iexact"
+        assert first.select_one('[name="filters-0-operator"]').find("option", selected=True)["value"] == "iexact"
         assert first.find("input", attrs={"name": "filters-0-value"})["value"] == "Dune"
         assert second.find("input", attrs={"name": "filters-1-value"})["type"] == "date"
         assert second.find("input", attrs={"name": "filters-1-value"})["value"] == "2026-01-01"
@@ -88,10 +90,10 @@ class TestQueryBuilder(TemplateTagsTestCase):
         )
 
         first, second = self.rows(soup)
-        first_logic = first.find(attrs={"data-insight-query-builder-logic": True})
+        first_logic = first.select_one("[data-insight-query-builder-logic]")
         assert "invisible" in first_logic["class"]
         assert first_logic.has_attr("disabled")
-        assert not second.find(attrs={"data-insight-query-builder-logic": True}).has_attr("disabled")
+        assert not second.select_one("[data-insight-query-builder-logic]").has_attr("disabled")
 
     def test_rows_are_labelled_groups(self) -> None:
         """Each row is a fieldset with a legend, and every control has a label."""
@@ -101,7 +103,7 @@ class TestQueryBuilder(TemplateTagsTestCase):
         assert row.name == "fieldset"
         assert row.find("legend").text.strip() == "Filter 1"
         for part in ("field", "operator", "value"):
-            control = row.find(attrs={"data-insight-query-builder-part": part})
+            control = row.select_one(f'[data-insight-query-builder-part="{part}"]')
             assert control["id"] == f"books-0-{part}"
             assert row.find("label", attrs={"for": f"books-0-{part}"})
 
@@ -109,7 +111,7 @@ class TestQueryBuilder(TemplateTagsTestCase):
         """The submitted names follow param_name, so several builders can share a page."""
         soup = self.render_builder(param_name="books")
 
-        assert soup.find("form")["data-param-name"] == "books"
+        assert found(soup.find("form"))["data-param-name"] == "books"
         assert self.rows(soup)[0].find("select", attrs={"name": "books-0-field"})
 
     def test_offers_a_row_template_and_status_region(self) -> None:
@@ -117,7 +119,7 @@ class TestQueryBuilder(TemplateTagsTestCase):
         soup = self.render_builder()
 
         assert soup.find("template", attrs={"data-insight-query-builder-template": True})
-        assert soup.find(attrs={"data-insight-query-builder-status": True})["role"] == "status"
+        assert found(soup.select_one("[data-insight-query-builder-status]"))["role"] == "status"
         assert soup.find("button", attrs={"data-insight-query-builder-add": True})
         assert soup.find("button", attrs={"type": "submit"})
 
@@ -125,7 +127,7 @@ class TestQueryBuilder(TemplateTagsTestCase):
         """With htmx the form is sent without a page load and the URL is pushed."""
         soup = self.render_builder(request_url="/books/", htmx=HtmxConfig(target="#results"))
 
-        form = soup.find("form")
+        form = found(soup.find("form"))
         assert form["hx-get"] == "/books/"
         assert form["hx-target"] == "#results"
         assert form["hx-push-url"] == "true"
@@ -146,21 +148,21 @@ class TestQueryBuilder(TemplateTagsTestCase):
         row = self.rows(self.render_builder())[0]
 
         for part in ("field", "operator", "value"):
-            assert row.find(attrs={"data-insight-query-builder-part": part}).has_attr("required")
+            assert row.select_one(f'[data-insight-query-builder-part="{part}"]').has_attr("required")
 
     def test_summary_is_optional(self) -> None:
         """The sentence of active filters is only shown with show_summary."""
         filters = [QueryBuilderFilterConfig(field="title", operator="iexact", value="Dune")]
 
-        assert not self.render_builder(filters=filters).find(attrs={"data-insight-query-builder-summary": True})
-        summary = self.render_builder(filters=filters, show_summary=True).find(
-            attrs={"data-insight-query-builder-summary": True}
+        assert not self.render_builder(filters=filters).select_one("[data-insight-query-builder-summary]")
+        summary = found(
+            self.render_builder(filters=filters, show_summary=True).select_one("[data-insight-query-builder-summary]")
         )
         assert summary.text.strip() == "Active filters: Title is “Dune”"
 
     def test_summary_without_filters(self) -> None:
         """Without filters the summary says so instead of staying empty."""
-        summary = self.render_builder(show_summary=True).find(attrs={"data-insight-query-builder-summary": True})
+        summary = found(self.render_builder(show_summary=True).select_one("[data-insight-query-builder-summary]"))
 
         assert summary.text.strip() == "No active filters."
 
@@ -190,7 +192,7 @@ class TestQueryBuilder(TemplateTagsTestCase):
             ]
         )
 
-        dividers = [row.find(attrs={"data-insight-query-builder-divider": True}) for row in self.rows(soup)]
+        dividers = [row.select_one("[data-insight-query-builder-divider]") for row in self.rows(soup)]
         assert [divider.has_attr("hidden") for divider in dividers] == [True, True, False]
         assert dividers[2]["aria-hidden"] == "true"
         assert "OR" in dividers[2].text
@@ -199,23 +201,23 @@ class TestQueryBuilder(TemplateTagsTestCase):
         """Condition and value of an empty row say that a field has to be chosen first."""
         row = self.rows(self.render_builder())[0]
 
-        operator = row.find(attrs={"data-insight-query-builder-part": "operator"})
+        operator = row.select_one('[data-insight-query-builder-part="operator"]')
         assert operator.find("option").text.strip() == "Choose a field first"
-        assert row.find(attrs={"data-insight-query-builder-part": "value"})["placeholder"] == "Choose a field first"
+        assert row.select_one('[data-insight-query-builder-part="value"]')["placeholder"] == "Choose a field first"
 
     def test_precedence_hint_needs_two_filters(self) -> None:
         """The AND/OR rule is only shown once two filters can be combined."""
         one = [QueryBuilderFilterConfig(field="title", operator="iexact", value="Dune")]
 
-        assert self.render_builder(filters=one).find(id="books-help").has_attr("hidden")
-        assert not self.render_builder(filters=one * 2).find(id="books-help").has_attr("hidden")
+        assert found(self.render_builder(filters=one).find(id="books-help")).has_attr("hidden")
+        assert not found(self.render_builder(filters=one * 2).find(id="books-help")).has_attr("hidden")
 
     def test_max_filters_is_passed_to_the_script(self) -> None:
         """The script stops adding rows at the same limit that parse_filters reads."""
         soup = self.render_builder(max_filters=5)
 
-        assert soup.find("form")["data-max-filters"] == "5"
-        assert "up to 5 filters" in soup.find(attrs={"data-insight-query-builder-limit": True}).text
+        assert found(soup.find("form"))["data-max-filters"] == "5"
+        assert "up to 5 filters" in found(soup.select_one("[data-insight-query-builder-limit]")).text
 
     def test_reset_link_only_with_active_filters(self) -> None:
         """Reset loads the request URL without filters; it is not shown when nothing is filtered."""
@@ -231,6 +233,6 @@ class TestQueryBuilder(TemplateTagsTestCase):
         filters = [QueryBuilderFilterConfig(field="title", operator="iexact", value="Dune")]
         soup = self.render_builder(filters=filters, htmx=HtmxConfig(target="#results"))
 
-        reset = soup.find("a", attrs={"hx-get": "?"})
+        reset = found(soup.find("a", attrs={"hx-get": "?"}))
         assert reset["hx-target"] == "#results"
         assert reset["hx-push-url"] == "true"

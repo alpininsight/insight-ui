@@ -4,6 +4,7 @@
 
 import json
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from bs4 import BeautifulSoup
@@ -11,16 +12,23 @@ from django.core.paginator import Paginator
 from django.template import Context, Template
 from django.test import override_settings
 from django.utils.functional import lazy
-from insight_ui.configs import HtmxConfig, InfiniteScrollConfig
+from insight_ui.configs import HtmxConfig, HttpMethod, InfiniteScrollConfig
+
+from tests.inputs import unchecked
+from tests.soup import attribute, found
 
 ITEMS = [{"title": f"Title {number}", "content": f"Text {number}"} for number in range(1, 6)]
 
 
-def feed_config(page: int = 1, items: list | None = None, **options: object) -> InfiniteScrollConfig:
+def feed_config(
+    page: int = 1,
+    items: list[dict[str, str]] | None = None,
+    **options: Any,  # noqa: ANN401 - passed through to InfiniteScrollConfig
+) -> InfiniteScrollConfig:
     """Return a feed config for a page of the test items, two items per page."""
     current_page = Paginator(ITEMS if items is None else items, 2).page(page)
     fields = {"tag_id": "news", "request_url": "/news/", "current_page": current_page, **options}
-    return InfiniteScrollConfig(**fields)  # type: ignore[arg-type]
+    return InfiniteScrollConfig(**fields)
 
 
 def render(tag: str, config: InfiniteScrollConfig) -> BeautifulSoup:
@@ -33,7 +41,7 @@ def test_feed_holds_only_the_item_articles() -> None:
     """ARIA feeds own articles; the loading control lives after the feed."""
     soup = render("infinite_scroll", feed_config())
 
-    feed = soup.find(id="news")
+    feed = found(soup.find(id="news"))
     assert feed["role"] == "feed"
     assert [child.name for child in feed.find_all(recursive=False)] == ["article", "article"]
     assert feed.find_next_sibling(id="news-more")
@@ -49,10 +57,10 @@ def test_articles_carry_their_position_in_the_whole_feed() -> None:
 
 def test_scrolling_to_the_end_loads_the_next_page_into_the_feed() -> None:
     """The control requests the next page when revealed and appends it to the feed."""
-    control = render("infinite_scroll", feed_config()).find(id="news-more").find(attrs={"hx-get": True})
+    control = found(found(render("infinite_scroll", feed_config()).find(id="news-more")).select_one("[hx-get]"))
 
     assert control["hx-get"] == "/news/"
-    assert json.loads(control["hx-vals"]) == {"page": 2}
+    assert json.loads(attribute(control, "hx-vals")) == {"page": 2}
     assert control["hx-trigger"] == "revealed"
     assert control["hx-target"] == "#news"
     assert control["hx-swap"] == "beforeend"
@@ -60,36 +68,36 @@ def test_scrolling_to_the_end_loads_the_next_page_into_the_feed() -> None:
 
 def test_load_more_button_without_auto_fetch() -> None:
     """With auto_fetch=False a button loads the next page instead of scrolling."""
-    button = render("infinite_scroll", feed_config(auto_fetch=False)).find(id="news-more").find("button")
+    button = found(found(render("infinite_scroll", feed_config(auto_fetch=False)).find(id="news-more")).find("button"))
 
     assert button.get_text(strip=True) == "Load more"
     assert button["hx-get"] == "/news/"
-    assert json.loads(button["hx-vals"]) == {"page": 2}
+    assert json.loads(attribute(button, "hx-vals")) == {"page": 2}
     assert button["hx-target"] == "#news"
     assert not button.has_attr("hx-trigger")
 
 
 def test_next_page_replaces_the_control_out_of_band() -> None:
     """A response appends its articles and swaps the control for the one of the following page."""
-    control = render("infinite_scroll_items", feed_config(page=2)).find(id="news-more")
+    control = found(render("infinite_scroll_items", feed_config(page=2)).find(id="news-more"))
 
     assert control["hx-swap-oob"] == "true"
-    request = control.find(attrs={"hx-get": True})
+    request = found(control.select_one("[hx-get]"))
     assert request["hx-get"] == "/news/"
-    assert json.loads(request["hx-vals"]) == {"page": 3}
+    assert json.loads(attribute(request, "hx-vals")) == {"page": 3}
 
 
 def test_last_page_says_that_all_content_is_loaded() -> None:
     """Without a next page there is nothing left to request."""
-    control = render("infinite_scroll_items", feed_config(page=3)).find(id="news-more")
+    control = found(render("infinite_scroll_items", feed_config(page=3)).find(id="news-more"))
 
-    assert not control.find(attrs={"hx-get": True})
+    assert not control.select_one("[hx-get]")
     assert control.get_text(strip=True) == "All content loaded."
 
 
 def test_empty_feed_renders_no_status() -> None:
     """An empty feed neither loads nor claims that content was loaded."""
-    control = render("infinite_scroll", feed_config(items=[])).find(id="news-more")
+    control = found(render("infinite_scroll", feed_config(items=[])).find(id="news-more"))
 
     assert control.get_text(strip=True) == ""
 
@@ -108,29 +116,29 @@ def test_request_url_keeps_its_query_and_page_param() -> None:
     """Filters in request_url stay; only the configured page parameter is set."""
     config = feed_config(request_url="/news/?topic=tech&p=9", page_param="p")
 
-    control = render("infinite_scroll", config).find(attrs={"hx-get": True})
+    control = found(render("infinite_scroll", config).select_one("[hx-get]"))
 
     assert control["hx-get"] == "/news/?topic=tech"
-    assert json.loads(control["hx-vals"]) == {"p": 2}
+    assert json.loads(attribute(control, "hx-vals")) == {"p": 2}
 
 
 @pytest.mark.parametrize("tag", ["infinite_scroll", "infinite_scroll_items"])
 def test_lazy_request_url_is_resolved_for_page_links(tag: str) -> None:
     """A validated Django lazy URL remains usable when the next request is built."""
     config = feed_config(request_url=lazy(lambda: "/news/?topic=tech", str)())
-    control = render(tag, config).find(attrs={"hx-get": True})
+    control = found(render(tag, config).select_one("[hx-get]"))
     assert control["hx-get"] == "/news/?topic=tech"
-    assert json.loads(control["hx-vals"]) == {"page": 2}
+    assert json.loads(attribute(control, "hx-vals")) == {"page": 2}
 
 
 @pytest.mark.parametrize("method", ["get", "post"])
-def test_next_page_owns_its_parameter_without_mutating_shared_values(method: str) -> None:
+def test_next_page_owns_its_parameter_without_mutating_shared_values(method: HttpMethod) -> None:
     """A shared or inherited page value cannot restart the feed at the first page."""
     values = {"p": 1, "tenant": "one"}
     options = HtmxConfig(method=method, vals=values)
     config = feed_config(request_url="/news/?topic=tech&p=9", page_param="p", htmx=options)
-    control = render("infinite_scroll", config).find(attrs={f"hx-{method}": True})
-    assert json.loads(control["hx-vals"]) == {"p": 2, "tenant": "one"}
+    control = found(render("infinite_scroll", config).select_one(f"[hx-{method}]"))
+    assert json.loads(attribute(control, "hx-vals")) == {"p": 2, "tenant": "one"}
     assert values == {"p": 1, "tenant": "one"}
     assert options.vals is values
     assert control[f"hx-{method}"] == ("/news/?topic=tech" if method == "get" else "/news/?topic=tech&p=2")
@@ -177,7 +185,7 @@ def test_shared_htmx_options_are_kept() -> None:
     """Options like the indicator come from htmx; URL, target, swap and history stay fixed by the feed."""
     config = feed_config(htmx=HtmxConfig(target="#elsewhere", loading_indicator_id="#spinner", push_url=True))
 
-    control = render("infinite_scroll", config).find(attrs={"hx-get": True})
+    control = found(render("infinite_scroll", config).select_one("[hx-get]"))
 
     assert control["hx-target"] == "#news"
     assert control["hx-indicator"] == "#spinner"
@@ -188,8 +196,8 @@ def test_default_item_template_renders_title_and_content() -> None:
     """Each article shows the item's title as heading and its content."""
     articles = render("infinite_scroll", feed_config()).find_all("article")
 
-    assert [article.find("h3").get_text(strip=True) for article in articles] == ["Title 1", "Title 2"]
-    assert articles[0].find("p").get_text(strip=True) == "Text 1"
+    assert [found(article.find("h3")).get_text(strip=True) for article in articles] == ["Title 1", "Title 2"]
+    assert found(articles[0].find("p")).get_text(strip=True) == "Text 1"
 
 
 def test_tag_accepts_keyword_arguments() -> None:
@@ -197,29 +205,29 @@ def test_tag_accepts_keyword_arguments() -> None:
     tag = '{% infinite_scroll tag_id="news" request_url="/news/" current_page=page auto_fetch=False %}'
     html = Template("{% load insight_tags %}" + tag).render(Context({"page": Paginator(ITEMS, 2).page(1)}))
 
-    assert BeautifulSoup(html, "html.parser").find("button").get_text(strip=True) == "Load more"
+    assert found(BeautifulSoup(html, "html.parser").find("button")).get_text(strip=True) == "Load more"
 
 
 @pytest.mark.parametrize("field", ["tag_id", "request_url", "page_param", "item_template"])
 def test_required_fields_reject_empty_values(field: str) -> None:
     """The IDs, URLs and templates the feed depends on must not be empty."""
     with pytest.raises(ValueError, match=f"requires a non-empty {field}"):
-        feed_config(**{field: ""})
+        unchecked(feed_config, **{field: ""})
 
 
 @pytest.mark.parametrize("auto_fetch", [True, False], ids=["scroll", "button"])
 def test_loading_text_shows_in_the_control_while_loading(auto_fetch: bool) -> None:
     """Without an own indicator the control container is marked during the request and shows its text."""
-    more = render("infinite_scroll", feed_config(auto_fetch=auto_fetch)).find(id="news-more")
+    more = found(render("infinite_scroll", feed_config(auto_fetch=auto_fetch)).find(id="news-more"))
 
-    assert more.find(attrs={"hx-get": True})["hx-indicator"] == "#news-more"
-    text = more.find(class_="htmx-indicator")
+    assert found(more.select_one("[hx-get]"))["hx-indicator"] == "#news-more"
+    text = found(more.find(class_="htmx-indicator"))
     assert text.get_text(strip=True) == "More content is loading..."
     assert text["aria-hidden"] == "true"
 
 
 def test_load_more_button_is_disabled_while_loading() -> None:
     """A second click during the request would load the same page twice."""
-    button = render("infinite_scroll", feed_config(auto_fetch=False)).find(id="news-more").find("button")
+    button = found(found(render("infinite_scroll", feed_config(auto_fetch=False)).find(id="news-more")).find("button"))
 
     assert button["hx-disabled-elt"] == "this"

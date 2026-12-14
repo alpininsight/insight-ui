@@ -17,12 +17,11 @@ from insight_ui import configs
 from tests.insight_ui.unit.extension import configs as extension_configs, tags as extension_tags
 
 
-def _module(*members: object) -> ModuleType:
+def _module(*members: type | Callable[..., object]) -> ModuleType:
     """Return a Config module that exports the given members."""
     module = ModuleType("extension.configs")
-    for member in members:
-        setattr(module, member.__name__, member)  # type: ignore[attr-defined]
-    module.__all__ = [member.__name__ for member in members]  # type: ignore[attr-defined]
+    exported = {member.__name__: member for member in members}
+    vars(module).update(exported, __all__=list(exported))
     return module
 
 

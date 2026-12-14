@@ -7,6 +7,8 @@ from bs4 import BeautifulSoup
 from django.template import Context, Template
 from insight_ui.configs import FooterConfig, HtmxConfig, NavbarConfig, NavbarLinkConfig
 
+from tests.soup import found
+
 
 @pytest.mark.parametrize(("tag", "config_class"), [("navbar", NavbarConfig), ("footer", FooterConfig)])
 @pytest.mark.parametrize("external", [False, True])
@@ -17,7 +19,7 @@ def test_native_external_link_is_not_intercepted_by_htmx(tag: str, config_class:
     rendered = Template("{% load insight_tags %}{% " + tag + " config=config %}").render(
         Context({"config": config_class(links=[link])})
     )
-    anchor = BeautifulSoup(rendered, "html.parser").find("a", href="https://example.com/docs/")
+    anchor = found(BeautifulSoup(rendered, "html.parser").find("a", href="https://example.com/docs/"))
     if external:
         assert anchor["target"] == "_blank"
         assert "noopener" in anchor["rel"]

@@ -3,6 +3,7 @@
 """Tests for the toggle_view component."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 from bs4 import BeautifulSoup
@@ -12,9 +13,14 @@ from django.test import override_settings
 from insight_ui.configs import CardConfig, HtmxConfig, RadioBlockConfig, RadioItemConfig, TableConfig, ToggleViewConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
-def switch(*views: str, current: str = "", **options: object) -> RadioBlockConfig:
+def switch(
+    *views: str,
+    current: str = "",
+    **options: Any,  # noqa: ANN401 - passed through to RadioBlockConfig
+) -> RadioBlockConfig:
     """Build a view switch that offers the given views."""
     return RadioBlockConfig(
         name="view", items=[RadioItemConfig(value=view) for view in views], current_value=current, **options
@@ -55,7 +61,7 @@ class TestToggleView(TemplateTagsTestCase):
         soup = self.render_view(
             request_url="/products/", htmx=HtmxConfig(target="#elsewhere", swap_method="innerHTML", push_url=True)
         )
-        radio = soup.find("input", type="radio")
+        radio = found(soup.find("input", type="radio"))
 
         assert radio["hx-target"] == "#products"
         assert radio["hx-swap"] == "outerHTML"
@@ -65,7 +71,7 @@ class TestToggleView(TemplateTagsTestCase):
         """Without a URL there is nothing to load, so the switch renders no HTMX attributes."""
         soup = self.render_view()
 
-        assert not soup.find(attrs={"hx-get": True})
+        assert not soup.select_one("[hx-get]")
 
 
 def test_grid_renders_cards_with_all_their_fields() -> None:
@@ -73,14 +79,14 @@ def test_grid_renders_cards_with_all_their_fields() -> None:
     soup = render(ToggleViewConfig(tag_id="products", items=CARDS, view_switch=switch("grid", "table"), table=TABLE))
 
     assert [heading.get_text(strip=True) for heading in soup.find_all("h4")] == ["Lamp"]
-    assert soup.find("h3").get_text(strip=True) == "Chair"
+    assert found(soup.find("h3")).get_text(strip=True) == "Chair"
     assert soup.find("table") is None
 
 
 def test_grid_renders_own_items_with_the_item_template(tmp_path: Path) -> None:
     """Any objects work as items; the item template sees the item and the page context."""
     (tmp_path / "product_tile.html").write_text("{{ item.name }} for {{ customer }}", encoding="utf-8")
-    templates = [{**settings.TEMPLATES[0], "DIRS": [tmp_path, *settings.TEMPLATES[0].get("DIRS", [])]}]
+    templates = [{**settings.TEMPLATES[0], "DIRS": [tmp_path]}]
     config = ToggleViewConfig(
         tag_id="products",
         items=[{"name": "Lamp"}, {"name": "Chair"}],
@@ -90,14 +96,16 @@ def test_grid_renders_own_items_with_the_item_template(tmp_path: Path) -> None:
     with override_settings(TEMPLATES=templates):
         soup = render(config, customer="Ada")
 
-    assert soup.find(attrs={"data-toggle-view-content": True}).get_text(" ", strip=True) == "Lamp for Ada Chair for Ada"
+    assert (
+        found(soup.select_one("[data-toggle-view-content]")).get_text(" ", strip=True) == "Lamp for Ada Chair for Ada"
+    )
 
 
 def test_grid_uses_the_minimum_item_width() -> None:
     """min_item_width sets how narrow an item may get before the grid drops a column."""
     config = ToggleViewConfig(tag_id="products", items=CARDS, view_switch=switch("grid"), min_item_width="12rem")
 
-    grid = render(config).find(attrs={"data-toggle-view-content": True}).find("div")
+    grid = found(found(render(config).select_one("[data-toggle-view-content]")).find("div"))
     assert grid["style"] == "--item-min-width: 12rem"
 
 
@@ -117,7 +125,7 @@ def test_carousel_view_shows_the_items_in_a_carousel() -> None:
     """The carousel gets the same items and item template as the grid."""
     soup = render(ToggleViewConfig(tag_id="products", items=CARDS, view_switch=switch("carousel", "grid")))
 
-    carousel = soup.find(attrs={"data-insight-carousel": True})
+    carousel = soup.select_one("[data-insight-carousel]")
     assert carousel is not None
     assert [heading.get_text(strip=True) for heading in carousel.find_all(["h3", "h4"])] == ["Lamp", "Chair"]
 

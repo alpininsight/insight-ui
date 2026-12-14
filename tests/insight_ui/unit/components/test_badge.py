@@ -7,6 +7,8 @@ from bs4 import BeautifulSoup
 from django.template import Context, Template
 from insight_ui.configs import BadgeConfig, BadgeListConfig, HtmxConfig
 
+from tests.soup import found
+
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
     """Render a template string that uses insight_tags and parse the result."""
@@ -26,7 +28,7 @@ def test_badge_without_remove_request_has_no_button() -> None:
     """A plain badge stays a non-interactive label."""
     soup = render("{% badge label='New' %}")
 
-    assert soup.select_one(".badge").get_text(strip=True) == "New"
+    assert found(soup.select_one(".badge")).get_text(strip=True) == "New"
     assert soup.find("button") is None
 
 
@@ -36,7 +38,7 @@ def test_badge_remove_button_sends_request_on_click() -> None:
         label="Country: Germany",
         remove_htmx=HtmxConfig(request_url="?status=open", target="#results", push_url=True),
     )
-    button = render("{% badge config=config %}", {"config": config}).select_one(".badge button")
+    button = found(render("{% badge config=config %}", {"config": config}).select_one(".badge button"))
 
     assert button["type"] == "button"
     assert button["aria-label"] == "Remove: Country: Germany"
@@ -53,7 +55,7 @@ def test_badge_remove_label_can_be_customized() -> None:
     config = BadgeConfig(
         label="Germany", remove_label="Remove filter", remove_htmx=HtmxConfig(request_url="?", target="#results")
     )
-    button = render("{% badge config=config %}", {"config": config}).select_one(".badge button")
+    button = found(render("{% badge config=config %}", {"config": config}).select_one(".badge button"))
 
     assert button["aria-label"] == "Remove filter: Germany"
 
@@ -76,13 +78,16 @@ def test_badge_list_renders_badges_as_labelled_list() -> None:
     )
     soup = render("{% badge_list config %}", {"config": config})
 
-    container = soup.select_one("#active-filters")
+    container = found(soup.select_one("#active-filters"))
     assert container.has_attr("data-insight-badge-list")
-    badge_list = container.select_one("ul")
+    badge_list = found(container.select_one("ul"))
     assert badge_list["role"] == "list"
     assert badge_list["aria-label"] == "Active filters"
     items = badge_list.find_all("li", recursive=False)
-    assert [item.select_one("span").get_text(strip=True) for item in items] == ["Country: Germany", "Status: Open"]
+    assert [found(item.select_one("span")).get_text(strip=True) for item in items] == [
+        "Country: Germany",
+        "Status: Open",
+    ]
     assert all(item.select_one("button[data-insight-badge-remove]") for item in items)
 
 
@@ -110,6 +115,7 @@ def test_remove_all_button_is_opt_in_and_hidden_without_badges(has_items: bool) 
     button = render("{% badge_list config %}", {"config": config}).select_one("[data-insight-badge-clear-all]")
 
     if has_items:
+        assert button is not None
         assert button["type"] == "button"
         assert button.get_text(strip=True) == "Remove all filters"
         assert button["hx-get"] == "?"

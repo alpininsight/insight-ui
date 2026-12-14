@@ -2,11 +2,15 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Markdown fields render formatting but no raw HTML or unsafe URLs from plain strings."""
 
+from collections.abc import Callable
+
 import pytest
 from bs4 import BeautifulSoup
 from django.template import Context, Template
 from django.utils.safestring import mark_safe
 from insight_ui.configs import InfoboxConfig, PageHeaderConfig
+
+from tests.soup import found
 
 RAW_HTML = '<img src="x" onerror="alert(1)"> **Ada**'
 UNSAFE_LINKS = {
@@ -33,11 +37,13 @@ def render_page_header(description: str) -> BeautifulSoup:
     return render("{% page_header config=config %}", config=PageHeaderConfig(title="Title", description=description))
 
 
+type Renderer = Callable[[str], BeautifulSoup]
+
 RENDERERS = {"infobox.message": render_infobox, "page_header.description": render_page_header}
 
 
 @pytest.mark.parametrize("render_markdown", RENDERERS.values(), ids=RENDERERS.keys())
-def test_raw_html_in_plain_markdown_is_shown_as_text(render_markdown) -> None:  # noqa: ANN001
+def test_raw_html_in_plain_markdown_is_shown_as_text(render_markdown: Renderer) -> None:
     """Markdown formatting works, HTML tags from the text never become elements."""
     soup = render_markdown(RAW_HTML)
 
@@ -48,7 +54,7 @@ def test_raw_html_in_plain_markdown_is_shown_as_text(render_markdown) -> None:  
 
 @pytest.mark.parametrize("render_markdown", RENDERERS.values(), ids=RENDERERS.keys())
 @pytest.mark.parametrize("source", UNSAFE_LINKS.values(), ids=UNSAFE_LINKS.keys())
-def test_links_with_disallowed_schemes_lose_their_url(render_markdown, source: str) -> None:  # noqa: ANN001
+def test_links_with_disallowed_schemes_lose_their_url(render_markdown: Renderer, source: str) -> None:
     """A link to javascript: keeps its text but cannot be followed."""
     link = render_markdown(source).find("a", string="Open")
 
@@ -77,8 +83,8 @@ def test_image_with_disallowed_scheme_loses_its_source() -> None:
     """Images follow the image URL schemes of the configs."""
     soup = render_infobox("![Logo](javascript:alert(1)) ![Chart](/static/chart.png)")
 
-    assert not soup.find("img", alt="Logo").has_attr("src")
-    assert soup.find("img", alt="Chart")["src"] == "/static/chart.png"
+    assert not found(soup.find("img", alt="Logo")).has_attr("src")
+    assert found(soup.find("img", alt="Chart"))["src"] == "/static/chart.png"
 
 
 def test_safe_string_markdown_may_contain_html() -> None:

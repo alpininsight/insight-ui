@@ -6,6 +6,7 @@ from bs4 import BeautifulSoup
 from insight_ui.configs.layout import PageHeaderConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestPageHeader(TemplateTagsTestCase):
@@ -35,8 +36,8 @@ class TestPageHeader(TemplateTagsTestCase):
         headers are rendered on the page surface and therefore use the theme's heading token.
         """
         soup = self.render_page_header()
-        title = soup.find("h1").find("span")
-        classes = title.get("class", [])
+        title = found(found(soup.find("h1")).find("span"))
+        classes = title.get_attribute_list("class")
         assert "text-insight-headline" in classes
         assert "text-insight-primary-foreground" not in classes
         assert "text-insight-primary" not in classes

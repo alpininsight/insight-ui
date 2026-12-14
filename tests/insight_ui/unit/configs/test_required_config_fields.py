@@ -4,6 +4,7 @@
 
 from collections.abc import Callable
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 import pytest
 from django.core.paginator import Paginator
@@ -33,6 +34,12 @@ from insight_ui.configs import (
     UserMenuLinkConfig,
     WebSocketConfig,
 )
+
+if TYPE_CHECKING:
+    from _typeshed import DataclassInstance
+
+# Builds a valid config; the tests then copy it with an empty value.
+type BuildConfig = Callable[[], DataclassInstance]
 
 REQUIRED_FIELDS: list = [
     # Names and identifiers
@@ -110,7 +117,7 @@ REQUIRED_FIELDS: list = [
 
 @pytest.mark.parametrize(("build", "field_name"), REQUIRED_FIELDS)
 @pytest.mark.parametrize("empty", ["", None], ids=["empty-string", "none"])
-def test_required_field_rejects_empty_value(build: Callable[[], object], field_name: str, empty: str | None) -> None:
+def test_required_field_rejects_empty_value(build: BuildConfig, field_name: str, empty: str | None) -> None:
     """A valid config cannot be created or copied with an empty value in a field the component depends on."""
     config = build()
 

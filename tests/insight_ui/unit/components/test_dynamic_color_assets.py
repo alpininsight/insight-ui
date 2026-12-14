@@ -11,6 +11,7 @@ from django.template import Context, Template
 from insight_ui.configs import COLOR_TYPE_VALUES, ICON_COLOR_VALUES
 
 import insight_ui
+from tests.soup import found
 
 
 @pytest.fixture(scope="module")
@@ -29,7 +30,7 @@ def assert_color_rule(css: str, class_name: str, property_name: str, token: str)
 def test_icon_colors_have_built_css(color: str, built_css: str) -> None:
     """Cover every public icon color, including inheritance and text roles."""
     rendered = Template("{% load insight_tags %}{% icon name='check' color=color %}").render(Context({"color": color}))
-    classes = BeautifulSoup(rendered, "html.parser").span["class"]
+    classes = found(BeautifulSoup(rendered, "html.parser").span)["class"]
     if not color:
         assert not any(name.startswith("text-insight-") for name in classes)
         return
@@ -48,7 +49,7 @@ def test_corner_ribbon_colors_have_built_css(color: str, request_url: str, built
         "{% load insight_tags %}{% corner_ribbon text='Beta' color=color request_url=request_url %}"
     ).render(Context({"color": color, "request_url": request_url}))
     soup = BeautifulSoup(rendered, "html.parser")
-    ribbon = soup.find("a") if request_url else soup.select_one("[role='status'] div")
+    ribbon = found(soup.find("a") if request_url else soup.select_one("[role='status'] div"))
 
     assert f"control-{color}" in ribbon["class"]
     tone = re.search(rf"\.control-{color}\b[^{{]*{{([^}}]*)}}", built_css)

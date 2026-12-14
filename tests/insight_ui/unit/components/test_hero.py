@@ -34,7 +34,7 @@ class TestHero(TemplateTagsTestCase):
         soup = self.render_hero()
         subtitle = soup.find("p", string="A governed identity plane")
         assert subtitle is not None
-        classes = subtitle.get("class", [])
+        classes = subtitle.get_attribute_list("class")
         assert "text-insight-headline" in classes
         assert "text-insight-primary" not in classes
 

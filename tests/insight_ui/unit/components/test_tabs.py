@@ -7,6 +7,9 @@ from bs4 import BeautifulSoup
 from django.template import Context, Template, TemplateSyntaxError
 from insight_ui.configs import HtmxConfig, TabConfig, TabsConfig
 
+from tests.inputs import unchecked
+from tests.soup import found
+
 
 def render(body: str, context: dict | None = None) -> BeautifulSoup:
     """Render a template snippet with layout_tags loaded."""
@@ -16,7 +19,7 @@ def render(body: str, context: dict | None = None) -> BeautifulSoup:
 
 def tab_buttons(soup: BeautifulSoup) -> list:
     """Return the tab buttons in order."""
-    return soup.find_all(attrs={"role": "tab"})
+    return soup.select('[role="tab"]')
 
 
 STATIC = """
@@ -30,16 +33,16 @@ STATIC = """
 def test_tab_config_requires_request_url() -> None:
     """TabConfig requires request_url (config mode is HTMX-only)."""
     with pytest.raises(TypeError):
-        TabConfig(tag_id="general", title="General")  # type: ignore[call-arg]
+        unchecked(TabConfig, tag_id="general", title="General")
 
 
 def test_id_and_label_name_the_tab_group() -> None:
     """The tablist gets its accessible name, and the id identifies the group and its panels."""
     soup = render(STATIC)
 
-    assert soup.find(attrs={"data-insight-tabs": "install"}) is not None
-    assert soup.find(attrs={"role": "tablist"})["aria-label"] == "Installation"
-    assert soup.find(id="install-uv")["role"] == "tabpanel"
+    assert soup.select_one('[data-insight-tabs="install"]') is not None
+    assert found(soup.select_one('[role="tablist"]'))["aria-label"] == "Installation"
+    assert found(soup.find(id="install-uv"))["role"] == "tabpanel"
 
 
 def test_first_tab_is_active_by_default() -> None:
@@ -48,8 +51,8 @@ def test_first_tab_is_active_by_default() -> None:
     uv, pip = tab_buttons(soup)
 
     assert (uv["aria-selected"], pip["aria-selected"]) == ("true", "false")
-    assert "hidden" not in soup.find(id="install-uv").get("class", [])
-    assert "hidden" in soup.find(id="install-pip")["class"]
+    assert "hidden" not in found(soup.find(id="install-uv")).get_attribute_list("class")
+    assert "hidden" in found(soup.find(id="install-pip"))["class"]
 
 
 def test_only_one_tab_is_active_even_if_several_are_marked() -> None:
@@ -119,14 +122,14 @@ def test_tabs_can_come_from_a_loop_with_variables() -> None:
         ("de", "Deutsch"),
         ("en", "English"),
     ]
-    assert soup.find(attrs={"role": "tablist"})["aria-label"] == "Languages"
-    assert soup.find(id="langs-en").get_text(strip=True) == "Hi"
+    assert found(soup.select_one('[role="tablist"]'))["aria-label"] == "Languages"
+    assert found(soup.find(id="langs-en")).get_text(strip=True) == "Hi"
 
 
 def test_static_panels_are_labelled_by_their_tab() -> None:
     """Each panel is named by its tab and can receive focus."""
     soup = render(STATIC)
-    panel = soup.find(id="install-pip")
+    panel = found(soup.find(id="install-pip"))
 
     assert panel["aria-labelledby"] == "pip"
     assert panel["tabindex"] == "0"
@@ -152,7 +155,7 @@ def test_htmx_tabs_load_the_active_tab_and_label_the_panel() -> None:
         """
     )
     general, security = tab_buttons(soup)
-    panel = soup.find(id="settings-tab-content")
+    panel = found(soup.find(id="settings-tab-content"))
 
     assert general["hx-trigger"] == "load, click"
     assert not security.has_attr("hx-trigger")
@@ -216,7 +219,7 @@ def test_config_mode_renders_the_tabs_of_the_config() -> None:
     )
     soup = render('{% tabs config=config label="Account" %}{% endtabs %}', {"config": config})
 
-    assert soup.find(attrs={"role": "tablist"})["aria-label"] == "Account"
+    assert found(soup.select_one('[role="tablist"]'))["aria-label"] == "Account"
     assert [tab["aria-selected"] for tab in tab_buttons(soup)] == ["false", "true"]
 
 

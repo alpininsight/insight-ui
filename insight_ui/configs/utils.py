@@ -4,6 +4,7 @@
 
 import warnings
 from dataclasses import dataclass, field
+from typing import cast
 
 from django.utils.translation import gettext_lazy as _
 
@@ -498,8 +499,9 @@ class GeoMapConfig:
     datasets: list[GeoMapDatasetConfig] = field(
         default_factory=list, metadata={"doc": _("List of data layers to display.")}
     )
+    # The lazy translation renders like a str, as do the lazy texts callers pass to str fields.
     aria_label: str = field(
-        default=_("Interactive map"), metadata={"doc": _("Accessible label describing the map's purpose.")}
+        default=cast("str", _("Interactive map")), metadata={"doc": _("Accessible label describing the map's purpose.")}
     )
     tag_id: str = field(default="map", metadata={"doc": _("Unique ID of the map; give each map on a page its own.")})
 

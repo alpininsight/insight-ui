@@ -321,14 +321,7 @@ class Command(BaseCommand):
         svg_lines = svg.strip().split("\n")
 
         # Find minimum indentation of non-empty lines (excluding first line)
-        min_indent = float("inf")
-        for line in svg_lines[1:]:
-            if line.strip():
-                leading = len(line) - len(line.lstrip())
-                min_indent = min(min_indent, leading)
-
-        if min_indent == float("inf"):
-            min_indent = 0
+        min_indent = min((len(line) - len(line.lstrip()) for line in svg_lines[1:] if line.strip()), default=0)
 
         # Remove common indentation and apply new indentation
         result_lines = []

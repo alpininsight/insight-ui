@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Tests for the heading_level option of components with titles."""
 
+from collections.abc import Callable
+
 import pytest
 from bs4 import BeautifulSoup
 from django.core.paginator import Paginator
@@ -47,9 +49,9 @@ def headings(tag: str, config: object) -> list:
 
 
 @pytest.mark.parametrize(("tag", "build"), COMPONENTS)
-def test_titles_default_to_h3(tag: str, build: object) -> None:
+def test_titles_default_to_h3(tag: str, build: Callable[..., object]) -> None:
     """Without heading_level the output stays as before."""
-    found = headings(tag, build())  # type: ignore[operator]
+    found = headings(tag, build())
 
     assert found
     assert {h.name for h in found} == {"h3"}
@@ -57,10 +59,10 @@ def test_titles_default_to_h3(tag: str, build: object) -> None:
 
 @pytest.mark.parametrize(("tag", "build"), COMPONENTS)
 @pytest.mark.parametrize("level", HEADING_LEVEL_VALUES)
-def test_heading_level_sets_the_tag_but_not_the_look(tag: str, build: object, level: int) -> None:
+def test_heading_level_sets_the_tag_but_not_the_look(tag: str, build: Callable[..., object], level: int) -> None:
     """The level changes the element; the classes, and so the look, stay the same."""
-    default = headings(tag, build())  # type: ignore[operator]
-    configured = headings(tag, build(heading_level=level))  # type: ignore[operator]
+    default = headings(tag, build())
+    configured = headings(tag, build(heading_level=level))
 
     assert {h.name for h in configured} == {f"h{level}"}
     assert [h.get("class") for h in configured] == [h.get("class") for h in default]
@@ -68,10 +70,10 @@ def test_heading_level_sets_the_tag_but_not_the_look(tag: str, build: object, le
 
 @pytest.mark.parametrize(("tag", "build"), COMPONENTS)
 @pytest.mark.parametrize("level", [1, 7, 0])
-def test_invalid_heading_levels_are_rejected(tag: str, build: object, level: int) -> None:
+def test_invalid_heading_levels_are_rejected(tag: str, build: Callable[..., object], level: int) -> None:
     """h1 is reserved for the page title, and HTML has no h7."""
     with pytest.raises(ValueError, match=f"Invalid heading_level {level}"):
-        build(heading_level=level)  # type: ignore[operator]
+        build(heading_level=level)
 
 
 @pytest.mark.parametrize("tag", ["card", "app_card", "flip_card", "infinite_scroll"])

@@ -7,6 +7,7 @@ from django.utils.safestring import mark_safe
 from insight_ui.configs.list import TableConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 EDIT_BUTTON = mark_safe('<button class="btn btn-primary">Edit</button>')
 
@@ -16,7 +17,7 @@ class TestTable(TemplateTagsTestCase):
 
     def test_table_basic(self) -> None:
         """Test für grundlegende table Funktionalität."""
-        table = TableConfig(
+        config = TableConfig(
             headers=["Name", "E-Mail", "Status", "Actions"],
             rows=[
                 ["Max Mustermann", "max@example.com", "Active", EDIT_BUTTON],
@@ -30,17 +31,17 @@ class TestTable(TemplateTagsTestCase):
         {% load insight_tags %}
         {% table config=user_data %}
         """
-        rendered = self.render_template(template_string, context={"user_data": table})
+        rendered = self.render_template(template_string, context={"user_data": config})
         soup = BeautifulSoup(rendered, "html.parser")
 
-        table = soup.find("table")
+        table = found(soup.find("table"))
         assert table.find("caption") is not None
 
-        header_row = table.find("thead").find("tr")
+        header_row = found(found(table.find("thead")).find("tr"))
         headers = [th.get_text(strip=True) for th in header_row.find_all("th")]
         assert headers == ["Name", "E-Mail", "Status", "Actions"]
 
-        rows = table.find("tbody").find_all("tr")
+        rows = found(table.find("tbody")).find_all("tr")
         assert len(rows) == 3  # noqa: PLR2004
 
         first_row = [td.get_text(strip=True) for td in rows[0].find_all("td")]
@@ -53,4 +54,4 @@ class TestTable(TemplateTagsTestCase):
             {"c": TableConfig(headers=["Name"], rows=[], empty_text="No users found.")},
         )
 
-        assert BeautifulSoup(rendered, "html.parser").find("tbody").get_text(strip=True) == "No users found."
+        assert found(BeautifulSoup(rendered, "html.parser").find("tbody")).get_text(strip=True) == "No users found."

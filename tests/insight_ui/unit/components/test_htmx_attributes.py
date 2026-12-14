@@ -23,6 +23,7 @@ from insight_ui.configs import (
 )
 
 import insight_ui
+from tests.soup import attribute, found
 
 TEMPLATES = Path(insight_ui.__file__).parent / "templates"
 
@@ -47,8 +48,8 @@ def render(template: str, context: dict | None = None) -> BeautifulSoup:
 
 def attributes(arguments: str = "", htmx: HtmxConfig | None = FULL_CONFIG) -> dict[str, str]:
     """Render the HTMX attributes on a dummy element and return them."""
-    element = render(f"<div {{% htmx_attributes htmx {arguments} %}}></div>", {"htmx": htmx}).div
-    return dict(element.attrs)
+    element = found(render(f"<div {{% htmx_attributes htmx {arguments} %}}></div>", {"htmx": htmx}).div)
+    return {name: attribute(element, name) for name in element.attrs}
 
 
 # --- Renderer -----------------------------------------------------------
@@ -117,9 +118,9 @@ def test_global_loading_bar_falls_back_to_the_component_default(
 
 def test_values_are_escaped() -> None:
     """Config values cannot break out of the attribute."""
-    element = render(
-        "<div {% htmx_attributes htmx %}></div>", {"htmx": HtmxConfig(request_url='/x" onclick="alert(1)')}
-    ).div
+    element = found(
+        render("<div {% htmx_attributes htmx %}></div>", {"htmx": HtmxConfig(request_url='/x" onclick="alert(1)')}).div
+    )
 
     assert element["hx-get"] == '/x" onclick="alert(1)'
     assert not element.has_attr("onclick")
@@ -146,7 +147,7 @@ def test_templates_render_htmxs_only_through_the_renderer() -> None:
 
 def find_requesting_element(soup: BeautifulSoup) -> Tag:
     """Return the element that sends the HTMX request."""
-    return soup.find(lambda tag: any(name in tag.attrs for name in ("hx-get", "hx-post")))
+    return found(soup.find(lambda tag: any(name in tag.attrs for name in ("hx-get", "hx-post"))))
 
 
 @pytest.mark.parametrize(
@@ -185,7 +186,7 @@ def test_components_render_the_shared_request_options(template: str, context: di
 def test_link_button_requests_its_href() -> None:
     """A link button without its own HTMX URL requests the URL of the link, like the navigation links."""
     config = ButtonConfig(label="Docs", request_url="/docs/", htmx=HtmxConfig(target="#main"))
-    link = render("{% button config=c %}", {"c": config}).a
+    link = found(render("{% button config=c %}", {"c": config}).a)
 
     assert link["href"] == "/docs/"
     assert link["hx-get"] == "/docs/"
@@ -195,12 +196,14 @@ def test_button_without_trigger_uses_the_click_default() -> None:
     """Buttons no longer get trigger="submit" from the config, which never fired on a button."""
     button = render("{% button config=c %}", {"c": ButtonConfig(label="Load", htmx=HtmxConfig(request_url="/items/"))})
 
-    assert not button.find("button").has_attr("hx-trigger")
+    assert not found(button.find("button")).has_attr("hx-trigger")
 
 
 def test_form_fixes_its_trigger_and_indicator() -> None:
     """The form always submits on submit and shows only its own indicator."""
-    form = render("{% form config=c %}", {"c": FormConfig(tag_id="f", htmx=HtmxConfig(request_url="/save/"))}).form
+    form = found(
+        render("{% form config=c %}", {"c": FormConfig(tag_id="f", htmx=HtmxConfig(request_url="/save/"))}).form
+    )
 
     assert form["hx-trigger"] == "submit"
     assert form["hx-indicator"] == "find .htmx-indicator"

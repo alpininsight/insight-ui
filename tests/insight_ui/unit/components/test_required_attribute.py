@@ -6,6 +6,8 @@ import pytest
 from bs4 import BeautifulSoup
 from django.template import Context, Template
 
+from tests.soup import found
+
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
     """Render a template snippet with insight_tags loaded."""
@@ -29,7 +31,7 @@ def test_required_renders_the_native_attribute(tag: str, selector: str) -> None:
     """Browsers only validate required fields when the attribute is on the control."""
     soup = render(tag + " required=True %}", {"options": ["a", "b"]})
 
-    assert soup.select_one(selector).has_attr("required")
+    assert found(soup.select_one(selector)).has_attr("required")
 
 
 @pytest.mark.parametrize(("tag", "selector"), FIELDS)
@@ -37,7 +39,7 @@ def test_optional_fields_omit_the_attribute(tag: str, selector: str) -> None:
     """Without required=True the control stays optional."""
     soup = render(tag + " %}", {"options": ["a", "b"]})
 
-    assert not soup.select_one(selector).has_attr("required")
+    assert not found(soup.select_one(selector)).has_attr("required")
 
 
 def test_required_select_keeps_disabled_handling() -> None:
@@ -47,7 +49,7 @@ def test_required_select_keeps_disabled_handling() -> None:
         {"options": ["a"]},
     )
 
-    control = soup.select_one("select#f")
+    control = found(soup.select_one("select#f"))
     assert control.has_attr("required")
     assert control.has_attr("disabled")
 
@@ -92,5 +94,5 @@ def test_toggle_button_shows_no_marker_inside_the_button() -> None:
     """An asterisk inside a button-styled toggle would read as part of its label."""
     soup = render('{% toggle tag_id="f" name="f" label="Bold" required=True %}')
 
-    assert soup.select_one("input#f").has_attr("required")
-    assert "*" not in soup.select_one("label").get_text()
+    assert found(soup.select_one("input#f")).has_attr("required")
+    assert "*" not in found(soup.select_one("label")).get_text()

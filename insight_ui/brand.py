@@ -7,7 +7,7 @@ from dataclasses import replace
 from typing import Any, cast
 
 from insight_ui.config import get_config
-from insight_ui.configs import FooterDescriptionConfig, LogoConfig, NavbarBrandConfig
+from insight_ui.configs import BrandMarkConfig, FooterDescriptionConfig, LogoConfig, NavbarBrandConfig
 
 
 def get_brand_defaults() -> Mapping[str, Any]:
@@ -25,8 +25,8 @@ def get_brand_logo_config(*, height: str | None = None) -> LogoConfig | None:
         A ``LogoConfig`` or ``None`` if the brand deliberately disables the logo.
 
     """
-    brand = get_brand_defaults()
-    logo = brand.get("mark").logo
+    mark: BrandMarkConfig | None = get_brand_defaults().get("mark")
+    logo = mark.logo if mark else None
     if not logo:
         return None
 

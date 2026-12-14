@@ -3,6 +3,7 @@
 """Configuration classes for data display components."""
 
 from dataclasses import dataclass, field
+from typing import cast
 
 from django.core.paginator import Page
 from django.utils.translation import gettext_lazy as _
@@ -188,6 +189,7 @@ class TableConfig:
         default_factory=list, metadata={"doc": _("List of row data (each row is a list of cell values).")}
     )
     caption: str = field(default="", metadata={"doc": _("Optional table caption.")})
+    # The lazy translation renders like a str, as do the lazy texts callers pass to str fields.
     empty_text: str = field(
-        default=_("No data available."), metadata={"doc": _("Message shown when no data available.")}
+        default=cast("str", _("No data available.")), metadata={"doc": _("Message shown when no data available.")}
     )

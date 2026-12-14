@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from pytest_django.live_server_helper import LiveServer
 
 
 @pytest.fixture
@@ -36,6 +37,6 @@ def live_server_class() -> type[StaticLiveServerTestCase]:
 
 
 @pytest.fixture
-def live_server_url(live_server) -> None:  # noqa: ANN001
+def live_server_url(live_server: LiveServer) -> str:
     """Fixture für Live-Server-URL."""
     return live_server.url

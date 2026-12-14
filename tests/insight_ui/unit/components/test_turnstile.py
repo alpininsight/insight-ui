@@ -7,6 +7,9 @@ from bs4 import BeautifulSoup
 from django.template import Context, Template
 from insight_ui.configs import FormConfig, HtmxConfig, InputFieldConfig, TextareaConfig, TurnstileConfig
 
+from tests.inputs import unchecked
+from tests.soup import found
+
 
 def render(template: str, **context: object) -> BeautifulSoup:
     """Render an Insight UI template tag for assertions."""
@@ -46,7 +49,7 @@ def test_turnstile_tag_accepts_public_keyword_arguments_and_overrides_a_copy() -
     """The widget follows the shared config/keyword contract without changing its input config."""
     config = TurnstileConfig(site_key="public", theme="auto")
     soup = render('{% turnstile config=config theme="dark" action="contact" %}', config=config)
-    widget = soup.select_one("[data-insight-turnstile]")
+    widget = found(soup.select_one("[data-insight-turnstile]"))
 
     assert widget["data-theme"] == "dark"
     assert widget["data-action"] == "contact"
@@ -74,7 +77,7 @@ def test_protected_htmx_form_keeps_a_native_post_fallback(htmx_url: str, native_
         htmx=HtmxConfig(request_url=htmx_url, method="post"),
         turnstile=TurnstileConfig(site_key="public"),
     )
-    form = render("{% form config=config %}", config=config).find("form")
+    form = found(render("{% form config=config %}", config=config).find("form"))
     assert form["method"] == "post"
     assert form["action"] == expected_action
     if htmx_url:
@@ -113,7 +116,7 @@ def test_protected_form_preserves_field_configs_and_loading_indicator(show_loadi
 def test_turnstile_config_rejects_invalid_options(kwargs: dict[str, str], message: str) -> None:
     """Invalid vendor options fail before rendering the page."""
     with pytest.raises(ValueError, match=message):
-        TurnstileConfig(**kwargs)
+        unchecked(TurnstileConfig, **kwargs)
 
 
 def test_protected_form_rejects_get_method() -> None:

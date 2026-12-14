@@ -255,7 +255,7 @@ def fix_nested_quotes(content: str) -> str:  # noqa: C901
 
     """
 
-    def fix_template_tag(tag_match: re.Match) -> str:
+    def fix_template_tag(tag_match: re.Match[str]) -> str:
         """Replace double quotes with single quotes inside a template tag.
 
         Args:
@@ -421,7 +421,7 @@ def process_file(filepath: Path) -> bool:
     content = fix_nested_quotes(content)
 
     # Match class="..." attributes (handles multi-line with re.DOTALL)
-    def replace_class(match: re.Match) -> str:
+    def replace_class(match: re.Match[str]) -> str:
         """Replace callback for class attribute regex.
 
         Args:

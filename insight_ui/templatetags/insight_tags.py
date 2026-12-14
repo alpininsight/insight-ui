@@ -602,7 +602,7 @@ def button(
     download: bool | str | Unset = UNSET,
     on_click: str | Unset = UNSET,
     icon_name: str | Unset = UNSET,
-    icon_size: str | Unset = UNSET,
+    icon_size: Size | Unset = UNSET,
     icon_mirror_rtl: bool | Unset | None = UNSET,
     icon_end: bool | Unset = UNSET,
     icon_only: bool | Unset = UNSET,
@@ -1128,7 +1128,7 @@ def logo(
     url_dark: str | Unset | None = UNSET,
     alt: str | Unset | None = UNSET,
     icon_name: str | Unset | None = UNSET,
-    icon_size: str | Unset | None = UNSET,
+    icon_size: Size | Unset = UNSET,
     height: str | Unset | None = UNSET,
     width: str | Unset | None = UNSET,
 ) -> dict[str, Any]:
@@ -1336,7 +1336,7 @@ def badge(
     *,
     label: str | Unset = UNSET,
     icon_name: str | Unset = UNSET,
-    icon_size: str | Unset = UNSET,
+    icon_size: Size | Unset = UNSET,
     icon_mirror_rtl: bool | Unset | None = UNSET,
     icon_end: bool | Unset = UNSET,
     color: ColorType | Unset = UNSET,
@@ -1491,7 +1491,7 @@ def _infinite_scroll_context(
             loading_indicator_id=(config.htmx and config.htmx.loading_indicator_id) or f"#{config.tag_id}-more",
         )
     return {
-        **context.flatten(),
+        **cast("dict[str, Any]", context.flatten()),
         "infinite_scroll_config": config,
         "items": [
             {"item": item, "position": page.start_index() + offset} for offset, item in enumerate(page.object_list)

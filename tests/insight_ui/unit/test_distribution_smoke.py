@@ -198,7 +198,9 @@ def static_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Pat
 def test_assets_discovers_and_collects_all_files(static_fixture: tuple[Path, Path]) -> None:
     """The smoke checks actual files and invokes noninteractive collectstatic."""
     smoke.check_assets(*static_fixture)
-    management.call_command.assert_called_once_with("collectstatic", interactive=False, verbosity=0)
+    call_command = management.call_command
+    assert isinstance(call_command, Mock)
+    call_command.assert_called_once_with("collectstatic", interactive=False, verbosity=0)
 
 
 @pytest.mark.parametrize("failure", ["missing", "discovery", "uncollected", "corrupt"])

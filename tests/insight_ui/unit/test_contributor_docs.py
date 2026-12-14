@@ -17,6 +17,8 @@ from insight_ui.config import get_config
 from insight_ui.configs import ButtonConfig, FormConfig, TurnstileConfig
 from markdown import markdown
 
+from tests.soup import attribute, found
+
 ROOT = Path(__file__).resolve().parents[3]
 GUIDES = (
     "getting-started.md",
@@ -103,7 +105,7 @@ def test_readme_hero_uses_the_public_display_name() -> None:
         src=lambda value: value and urlsplit(value).path.endswith("/.github/assets/hero-title.svg"),
     )
     assert image is not None
-    assert urlsplit(image["src"]).query == "v=django-insight-ui"
+    assert urlsplit(attribute(image, "src")).query == "v=django-insight-ui"
     assert image["alt"] == label
     assert image["width"] == "600"
 
@@ -195,8 +197,8 @@ def test_documented_cdn_example_resolves_versioned_minified_assets(version: str)
         html = engines["django"].from_string(examples[0]).render({})
     soup = BeautifulSoup(html, "html.parser")
     prefix = "https://cdn.example.com/insight-ui/v1.2.3"
-    assert soup.link["href"] == f"{prefix}/css/tailwind.min.css"
-    assert soup.script["src"] == f"{prefix}/js/insight-ui-init.min.js"
+    assert found(soup.link)["href"] == f"{prefix}/css/tailwind.min.css"
+    assert found(soup.script)["src"] == f"{prefix}/js/insight-ui-init.min.js"
 
 
 def test_documented_design_tokens_exist_in_source() -> None:

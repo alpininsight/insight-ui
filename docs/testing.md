@@ -65,8 +65,8 @@ accessibility attributes, data attributes that drive behavior, and state changes
 Native link downloads also have a real-browser check, not a jsdom substitute:
 
 ```bash
-uv run --with playwright==1.64.0 python -m playwright install chromium
-uv run --with playwright==1.64.0 python -m tests.browser.button_download_smoke
+uv run --group browser python -m playwright install chromium
+uv run --group browser python -m tests.browser.button_download_smoke
 ```
 
 It renders the public tag, serves a local SVG and downloads it using Enter
@@ -85,6 +85,7 @@ uv sync --frozen --all-groups
 npm ci
 uv run ruff check --no-fix
 uv run ruff format --check
+uv run mypy
 uv run python -m django check --settings=tests.settings
 uv run pytest
 npm test
@@ -123,7 +124,7 @@ documentation checkout, CDN account or running cluster.
 | --- | --- |
 | Python 3.12, 3.13 and 3.14 | Locked dependencies, exported requirements, lint, formatting, Django system checks and package tests against Django 5.2, 6.0 and 6.1. |
 | JavaScript and static assets | Vitest/jsdom behavior tests and the package's existing static-build verification. No CDN upload. |
-| Contributor hygiene | The repository's public pre-commit hooks, with secret scanning performed once separately. |
+| Contributor hygiene | The repository's public pre-commit hooks, mypy included, with secret scanning performed once separately. |
 | Wheel and sdist | Both archives are inspected, installed separately outside the checkout, then checked for button and full-page rendering with strict manifest staticfiles. |
 | PR metadata | Conventional Commit title and branch routing, using read-only GitHub access and no source checkout. |
 

@@ -62,7 +62,7 @@ def check_metadata(raw: bytes) -> None:
             raise SystemExit(message)
     description = metadata.get_payload(decode=True)
     readme = (root / project["readme"]).read_text(encoding="utf-8")
-    if description is None or description.decode("utf-8").strip() != readme.strip():
+    if not isinstance(description, bytes) or description.decode("utf-8").strip() != readme.strip():
         message = "Built metadata Description differs from the reviewed README."
         raise SystemExit(message)
 
@@ -85,14 +85,14 @@ def check_archive(archive: Path) -> None:
     else:
         with tarfile.open(archive) as sdist:
             names = {PurePosixPath(*PurePosixPath(name).parts[1:]) for name in sdist.getnames()}
-            metadata_files = [
+            metadata_members = [
                 member
                 for member in sdist.getmembers()
                 if member.isfile()
                 and len(PurePosixPath(member.name).parts) == METADATA_PATH_DEPTH
                 and PurePosixPath(member.name).name == "PKG-INFO"
             ]
-            stream = sdist.extractfile(metadata_files[0]) if len(metadata_files) == 1 else None
+            stream = sdist.extractfile(metadata_members[0]) if len(metadata_members) == 1 else None
             metadata = stream.read() if stream is not None else None
     leaked = sorted(
         str(name)

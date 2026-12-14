@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Tests for config validation utilities."""
 
+from collections.abc import Callable
+
 import pytest
 from insight_ui.configs import (
     BUTTON_COLOR_VALUES,
@@ -24,7 +26,9 @@ from insight_ui.configs import (
     AlertConfig,
     BadgeConfig,
     BrandMarkConfig,
+    ButtonColor,
     ButtonConfig,
+    ButtonVariant,
     CornerRibbonConfig,
     GeoMapDatasetConfig,
     HtmxConfig,
@@ -36,6 +40,7 @@ from insight_ui.configs import (
     SliderConfig,
     StatusScreenConfig,
     StepperItemConfig,
+    StepStatus,
     validate_button_color,
     validate_button_variant,
     validate_color_type,
@@ -54,6 +59,8 @@ from insight_ui.configs import (
     validate_step_status,
     validate_toggle_view_type,
 )
+
+from tests.inputs import undeclared
 
 # =============================================================================
 # Size Validation
@@ -113,7 +120,7 @@ def test_icon_config_accepts_valid_size() -> None:
 def test_icon_config_rejects_invalid_size() -> None:
     """Test IconConfig raises ValueError for invalid size."""
     with pytest.raises(ValueError, match="Invalid size"):
-        IconConfig(name="home", size="huge")
+        IconConfig(name="home", size=undeclared("huge"))
 
 
 def test_icon_config_accepts_valid_icon_name() -> None:
@@ -147,7 +154,7 @@ def test_button_config_accepts_valid_size() -> None:
 def test_button_config_rejects_invalid_size() -> None:
     """Test ButtonConfig raises ValueError for invalid size."""
     with pytest.raises(ValueError, match="Invalid size"):
-        ButtonConfig(label="Test", size="tiny")
+        ButtonConfig(label="Test", size=undeclared("tiny"))
 
 
 def test_badge_config_accepts_valid_size() -> None:
@@ -160,7 +167,7 @@ def test_badge_config_accepts_valid_size() -> None:
 def test_badge_config_rejects_invalid_size() -> None:
     """Test BadgeConfig raises ValueError for invalid size."""
     with pytest.raises(ValueError, match="Invalid size"):
-        BadgeConfig(label="Test", size="xxxl")
+        BadgeConfig(label="Test", size=undeclared("xxxl"))
 
 
 def test_minimal_stepper_config_accepts_valid_icon_size() -> None:
@@ -173,7 +180,7 @@ def test_minimal_stepper_config_accepts_valid_icon_size() -> None:
 def test_minimal_stepper_config_rejects_invalid_icon_size() -> None:
     """Test MinimalStepperConfig raises ValueError for invalid icon_size."""
     with pytest.raises(ValueError, match="Invalid icon_size"):
-        MinimalStepperConfig(icon_size="medium")
+        MinimalStepperConfig(icon_size=undeclared("medium"))
 
 
 # --- Default size values ---------------------------------------------------
@@ -279,13 +286,13 @@ def test_icon_config_accepts_valid_color() -> None:
 def test_icon_config_rejects_invalid_color() -> None:
     """Test IconConfig raises ValueError for invalid color."""
     with pytest.raises(ValueError, match="Invalid color"):
-        IconConfig(name="home", color="invalid")
+        IconConfig(name="home", color=undeclared("invalid"))
 
 
 def test_icon_config_rejects_hex_color() -> None:
     """Test IconConfig rejects hex color codes (use tokens instead)."""
     with pytest.raises(ValueError, match="Invalid color"):
-        IconConfig(name="home", color="#4183EA")
+        IconConfig(name="home", color=undeclared("#4183EA"))
 
 
 def test_icon_config_default_color() -> None:
@@ -398,7 +405,7 @@ def test_button_config_defaults_to_solid_primary() -> None:
 
 @pytest.mark.parametrize("color", BUTTON_COLOR_VALUES)
 @pytest.mark.parametrize("variant", BUTTON_VARIANT_VALUES)
-def test_button_config_combines_every_color_and_variant(color: str, variant: str) -> None:
+def test_button_config_combines_every_color_and_variant(color: ButtonColor, variant: ButtonVariant) -> None:
     """Color and variant are independent."""
     config = ButtonConfig(label="Test", color=color, variant=variant)
     assert (config.color, config.variant) == (color, variant)
@@ -451,7 +458,7 @@ def test_badge_config_accepts_every_color_including_neutral() -> None:
 def test_badge_config_rejects_invalid_colors(color: str) -> None:
     """Link and light are button-only, disabled is the separate disabled field."""
     with pytest.raises(ValueError, match=f"Invalid color '{color}'"):
-        BadgeConfig(label="Test", color=color)
+        BadgeConfig(label="Test", color=undeclared(color))
 
 
 def test_corner_ribbon_config_default_color() -> None:
@@ -473,13 +480,13 @@ def test_corner_ribbon_config_accepts_valid_color() -> None:
 def test_corner_ribbon_config_rejects_invalid_color() -> None:
     """Test CornerRibbonConfig raises ValueError for invalid color."""
     with pytest.raises(ValueError, match="Invalid color"):
-        CornerRibbonConfig(text="Test", color="invalid")
+        CornerRibbonConfig(text="Test", color=undeclared("invalid"))
 
 
 def test_corner_ribbon_config_rejects_disabled_color() -> None:
     """Test CornerRibbonConfig rejects 'disabled' (not a color)."""
     with pytest.raises(ValueError, match="Invalid color 'disabled'"):
-        CornerRibbonConfig(text="Test", color="disabled")
+        CornerRibbonConfig(text="Test", color=undeclared("disabled"))
 
 
 # =============================================================================
@@ -534,12 +541,12 @@ def test_minimal_stepper_config_accepts_valid_current_step_status() -> None:
 def test_minimal_stepper_config_rejects_invalid_current_step_status() -> None:
     """Test MinimalStepperConfig raises ValueError for invalid current_step_status."""
     with pytest.raises(ValueError, match="Invalid current_step_status"):
-        MinimalStepperConfig(current_step_status="active")
+        MinimalStepperConfig(current_step_status=undeclared("active"))
 
 
 def test_minimal_stepper_config_accepts_valid_steps() -> None:
     """Test MinimalStepperConfig accepts valid steps list."""
-    steps = ["completed", "completed", "current", "pending", "pending"]
+    steps: list[StepStatus] = ["completed", "completed", "current", "pending", "pending"]
     config = MinimalStepperConfig(steps=steps)
     assert config.steps == steps
 
@@ -547,7 +554,7 @@ def test_minimal_stepper_config_accepts_valid_steps() -> None:
 def test_minimal_stepper_config_rejects_invalid_steps() -> None:
     """Test MinimalStepperConfig raises ValueError for invalid steps."""
     with pytest.raises(ValueError, match=r"Invalid steps\[2\]"):
-        MinimalStepperConfig(steps=["completed", "current", "invalid", "pending"])
+        MinimalStepperConfig(steps=["completed", "current", undeclared("invalid"), "pending"])
 
 
 def test_minimal_stepper_config_default_current_step_status() -> None:
@@ -567,13 +574,15 @@ def test_stepper_item_config_defaults_to_pending() -> None:
 def test_stepper_item_config_rejects_invalid_status() -> None:
     """Unknown step states fail with the field name."""
     with pytest.raises(ValueError, match="Invalid status 'error'"):
-        StepperItemConfig(title="Review", status="error")
+        StepperItemConfig(title="Review", status=undeclared("error"))
 
 
 # =============================================================================
 # Severity Validation (alert, infobox, status screen)
 # =============================================================================
 
+
+type SeverityBuilder = Callable[[str], AlertConfig | InfoboxConfig | StatusScreenConfig]
 
 SEVERITY_CONFIGS = [
     pytest.param(lambda severity: AlertConfig(severity=severity), id="alert"),
@@ -606,20 +615,20 @@ def test_validate_severity_points_from_danger_to_error() -> None:
 
 
 @pytest.mark.parametrize("build", SEVERITY_CONFIGS)
-def test_configs_accept_every_severity(build) -> None:  # noqa: ANN001
+def test_configs_accept_every_severity(build: SeverityBuilder) -> None:
     """Alert, infobox and status screen share one severity vocabulary."""
     for severity in SEVERITY_VALUES:
         assert build(severity).severity == severity
 
 
 @pytest.mark.parametrize("build", SEVERITY_CONFIGS)
-def test_configs_default_to_info(build) -> None:  # noqa: ANN001
+def test_configs_default_to_info(build: SeverityBuilder) -> None:
     """Without a severity, the message is informational."""
     assert build("info").severity == "info"
 
 
 @pytest.mark.parametrize("build", SEVERITY_CONFIGS)
-def test_configs_reject_danger_with_hint(build) -> None:  # noqa: ANN001
+def test_configs_reject_danger_with_hint(build: SeverityBuilder) -> None:
     """Passing the color name fails with a pointer to 'error'."""
     with pytest.raises(ValueError, match=r"Invalid severity 'danger'.*Use 'error'"):
         build("danger")
@@ -677,7 +686,7 @@ def test_button_config_accepts_valid_button_type() -> None:
 def test_button_config_rejects_invalid_button_type() -> None:
     """Test ButtonConfig raises ValueError for invalid button_type."""
     with pytest.raises(ValueError, match="Invalid button_type"):
-        ButtonConfig(label="Test", button_type="invalid")
+        ButtonConfig(label="Test", button_type=undeclared("invalid"))
 
 
 def test_button_config_default_button_type() -> None:
@@ -738,7 +747,7 @@ def test_corner_ribbon_config_accepts_valid_position() -> None:
 def test_corner_ribbon_config_rejects_invalid_position() -> None:
     """Test CornerRibbonConfig raises ValueError for invalid position."""
     with pytest.raises(ValueError, match="Invalid position"):
-        CornerRibbonConfig(text="Test", position="center")
+        CornerRibbonConfig(text="Test", position=undeclared("center"))
 
 
 def test_corner_ribbon_config_default_position() -> None:
@@ -799,7 +808,7 @@ def test_brand_mark_config_accepts_valid_logo_position() -> None:
 def test_brand_mark_config_rejects_invalid_logo_position() -> None:
     """Test BrandMarkConfig raises ValueError for invalid logo_position."""
     with pytest.raises(ValueError, match="Invalid logo_position"):
-        BrandMarkConfig(logo_position="middle")
+        BrandMarkConfig(logo_position=undeclared("middle"))
 
 
 def test_brand_mark_config_default_logo_position() -> None:
@@ -862,7 +871,7 @@ def test_query_builder_field_config_accepts_valid_type() -> None:
 def test_query_builder_field_config_rejects_invalid_type() -> None:
     """Test QueryBuilderFieldConfig raises ValueError for invalid type."""
     with pytest.raises(ValueError, match="Invalid type"):
-        QueryBuilderFieldConfig(field="test", label="Test", type="invalid", operations={"exact": "is"})
+        QueryBuilderFieldConfig(field="test", label="Test", type=undeclared("invalid"), operations={"exact": "is"})
 
 
 def test_query_builder_field_config_default_type() -> None:
@@ -947,7 +956,7 @@ def test_input_field_config_accepts_valid_input_type() -> None:
 def test_input_field_config_rejects_invalid_input_type() -> None:
     """Test InputFieldConfig raises ValueError for invalid input_type."""
     with pytest.raises(ValueError, match="Invalid input_type"):
-        InputFieldConfig(name="test_field", input_type="invalid")
+        InputFieldConfig(name="test_field", input_type=undeclared("invalid"))
 
 
 def test_input_field_config_default_input_type() -> None:
@@ -1018,7 +1027,7 @@ def test_htmx_config_accepts_valid_swap_method() -> None:
 def test_htmx_config_rejects_invalid_swap_method() -> None:
     """Test HtmxConfig raises ValueError for invalid swap_method."""
     with pytest.raises(ValueError, match="Invalid swap_method"):
-        HtmxConfig(swap_method="invalid")
+        HtmxConfig(swap_method=undeclared("invalid"))
 
 
 def test_htmx_config_default_swap_method() -> None:
@@ -1079,7 +1088,7 @@ def test_htmx_config_accepts_valid_method() -> None:
 def test_htmx_config_rejects_invalid_method() -> None:
     """Test HtmxConfig raises ValueError for invalid method."""
     with pytest.raises(ValueError, match="Invalid method"):
-        HtmxConfig(method="delete")
+        HtmxConfig(method=undeclared("delete"))
 
 
 def test_htmx_config_default_method() -> None:
@@ -1140,7 +1149,7 @@ def test_geo_map_dataset_config_accepts_valid_type() -> None:
 def test_geo_map_dataset_config_rejects_invalid_type() -> None:
     """Test GeoMapDatasetConfig raises ValueError for invalid type."""
     with pytest.raises(ValueError, match="Invalid type"):
-        GeoMapDatasetConfig(name="test", type="polygon")
+        GeoMapDatasetConfig(name="test", type=undeclared("polygon"))
 
 
 def test_geo_map_dataset_config_default_type() -> None:
@@ -1201,7 +1210,7 @@ def test_slider_config_accepts_valid_legend_mode() -> None:
 def test_slider_config_rejects_invalid_legend_mode() -> None:
     """Test SliderConfig raises ValueError for invalid legend_mode."""
     with pytest.raises(ValueError, match="Invalid legend_mode"):
-        SliderConfig(name="test_slider", legend_mode="hide")
+        SliderConfig(name="test_slider", legend_mode=undeclared("hide"))
 
 
 def test_slider_config_default_legend_mode() -> None:
