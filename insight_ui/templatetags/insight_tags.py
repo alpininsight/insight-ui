@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, is_dataclass, replace
+from dataclasses import asdict, replace
 from typing import TYPE_CHECKING, Any, Literal, cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -1281,37 +1281,17 @@ def geo_map(  # noqa: DOC101, DOC103, DOC201
 ) -> dict[str, Any]:
     """Render an integrated geographic map.
 
-    Everything the script needs goes through json_script, so marker texts can never end the script, and the
-    datasets may be GeoMapDatasetConfig objects or plain dicts.
+    Everything the script needs goes through json_script, so marker texts can never end the script.
     """
     config = build_config(GeoMapConfig, config, **{k: v for k, v in locals().items() if k != "config"})
     map_data = {
         "center": config.initial_coords,
         "zoom": config.initial_zoom,
-        "datasets": _plain_data(config.datasets),
+        "datasets": [asdict(dataset) for dataset in config.datasets],
         "tiles": get_config("map_tiles"),
         "labels": {"zoom_in": _("Zoom in"), "zoom_out": _("Zoom out"), "layers": _("Map layers")},
     }
     return {"map_config": config, "map_data": map_data, "map_data_id": f"{config.tag_id}-data"}
-
-
-def _plain_data(value: object) -> object:
-    """Turn config objects inside lists and dicts into dicts, so json_script can serialize them.
-
-    Args:
-        value: A config object, a list, tuple or dict that may contain them, or any other value.
-
-    Returns:
-        The value with config objects as dicts and tuples as lists; other values unchanged.
-
-    """
-    if is_dataclass(value) and not isinstance(value, type):
-        return asdict(value)
-    if isinstance(value, dict):
-        return {key: _plain_data(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_plain_data(item) for item in value]
-    return value
 
 
 @register.inclusion_tag("insight_ui/components/charts/bar_chart.html")

@@ -13,6 +13,7 @@ from insight_ui.configs.list import TableConfig
 from insight_ui.configs.types import (
     HeadingLevel,
     validate_heading_level,
+    validate_nested_configs,
     validate_not_empty,
     validate_toggle_view_type,
     validate_urls,
@@ -56,6 +57,7 @@ class CardConfig:
 
     def __post_init__(self) -> None:
         """Validate heading_level after initialization."""
+        validate_nested_configs(self)
         validate_heading_level(self.heading_level)
 
 
@@ -97,6 +99,7 @@ class AppCardConfig:
 
     def __post_init__(self) -> None:
         """Validate heading_level after initialization."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_heading_level(self.heading_level)
 
@@ -147,6 +150,7 @@ class FlipCardConfig:
 
     def __post_init__(self) -> None:
         """Validate heading_level after initialization."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_heading_level(self.heading_level)
 
@@ -361,6 +365,7 @@ class ToggleViewConfig:
                 or the table view has no table.
 
         """
+        validate_nested_configs(self)
         validate_not_empty(self, "tag_id", "item_template")
         views = [item.value for item in self.view_switch.items]
         if not views:

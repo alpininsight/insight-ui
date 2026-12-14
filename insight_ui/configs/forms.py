@@ -22,7 +22,7 @@ from insight_ui.configs.input import (
     TextareaConfig,
     ToggleConfig,
 )
-from insight_ui.configs.types import validate_urls
+from insight_ui.configs.types import validate_nested_configs, validate_urls
 
 # Field configs the form component can render, in the order they appear in error messages.
 type FormField = (
@@ -149,7 +149,7 @@ class FormConfig:
         metadata={"doc": _("Optional Turnstile widget; the host application must verify its token server-side.")},
     )
 
-    def __post_init__(self) -> None:
+    def __post_init__(self) -> None:  # noqa: DOC503
         """Validate the field configs and warn if request_url and htmx.request_url are both set.
 
         Raises:
@@ -158,16 +158,9 @@ class FormConfig:
                 submit via POST.
 
         """
+        validate_nested_configs(self)
         validate_urls(self)
-        for form_field in self.fields:
-            if not isinstance(form_field, FORM_FIELD_CONFIGS):
-                supported = ", ".join(config.__name__ for config in FORM_FIELD_CONFIGS)
-                raise TypeError(  # noqa: TRY003
-                    f"FormConfig fields must be one of {supported}; got {type(form_field).__name__}."
-                )
         if self.turnstile is not None:
-            if not isinstance(self.turnstile, TurnstileConfig):
-                raise TypeError("FormConfig turnstile must be a TurnstileConfig instance.")  # noqa: TRY003
             method = self.htmx.method if self.htmx else self.method
             if method.lower() != "post":
                 raise ValueError("Turnstile-protected forms must submit via POST.")  # noqa: TRY003

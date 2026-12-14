@@ -18,6 +18,7 @@ from insight_ui.configs.types import (
     Size,
     StepStatus,
     validate_heading_level,
+    validate_nested_configs,
     validate_not_empty,
     validate_size,
     validate_step_status,
@@ -53,6 +54,7 @@ class NavbarBrandConfig:
 
     def __post_init__(self) -> None:
         """Reject URL schemes the fields do not allow."""
+        validate_nested_configs(self)
         validate_urls(self)
 
 
@@ -110,6 +112,7 @@ class NavbarLinkConfig:
             ValueError: If a URL uses a scheme that is not allowed or external is set without request_url.
 
         """
+        validate_nested_configs(self)
         validate_urls(self)
         if self.external and not self.request_url:
             msg = f"NavbarLinkConfig '{self.text}': external only applies together with request_url."
@@ -154,6 +157,7 @@ class UserMenuLinkConfig:
 
     def __post_init__(self) -> None:
         """Reject empty values for fields that identify or locate the component."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "request_url")
 
@@ -191,6 +195,7 @@ class UserMenuConfig:
 
     def __post_init__(self) -> None:
         """Reject URL schemes the fields do not allow."""
+        validate_nested_configs(self)
         validate_urls(self)
 
 
@@ -253,6 +258,7 @@ class LoginScreenConfig:
 
     def __post_init__(self) -> None:
         """Reject URL schemes the fields do not allow."""
+        validate_nested_configs(self)
         validate_urls(self)
 
 
@@ -329,6 +335,10 @@ class NavbarConfig:
         default=False, metadata={"doc": _("Displays a button to switch between the light and dark theme of the page.")}
     )
 
+    def __post_init__(self) -> None:
+        """Require config instances in the fields that hold other configs."""
+        validate_nested_configs(self)
+
 
 @dataclass(kw_only=True)
 class SidebarItemConfig:
@@ -355,6 +365,7 @@ class SidebarItemConfig:
 
     def __post_init__(self) -> None:
         """Validate configuration and warn about potential issues."""
+        validate_nested_configs(self)
         validate_urls(self)
         if not self.request_url:
             warnings.warn(
@@ -396,6 +407,10 @@ class SidebarCategoryConfig:
     caption: str = field(metadata={"doc": _("Category header text.")})
     icon: IconConfig | None = field(default=None, metadata={"doc": _("Optional category icon.")})
     items: list[SidebarItemConfig] = field(default_factory=list, metadata={"doc": _("List of items in this category.")})
+
+    def __post_init__(self) -> None:
+        """Require config instances in the fields that hold other configs."""
+        validate_nested_configs(self)
 
 
 @dataclass(kw_only=True)
@@ -440,6 +455,10 @@ class SidebarDataConfig:
     categories: list[SidebarCategoryConfig] = field(
         default_factory=list, metadata={"doc": _("List of navigation categories.")}
     )
+
+    def __post_init__(self) -> None:
+        """Require config instances in the fields that hold other configs."""
+        validate_nested_configs(self)
 
 
 @dataclass(kw_only=True)
@@ -490,6 +509,10 @@ class SidebarConfig:
         metadata={"doc": _("Content for the navigation variant (only used with `sidebar_nav.html`).")},
     )
 
+    def __post_init__(self) -> None:
+        """Require config instances in the fields that hold other configs."""
+        validate_nested_configs(self)
+
 
 @dataclass(kw_only=True)
 class FooterDescriptionConfig:
@@ -516,6 +539,10 @@ class FooterDescriptionConfig:
     logo: LogoConfig | None = field(
         default=None, metadata={"doc": _("Optional image displayed below the description text.")}
     )
+
+    def __post_init__(self) -> None:
+        """Require config instances in the fields that hold other configs."""
+        validate_nested_configs(self)
 
 
 @dataclass(kw_only=True)
@@ -617,6 +644,10 @@ class FooterConfig:
     )
     version: str = field(default="", metadata={"doc": _("Information about the current version.")})
 
+    def __post_init__(self) -> None:
+        """Require config instances in the fields that hold other configs."""
+        validate_nested_configs(self)
+
 
 @dataclass(kw_only=True)
 class BreadcrumbItemConfig:
@@ -639,6 +670,7 @@ class BreadcrumbItemConfig:
 
     def __post_init__(self) -> None:
         """Require a label and reject URL schemes the fields do not allow."""
+        validate_nested_configs(self)
         if not isinstance(self.text, Promise):
             validate_not_empty(self, "text")
         validate_urls(self)
@@ -675,6 +707,7 @@ class BreadcrumbsConfig:
 
     def __post_init__(self) -> None:
         """Require a URL on every item before the last one; the last item is the current page."""
+        validate_nested_configs(self)
         self.validate_items()
 
     def validate_items(self, *, resolve_lazy: bool = False) -> None:
@@ -749,6 +782,10 @@ class StepperConfig:
         """
 
     items: list[StepperItemConfig] = field(default_factory=list, metadata={"doc": _("List of step configurations.")})
+
+    def __post_init__(self) -> None:
+        """Require config instances in the fields that hold other configs."""
+        validate_nested_configs(self)
 
 
 @dataclass(kw_only=True)
@@ -842,6 +879,10 @@ class BulletPointListConfig:
         default=None, metadata={"doc": _("Optional HTMX configuration for AJAX navigation.")}
     )
 
+    def __post_init__(self) -> None:
+        """Require config instances in the fields that hold other configs."""
+        validate_nested_configs(self)
+
 
 @dataclass(kw_only=True)
 class AccordionItemConfig:
@@ -895,6 +936,7 @@ class AccordionConfig:
 
     def __post_init__(self) -> None:
         """Reject an empty tag_id and validate heading_level."""
+        validate_nested_configs(self)
         validate_not_empty(self, "tag_id")
         validate_heading_level(self.heading_level)
 
@@ -968,6 +1010,7 @@ class TabsConfig:
             ValueError: If tabs is empty.
 
         """
+        validate_nested_configs(self)
         if not self.tabs:
             raise ValueError(f"TabsConfig {self.tag_id} needs at least one tab.")  # noqa: TRY003
         if any(tab.active for tab in self.tabs):

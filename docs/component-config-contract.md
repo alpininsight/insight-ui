@@ -76,6 +76,11 @@ after `if title is not UNSET:` a type checker treats `title` as `str`, which is
 what a Config field or a nested Config such as `IconConfig` expects. Compare
 with `is`.
 
+A Config whose fields hold other Configs calls `validate_nested_configs(self)`
+first in its `__post_init__`, as Core's Configs do. It reads the annotations and
+raises `TypeError` for a dict or any other value that is not an instance of the
+annotated Config, so the nested Config's own validation cannot be skipped.
+
 The presence of a Config class does **not** prove that its tag accepts
 `config=`. Document that calling form only after the corresponding package
 implements and tests it. An export relocation does not itself implement a new
