@@ -9,8 +9,6 @@ from django.template import Context, Template
 from insight_ui.configs import BreadcrumbItemConfig, IconConfig, PaginationConfig, StepperConfig, StepperItemConfig
 from insight_ui.configs.base import DIRECTIONAL_ICON_NAMES
 
-from tests.soup import found
-
 MIRROR = "rtl:-scale-x-100"
 
 
@@ -95,9 +93,7 @@ def test_former_special_cases_render_one_mirrored_icon(body: str) -> None:
 def test_stepper_connector_is_mirrored_not_rotated() -> None:
     """The arrow between steps flips horizontally only, like the directional icons."""
     config = StepperConfig(items=[StepperItemConfig(title="Address"), StepperItemConfig(title="Review")])
-    connector = found(
-        found(render("{% stepper config %}", {"config": config}).find("li", attrs={"aria-hidden": "true"})).find("svg")
-    )
+    connector = render("{% stepper config %}", {"config": config}).find("li", attrs={"aria-hidden": "true"}).find("svg")
 
     assert MIRROR in connector["class"]
     assert "rtl:rotate-180" not in connector["class"]

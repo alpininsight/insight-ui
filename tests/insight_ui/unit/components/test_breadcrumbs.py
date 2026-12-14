@@ -4,19 +4,18 @@
 
 import subprocess
 import sys
-from typing import ClassVar, cast
+from types import ModuleType
 
 import pytest
 from bs4 import BeautifulSoup
 from django.http import HttpResponse
 from django.template import Context, Template
 from django.test import override_settings
-from django.urls import URLPattern, clear_url_caches, path, reverse_lazy
+from django.urls import clear_url_caches, path, reverse_lazy
 from django.utils.functional import lazy
 from insight_ui.configs import BreadcrumbItemConfig, BreadcrumbsConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
-from tests.soup import found
 
 
 class TestBreadcrumbs(TemplateTagsTestCase):
@@ -38,14 +37,10 @@ class TestBreadcrumbs(TemplateTagsTestCase):
         """The trail is an ordered list inside a nav landmark named Breadcrumb."""
         soup = self.render_trail()
 
-        nav = found(soup.find("nav"))
+        nav = soup.find("nav")
         assert nav["aria-label"] == "Breadcrumb"
         assert not nav.has_attr("role")
-        assert [li.get_text(strip=True) for li in found(nav.find("ol")).find_all("li")] == [
-            "Home",
-            "Products",
-            "Laptops",
-        ]
+        assert [li.get_text(strip=True) for li in nav.find("ol").find_all("li")] == ["Home", "Products", "Laptops"]
         assert nav.find("ul") is None
 
     def test_only_the_last_item_is_the_current_page(self) -> None:
@@ -56,7 +51,7 @@ class TestBreadcrumbs(TemplateTagsTestCase):
             ("Home", "/"),
             ("Products", "/products/"),
         ]
-        current = soup.select("[aria-current]")
+        current = soup.find_all(attrs={"aria-current": True})
         assert [element.get_text(strip=True) for element in current] == ["Laptops"]
         assert current[0]["aria-current"] == "page"
 
@@ -85,26 +80,21 @@ def test_items_need_a_label() -> None:
 
 def test_trail_can_be_configured_before_urlconf_population() -> None:
     """A class-level trail may use reverse_lazy before the application URLs are loaded."""
-
-    class Urls:
-        """The URL patterns, which do not exist yet when the config is created."""
-
-        urlpatterns: ClassVar[list[URLPattern]] = []
-
-    with override_settings(ROOT_URLCONF=Urls):
+    urlconf = ModuleType("breadcrumb_lazy_urls")
+    urlconf.urlpatterns = []
+    with override_settings(ROOT_URLCONF=urlconf):
         config = BreadcrumbsConfig(
             items=[
-                # The lazy URL resolves at render time; the field accepts it like a str.
-                BreadcrumbItemConfig(text="Home", request_url=cast("str", reverse_lazy("home"))),
+                BreadcrumbItemConfig(text="Home", request_url=reverse_lazy("home")),
                 BreadcrumbItemConfig(text="Now"),
             ]
         )
-        Urls.urlpatterns = [path("home/", lambda _request: HttpResponse("home"), name="home")]
+        urlconf.urlpatterns = [path("home/", lambda _request: HttpResponse("home"), name="home")]
         clear_url_caches()
         rendered = Template("{% load insight_tags %}{% breadcrumbs config=config %}").render(
             Context({"config": config})
         )
-        assert found(BeautifulSoup(rendered, "html.parser").find("a"))["href"] == "/home/"
+        assert BeautifulSoup(rendered, "html.parser").find("a")["href"] == "/home/"
     clear_url_caches()
 
 

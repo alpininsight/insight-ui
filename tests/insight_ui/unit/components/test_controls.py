@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Tests for the color, selection state and icon-only option of toggle, switch, radio block, slider and dropdown."""
 
-from collections.abc import Callable
-
 import pytest
 from bs4 import BeautifulSoup, Tag
 from django.template import Context, Template
@@ -17,9 +15,6 @@ from insight_ui.configs import (
     SliderConfig,
     ToggleConfig,
 )
-
-from tests.inputs import undeclared
-from tests.soup import found
 
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
@@ -57,22 +52,22 @@ def test_controls_default_to_primary(tag: str) -> None:
 @pytest.mark.parametrize(
     "config",
     [
-        lambda: ToggleConfig(name="t", color=undeclared("neutral")),
-        lambda: RadioBlockConfig(name="v", items=ITEMS, color=undeclared("neutral")),
-        lambda: SliderConfig(name="s", color=undeclared("neutral")),
-        lambda: DropdownConfig(tag_id="d", title="Menu", color=undeclared("neutral")),
+        lambda: ToggleConfig(name="t", color="neutral"),
+        lambda: RadioBlockConfig(name="v", items=ITEMS, color="neutral"),
+        lambda: SliderConfig(name="s", color="neutral"),
+        lambda: DropdownConfig(tag_id="d", title="Menu", color="neutral"),
     ],
 )
-def test_unknown_colors_are_rejected(config: Callable[[], object]) -> None:
+def test_unknown_colors_are_rejected(config: object) -> None:
     """The controls accept the button colors only."""
     with pytest.raises(ValueError, match="neutral"):
-        config()
+        config()  # type: ignore[operator]
 
 
 def control_and_label(soup: BeautifulSoup, input_id: str) -> tuple[Tag, Tag]:
     """Return an input and the element right after it, which shows its state."""
-    control = found(soup.find(id=input_id))
-    return control, found(control.find_next_sibling())
+    control = soup.find(id=input_id)
+    return control, control.find_next_sibling()
 
 
 def test_toggle_state_comes_from_its_checkbox() -> None:
@@ -106,7 +101,7 @@ def test_switch_track_follows_its_checkbox_and_is_hidden() -> None:
     soup = render('{% toggle tag_id="dark" name="dark" label="Dark mode" switch=True checked=True %}')
     control, track = control_and_label(soup, "dark")
 
-    assert found(control.find_parent("label")).get_text(strip=True) == "Dark mode"
+    assert control.find_parent("label").get_text(strip=True) == "Dark mode"
     assert "switch-track" in track["class"]
     assert track["aria-hidden"] == "true"
 
@@ -120,14 +115,14 @@ def test_icon_only_toggle_names_the_checkbox_with_its_label() -> None:
     control, label = control_and_label(soup, "bold")
 
     assert label["for"] == "bold"
-    assert found(label.select_one(".sr-only")).get_text(strip=True) == "Bold"
+    assert label.select_one(".sr-only").get_text(strip=True) == "Bold"
     assert control["data-insight-tooltip"] == "Bold"
     assert label.find("svg") is not None
 
 
 def test_toggle_with_text_has_no_tooltip() -> None:
     """A visible label needs no tooltip."""
-    control = found(render('{% toggle tag_id="bold" name="bold" label="Bold" %}').find(id="bold"))
+    control = render('{% toggle tag_id="bold" name="bold" label="Bold" %}').find(id="bold")
 
     assert not control.has_attr("data-insight-tooltip")
 
@@ -149,7 +144,7 @@ def test_icon_only_toggle_needs_an_icon_and_a_label(arguments: dict, message: st
 def test_dropdown_passes_color_and_variant_to_its_button() -> None:
     """The trigger is a regular button in the configured look."""
     config = DropdownConfig(tag_id="actions", title="Actions", color="danger", variant="outline")
-    button = found(render("{% dropdown config %}", {"config": config}).find("button"))
+    button = render("{% dropdown config %}", {"config": config}).find("button")
 
     assert {"btn-outline", "btn-danger"} <= set(button["class"])
 
@@ -157,7 +152,7 @@ def test_dropdown_passes_color_and_variant_to_its_button() -> None:
 def test_dropdown_rejects_unknown_variants() -> None:
     """Variants are the button variants."""
     with pytest.raises(ValueError, match="variant"):
-        DropdownConfig(tag_id="actions", title="Actions", variant=undeclared("ghost"))
+        DropdownConfig(tag_id="actions", title="Actions", variant="ghost")  # type: ignore[arg-type]
 
 
 # Tag call of each control that has a variant, and the element that carries the choice classes.
@@ -173,13 +168,13 @@ def test_variant_selects_the_choice_class(tag: str, selector: str, variant: str)
     """The variant parameter maps to the choice class that builds the look."""
     soup = render(f'{tag} variant="{variant}" %}}', {"items": ITEMS})
 
-    assert f"choice-{variant}" in found(soup.select_one(selector))["class"]
+    assert f"choice-{variant}" in soup.select_one(selector)["class"]
 
 
 @pytest.mark.parametrize(("tag", "selector"), VARIANT_CONTROLS)
 def test_controls_default_to_the_neutral_variant(tag: str, selector: str) -> None:
     """Without a variant toggle buttons and radio blocks are neutral."""
-    assert "choice-neutral" in found(render(tag + " %}", {"items": ITEMS}).select_one(selector))["class"]
+    assert "choice-neutral" in render(tag + " %}", {"items": ITEMS}).select_one(selector)["class"]
 
 
 @pytest.mark.parametrize("variant", CONTROL_VARIANT_VALUES)
@@ -193,25 +188,25 @@ def test_radio_block_variant_selects_the_group_class(variant: str) -> None:
 @pytest.mark.parametrize(
     "config",
     [
-        lambda: ToggleConfig(name="t", variant=undeclared("solid")),
-        lambda: RadioBlockConfig(name="v", items=ITEMS, variant=undeclared("solid")),
+        lambda: ToggleConfig(name="t", variant="solid"),
+        lambda: RadioBlockConfig(name="v", items=ITEMS, variant="solid"),
     ],
 )
-def test_unknown_variants_are_rejected(config: Callable[[], object]) -> None:
+def test_unknown_variants_are_rejected(config: object) -> None:
     """Toggle buttons and radio blocks accept the control variants only."""
     with pytest.raises(ValueError, match="solid"):
-        config()
+        config()  # type: ignore[operator]
 
 
 def test_radio_block_option_text_is_read_once() -> None:
     """The semibold width is reserved from an attribute, so the label text is not duplicated."""
-    label = found(render('{% radio_block name="view" items=items %}', {"items": ITEMS}).find("label"))
+    label = render('{% radio_block name="view" items=items %}', {"items": ITEMS}).find("label")
 
     assert label.get_text(strip=True) == "A"
 
 
 def test_toggle_text_is_read_once() -> None:
     """The toggle reserves its semibold width the same way."""
-    label = found(render('{% toggle tag_id="t" name="t" label="Bold" %}').find("label"))
+    label = render('{% toggle tag_id="t" name="t" label="Bold" %}').find("label")
 
     assert label.get_text(strip=True) == "Bold"

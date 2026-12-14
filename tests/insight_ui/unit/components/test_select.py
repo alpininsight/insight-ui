@@ -7,7 +7,6 @@ from bs4 import BeautifulSoup
 from insight_ui.configs import SelectConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
-from tests.soup import found
 
 # TODO: Implement tests for Select component  # noqa: TD002, TD003
 
@@ -42,7 +41,7 @@ class TestSelect(TemplateTagsTestCase):
         rendered = self.render_template("{% load insight_tags %}{% select config %}", {"config": config})
         soup = BeautifulSoup(rendered, "html.parser")
 
-        select = found(soup.find("select"))
-        label = found(soup.find("label"))
+        select = soup.find("select")
+        label = soup.find("label")
         assert select["id"] == "country"
         assert label["for"] == "country"

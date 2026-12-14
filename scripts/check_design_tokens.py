@@ -54,9 +54,9 @@ class TokenConfig:
     """
 
     name: str
-    pattern: re.Pattern[str]
+    pattern: re.Pattern
     suggestions: dict[str, str] = field(default_factory=dict)
-    whitelist: set[re.Pattern[str]] = field(default_factory=set)
+    whitelist: set[str] = field(default_factory=set)
 
 
 # State/responsive prefixes that may come before utility classes

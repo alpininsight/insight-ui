@@ -5,7 +5,6 @@
 import pytest
 from insight_ui.configs import DropdownConfig, DropdownItemConfig, HtmxConfig
 
-from tests.inputs import unchecked
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
 
 
@@ -15,7 +14,7 @@ class TestDropdown(TemplateTagsTestCase):
     def test_dropdown_item_config_requires_request_url(self) -> None:
         """DropdownItemConfig requires request_url (avoids dead '#' links)."""
         with pytest.raises(TypeError):
-            unchecked(DropdownItemConfig, text="Profile")
+            DropdownItemConfig(text="Profile")  # type: ignore[call-arg]
 
     def test_dropdown_item_with_htmx(self) -> None:
         """DropdownItemConfig accepts optional htmx configuration."""

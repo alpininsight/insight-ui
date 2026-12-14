@@ -62,8 +62,7 @@ def _failures(payload: dict) -> list[str]:
         text=True,
         timeout=10,
     )
-    messages: list[str] = json.loads(result.stdout)
-    return messages
+    return json.loads(result.stdout)
 
 
 @pytest.mark.parametrize(("base", "head"), [("develop", "fix/icon"), ("main", "develop")])

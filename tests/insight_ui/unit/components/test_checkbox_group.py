@@ -7,7 +7,6 @@ from bs4 import BeautifulSoup
 from insight_ui.configs.input import CheckboxGroupConfig, CheckboxItemConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
-from tests.soup import found
 
 
 class TestCheckboxGroup(TemplateTagsTestCase):
@@ -40,11 +39,11 @@ class TestCheckboxGroup(TemplateTagsTestCase):
         rendered = self.render_template(template_string, {"checkbox_config": checkbox_context})
         soup = BeautifulSoup(rendered, "html.parser")
 
-        wrapper = found(soup.find("fieldset", {"data-insight-checkbox-group": True}))
+        wrapper = soup.find("fieldset", {"data-insight-checkbox-group": True})
         assert wrapper["data-minimum-checked"] == "1"
 
         # Check label (legend element for accessibility)
-        legend = found(wrapper.find("legend"))
+        legend = wrapper.find("legend")
         assert legend.text == "Choose languages: (max. 3)"
 
         # Check count of checkboxes

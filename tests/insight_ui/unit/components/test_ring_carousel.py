@@ -8,7 +8,6 @@ from django.test import override_settings
 from insight_ui.configs import CardConfig, RingCarouselConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
-from tests.soup import found
 
 CUSTOM_ITEM_TEMPLATES = [
     {
@@ -52,7 +51,7 @@ class TestRingCarousel(TemplateTagsTestCase):
     def test_custom_item_template_gets_item_and_page_context(self) -> None:
         """Own content is rendered with the item template, which also sees the variables of the page."""
         config = RingCarouselConfig(tag_id="ring", items=[{"name": "Lamp"}], item_template="shop/product_slide.html")
-        product = found(self.render_carousel(config, customer="Ada").select_one(".ring-carousel-front .product"))
+        product = self.render_carousel(config, customer="Ada").select_one(".ring-carousel-front .product")
 
         assert product.get_text() == "Lamp for Ada"
 
@@ -60,7 +59,7 @@ class TestRingCarousel(TemplateTagsTestCase):
         """The carousel is a named region and every item names its position."""
         config = RingCarouselConfig(tag_id="ring", items=cards("A", "B"), label="Products")
         soup = self.render_carousel(config)
-        region = found(soup.select_one("[data-insight-ring-carousel]"))
+        region = soup.select_one("[data-insight-ring-carousel]")
 
         assert region["id"] == "ring"
         assert region["role"] == "region"
@@ -69,16 +68,14 @@ class TestRingCarousel(TemplateTagsTestCase):
 
     def test_unlabelled_carousel_gets_a_default_name(self) -> None:
         """A carousel without label still has an accessible name."""
-        region = found(
-            self.render_carousel(RingCarouselConfig(tag_id="ring")).select_one("[data-insight-ring-carousel]")
-        )
+        region = self.render_carousel(RingCarouselConfig(tag_id="ring")).select_one("[data-insight-ring-carousel]")
 
         assert region["aria-label"] == "Ring carousel"
 
     def test_back_of_an_item_is_hidden_from_screen_readers(self) -> None:
         """The solid back is decoration only."""
-        back = found(
-            self.render_carousel(RingCarouselConfig(tag_id="ring", items=cards("A"))).select_one(".ring-carousel-back")
+        back = self.render_carousel(RingCarouselConfig(tag_id="ring", items=cards("A"))).select_one(
+            ".ring-carousel-back"
         )
 
         assert back["aria-hidden"] == "true"
@@ -86,7 +83,7 @@ class TestRingCarousel(TemplateTagsTestCase):
     def test_ring_options_are_passed_to_the_script(self) -> None:
         """The script reads tilt and camera mode from data attributes; the duration drives the transitions."""
         config = RingCarouselConfig(tag_id="ring", items=cards("A"), tilt=15, face_camera=True, duration=800)
-        region = found(self.render_carousel(config).select_one("[data-insight-ring-carousel]"))
+        region = self.render_carousel(config).select_one("[data-insight-ring-carousel]")
 
         assert region["data-tilt"] == "15"
         assert region["data-face-camera"] == "true"
@@ -99,14 +96,14 @@ class TestRingCarousel(TemplateTagsTestCase):
 
         assert single.select_one(".ring-carousel-next") is None
         assert several.select_one(".ring-carousel-next") is not None
-        assert found(several.select_one("[data-ring-carousel-status]"))["aria-live"] == "polite"
+        assert several.select_one("[data-ring-carousel-status]")["aria-live"] == "polite"
 
     def test_items_can_be_passed_as_tag_argument(self) -> None:
         """Items can be passed directly to the tag without a config."""
         rendered = self.render_template(
             '{% load insight_tags %}{% ring_carousel tag_id="ring" items=cards %}', {"cards": cards("Solo")}
         )
-        front = found(BeautifulSoup(rendered, "html.parser").select_one(".ring-carousel-front"))
+        front = BeautifulSoup(rendered, "html.parser").select_one(".ring-carousel-front")
 
         assert front.get_text(strip=True) == "Solo"
 

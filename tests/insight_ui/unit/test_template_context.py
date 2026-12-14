@@ -8,13 +8,11 @@ provide is always empty. Such typos fail silently (e.g. ``as_row`` instead of
 """
 
 import ast
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
-from typing import Any
 
 import pytest
-from django.template import Engine, Node, NodeList, engines
-from django.template.backends.django import DjangoTemplates
+from django.template import Node, NodeList, engines
 from django.template.base import FilterExpression, TokenType, Variable
 from django.template.defaulttags import ForNode, IfNode, TemplateLiteral, WithNode
 from django.template.loader_tags import BlockNode, ExtendsNode, IncludeNode
@@ -49,10 +47,7 @@ def inclusion_tags() -> dict[str, tuple[str, set[str]]]:
     for function in functions.values():
         for decorator in function.decorator_list:
             if isinstance(decorator, ast.Call) and getattr(decorator.func, "attr", "") == "inclusion_tag":
-                template = decorator.args[0]
-                assert isinstance(template, ast.Constant), f"{function.name} must name its template as a literal"
-                assert isinstance(template.value, str), f"{function.name} must name its template as a literal"
-                result[template.value] = (function.name, returned_keys(function, functions))
+                result[decorator.args[0].value] = (function.name, returned_keys(function, functions))
     return result
 
 
@@ -68,7 +63,7 @@ def returned_keys(function: ast.FunctionDef, functions: dict[str, ast.FunctionDe
             keys |= returned_keys(functions[value.func.id], functions)
             continue
         assert isinstance(value, ast.Dict), f"{function.name} must return a dict literal or a helper that does"
-        keys |= {key.value for key in value.keys if isinstance(key, ast.Constant) and isinstance(key.value, str)}
+        keys |= {key.value for key in value.keys if isinstance(key, ast.Constant)}
     return keys
 
 
@@ -119,16 +114,9 @@ def read(expressions: Iterable[object], defined: set[str]) -> Iterator[str]:
         yield from (name for name in expression_names(expression) if name not in defined)
 
 
-def django_engine() -> Engine:
-    """Return the engine of the Django template backend."""
-    backend = engines["django"]
-    assert isinstance(backend, DjangoTemplates)
-    return backend.engine
-
-
 def template_nodes(name: str) -> NodeList:
     """Return the parsed nodes of a template."""
-    return django_engine().get_template(name).nodelist
+    return engines["django"].engine.get_template(name).nodelist
 
 
 # One function per node that creates names or pulls in other templates; every other node is handled
@@ -138,9 +126,7 @@ type Blocks = dict[str, NodeList]
 
 def extends_names(node: ExtendsNode, defined: set[str], blocks: Blocks) -> Iterator[str]:
     """Walk the parent template with the child's blocks in place."""
-    blocks_of_child = node.nodelist.get_nodes_by_type(BlockNode)
-    child_blocks = {block.name: block.nodelist for block in blocks_of_child if isinstance(block, BlockNode)}
-    assert isinstance(node.parent_name, FilterExpression)
+    child_blocks = {block.name: block.nodelist for block in node.nodelist.get_nodes_by_type(BlockNode)}
     yield from undefined_names(template_nodes(node.parent_name.var), defined, {**child_blocks, **blocks})
 
 
@@ -151,12 +137,9 @@ def block_names(node: BlockNode, defined: set[str], blocks: Blocks) -> Iterator[
 
 def for_names(node: ForNode, defined: set[str], blocks: Blocks) -> Iterator[str]:
     """The loop variables exist inside the loop only."""
-    loop, empty = node.nodelist_loop, node.nodelist_empty
-    assert isinstance(loop, NodeList)
-    assert isinstance(empty, NodeList)
     yield from read([node.sequence], defined)
-    yield from undefined_names(loop, defined | set(node.loopvars), blocks)
-    yield from undefined_names(empty, defined, blocks)
+    yield from undefined_names(node.nodelist_loop, defined | set(node.loopvars), blocks)
+    yield from undefined_names(node.nodelist_empty, defined, blocks)
 
 
 def with_names(node: WithNode, defined: set[str], blocks: Blocks) -> Iterator[str]:
@@ -203,8 +186,7 @@ def generic_names(node: Node, defined: set[str], blocks: Blocks) -> Iterator[str
         yield from undefined_names(getattr(node, attribute, None) or NodeList(), defined, blocks)
 
 
-# Each handler takes the node type it is registered for.
-HANDLERS: dict[type[Node], Callable[[Any, set[str], Blocks], Iterator[str]]] = {
+HANDLERS = {
     ExtendsNode: extends_names,
     BlockNode: block_names,
     ForNode: for_names,
@@ -248,7 +230,7 @@ def test_known_gaps_are_still_gaps(template_name: str) -> None:
 
 def test_include_by_variable_reads_the_variable_only() -> None:
     """A template named by a variable is chosen at render time; only the variable has to be provided."""
-    nodes = django_engine().from_string("{% include config.item_template %}").nodelist
+    nodes = engines["django"].from_string("{% include config.item_template %}").template.nodelist
 
     assert set(undefined_names(nodes, {"config"}, {})) == set()
     assert set(undefined_names(nodes, set(), {})) == {"config"}

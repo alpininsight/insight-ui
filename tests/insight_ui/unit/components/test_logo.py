@@ -7,7 +7,6 @@ from insight_ui.configs.base import IconConfig
 from insight_ui.configs.utils import LogoConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
-from tests.soup import attribute
 
 
 class TestLogo(TemplateTagsTestCase):
@@ -27,7 +26,7 @@ class TestLogo(TemplateTagsTestCase):
         assert logo.name == "img"
         assert logo.get("src") == "/static/insight_ui/svg/insight-ui-logo.svg"
         assert logo.get("alt") == "Insight UI Logo"
-        assert "height: 3rem" in attribute(logo, "style")
+        assert "height: 3rem" in logo.get("style")
 
     def test_logo_renders_dark_variant(self) -> None:
         """Dark logo variants should render two images with theme-switching classes."""
@@ -44,8 +43,8 @@ class TestLogo(TemplateTagsTestCase):
         assert logos[0].get("src") == "/static/light.png"
         assert logos[1].get("src") == "/static/dark.png"
         # Theme-switching requires these Tailwind classes to show/hide variants
-        assert "dark:hidden" in logos[0].get_attribute_list("class")
-        assert "dark:inline-block" in logos[1].get_attribute_list("class")
+        assert "dark:hidden" in logos[0].get("class", [])
+        assert "dark:inline-block" in logos[1].get("class", [])
 
     def test_logo_renders_icon(self) -> None:
         """Icon logos should use the existing Insight UI icon set."""

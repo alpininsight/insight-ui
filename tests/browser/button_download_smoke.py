@@ -8,7 +8,6 @@ from socketserver import ThreadingMixIn
 from tempfile import TemporaryDirectory
 from threading import Thread
 from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
-from wsgiref.types import StartResponse, WSGIEnvironment
 
 import django
 from django.template import Context, Template
@@ -51,7 +50,7 @@ def main() -> None:
         .encode()
     )
 
-    def app(environ: WSGIEnvironment, start_response: StartResponse) -> list[bytes]:
+    def app(environ, start_response):  # noqa: ANN001, ANN202
         """Serve only the rendered fixture and a deterministic SVG payload."""
         file_request = environ.get("PATH_INFO") == "/fixture.svg"
         content = PAYLOAD if file_request else html

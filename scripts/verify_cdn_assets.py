@@ -72,8 +72,7 @@ def load_manifest(path: Path = MANIFEST_PATH) -> dict[str, Any]:
         The parsed manifest.
 
     """
-    manifest: dict[str, Any] = json.loads(path.read_text())
-    return manifest
+    return json.loads(path.read_text())
 
 
 def asset_url(manifest: dict[str, Any], base_url: str, version: str, path: str) -> str:
@@ -89,8 +88,7 @@ def asset_url(manifest: dict[str, Any], base_url: str, version: str, path: str) 
         The absolute asset URL.
 
     """
-    url_template: str = manifest["url_template"]
-    return url_template.format(
+    return manifest["url_template"].format(
         cdn_base_url=base_url.rstrip("/"),
         cdn_prefix=manifest["cdn_prefix"].strip("/"),
         version=version.strip("/"),

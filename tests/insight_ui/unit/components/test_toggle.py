@@ -9,7 +9,6 @@ from bs4 import BeautifulSoup
 from insight_ui.configs.input import ToggleConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
-from tests.soup import found
 
 
 class TestToggle(TemplateTagsTestCase):
@@ -31,12 +30,12 @@ class TestToggle(TemplateTagsTestCase):
         rendered = self.render_template(template_string)
         soup = BeautifulSoup(rendered, "html.parser")
 
-        switch = found(soup.find("label"))
+        switch = soup.find("label")
 
-        label = found(switch.find("span"))
+        label = switch.find("span")
         assert "Dark" in label.get_text()
 
-        input_element = found(switch.find("input"))
+        input_element = switch.find("input")
         assert input_element["id"] == "theme-toggle"
         assert input_element["name"] == "toggle_theme"
         assert input_element["value"] == "toggle_theme"
@@ -53,13 +52,13 @@ class TestToggle(TemplateTagsTestCase):
         rendered = self.render_template(template_string)
         soup = BeautifulSoup(rendered, "html.parser")
 
-        wrapper = found(soup.find("div"))
+        wrapper = soup.find("div")
 
-        label = found(wrapper.find("label"))
+        label = wrapper.find("label")
         assert "Dark" in label.get_text()
         assert label["for"] == "theme-toggle"
 
-        input_element = found(wrapper.find("input"))
+        input_element = wrapper.find("input")
         assert input_element["id"] == "theme-toggle"
         assert input_element["name"] == "toggle_theme"
         assert input_element["value"] == "toggle_theme"

@@ -43,8 +43,7 @@ def _manifest() -> dict[str, Any]:
         The parsed manifest document.
 
     """
-    manifest: dict[str, Any] = json.loads(MANIFEST_PATH.read_text())
-    return manifest
+    return json.loads(MANIFEST_PATH.read_text())
 
 
 def _entries(manifest: dict[str, Any]) -> list[dict[str, Any]]:

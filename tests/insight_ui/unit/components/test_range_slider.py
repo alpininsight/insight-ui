@@ -10,7 +10,6 @@ from bs4 import BeautifulSoup
 from insight_ui.configs.input import SliderConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
-from tests.soup import found
 
 
 class TestRangeSlider(TemplateTagsTestCase):
@@ -41,13 +40,13 @@ class TestRangeSlider(TemplateTagsTestCase):
         rendered = self.render_template(template_string)
         soup = BeautifulSoup(rendered, "html.parser")
 
-        wrapper = found(soup.find("div"))
+        wrapper = soup.find("div")
 
-        label = found(wrapper.find("label"))
+        label = wrapper.find("label")
         assert "Choose amount of CPU-Cores:" in label.get_text()
         assert label["for"] == "cpu-cores"
 
-        input_element = found(wrapper.find("input"))
+        input_element = wrapper.find("input")
         assert input_element["id"] == "cpu-cores"
         assert input_element["name"] == "cpu_core_count"
         assert input_element["value"] == "4"
@@ -73,9 +72,9 @@ class TestRangeSlider(TemplateTagsTestCase):
         rendered = self.render_template("{% load insight_tags %}{% slider config %}", {"config": config})
         soup = BeautifulSoup(rendered, "html.parser")
 
-        container = found(soup.select_one("div.slider-dual-container"))
+        container = soup.find("div", {"class": lambda value: value and "slider-dual-container" in value})
         inputs = soup.find_all("input", {"type": "range"})
-        assert "h-6" in container.get_attribute_list("class")
+        assert "h-6" in container["class"]
         assert inputs
         assert all("h-full" in input_["class"] for input_ in inputs)
 
@@ -97,4 +96,4 @@ class TestRangeSlider(TemplateTagsTestCase):
 
         rendered = self.render_template("{% load insight_tags %}{% slider config %}", {"config": config})
 
-        assert found(BeautifulSoup(rendered, "html.parser").select_one(".slider-legend"))["aria-hidden"] == "true"
+        assert BeautifulSoup(rendered, "html.parser").select_one(".slider-legend")["aria-hidden"] == "true"

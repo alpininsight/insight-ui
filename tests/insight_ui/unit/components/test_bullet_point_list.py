@@ -6,9 +6,7 @@ import pytest
 from bs4 import BeautifulSoup
 from insight_ui.configs import BulletPointItemConfig, BulletPointListConfig, HtmxConfig, StepStatus
 
-from tests.inputs import undeclared
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
-from tests.soup import found
 
 
 class TestBulletPointList(TemplateTagsTestCase):
@@ -27,7 +25,7 @@ class TestBulletPointList(TemplateTagsTestCase):
     def test_invalid_status_raises(self) -> None:
         """Unknown status values are rejected."""
         with pytest.raises(ValueError, match="status"):
-            BulletPointItemConfig(title="Review", status=undeclared("done"))
+            BulletPointItemConfig(title="Review", status="done")  # type: ignore[arg-type]
 
     def test_renders_items_in_ordered_list(self) -> None:
         """Each item renders as a list item with title and description."""
@@ -97,11 +95,11 @@ class TestBulletPointList(TemplateTagsTestCase):
                     BulletPointItemConfig(title="Second", status=status),
                 )
 
-                connector = soup.select("ol > li")[1].select_one(':scope > [aria-hidden="true"]')
+                connector = soup.select("ol > li")[1].find(attrs={"aria-hidden": "true"}, recursive=False)
                 assert connector is not None
-                assert connector_class in connector.get_attribute_list("class")
+                assert connector_class in connector.get("class", [])
                 if status == "failed":
-                    assert "bg-insight-success" not in connector.get_attribute_list("class")
+                    assert "bg-insight-success" not in connector.get("class", [])
 
     def test_request_url_renders_link(self) -> None:
         """request_url is used as the href of the item."""
@@ -130,7 +128,7 @@ class TestBulletPointList(TemplateTagsTestCase):
             htmx=HtmxConfig(target="#content"),
         )
 
-        link = found(soup.find("a"))
+        link = soup.find("a")
         assert link["hx-get"] == "/setup/"
         assert link["hx-target"] == "#content"
 

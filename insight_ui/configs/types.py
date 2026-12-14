@@ -19,29 +19,24 @@ Example usage:
 
 """
 
-from __future__ import annotations
-
 import re
 from dataclasses import fields
 from difflib import get_close_matches
 from functools import lru_cache
 from html import unescape
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 from urllib.parse import urlsplit
 
 from django.utils.encoding import force_str
 from django.utils.functional import Promise, lazy
 from django.utils.safestring import SafeData
 
-if TYPE_CHECKING:
-    from _typeshed import DataclassInstance
-
 # =============================================================================
 # Heading Level
 # =============================================================================
 
 # Heading levels a component title can use; h1 is reserved for the page title
-HEADING_LEVEL_VALUES: tuple[HeadingLevel, ...] = (2, 3, 4, 5, 6)
+HEADING_LEVEL_VALUES: tuple[int, ...] = (2, 3, 4, 5, 6)
 
 # Type alias for the heading level of component titles
 type HeadingLevel = Literal[2, 3, 4, 5, 6]
@@ -51,7 +46,7 @@ type HeadingLevel = Literal[2, 3, 4, 5, 6]
 # =============================================================================
 
 # Tuple of valid size values for runtime validation
-SIZE_VALUES: tuple[Size, ...] = ("xs", "s", "m", "l", "xl")
+SIZE_VALUES: tuple[str, ...] = ("xs", "s", "m", "l", "xl")
 
 # Type alias for component sizes
 type Size = Literal["xs", "s", "m", "l", "xl"]
@@ -61,7 +56,7 @@ type Size = Literal["xs", "s", "m", "l", "xl"]
 # =============================================================================
 
 # Tuple of valid color type values (base palette)
-COLOR_TYPE_VALUES: tuple[ColorType, ...] = (
+COLOR_TYPE_VALUES: tuple[str, ...] = (
     "primary",
     "secondary",
     "neutral",
@@ -75,25 +70,25 @@ COLOR_TYPE_VALUES: tuple[ColorType, ...] = (
 type ColorType = Literal["primary", "secondary", "neutral", "info", "success", "warning", "danger"]
 
 # Tuple of valid button colors: the color roles plus "light" for dark or colored surfaces (no grey button)
-BUTTON_COLOR_VALUES: tuple[ButtonColor, ...] = ("primary", "secondary", "light", "info", "success", "warning", "danger")
+BUTTON_COLOR_VALUES: tuple[str, ...] = ("primary", "secondary", "light", "info", "success", "warning", "danger")
 
 # Type alias for button colors
 type ButtonColor = Literal["primary", "secondary", "light", "info", "success", "warning", "danger"]
 
 # Tuple of valid button variants (visual style); "link" and "plain" ignore the color
-BUTTON_VARIANT_VALUES: tuple[ButtonVariant, ...] = ("solid", "outline", "subtle", "link", "plain")
+BUTTON_VARIANT_VALUES: tuple[str, ...] = ("solid", "outline", "subtle", "link", "plain")
 
 # Type alias for button variants
 type ButtonVariant = Literal["solid", "outline", "subtle", "link", "plain"]
 
 # Tuple of valid variants of toggle buttons and radio blocks; "neutral" ignores the color
-CONTROL_VARIANT_VALUES: tuple[ControlVariant, ...] = ("neutral", "subtle", "outline")
+CONTROL_VARIANT_VALUES: tuple[str, ...] = ("neutral", "subtle", "outline")
 
 # Type alias for control variants
 type ControlVariant = Literal["neutral", "subtle", "outline"]
 
 # Icon color values: semantic colors + text colors
-ICON_COLOR_VALUES: tuple[IconColor, ...] = (
+ICON_COLOR_VALUES: tuple[str, ...] = (
     "",
     "primary",
     "secondary",
@@ -128,13 +123,13 @@ type IconColor = Literal[
 # =============================================================================
 
 # Tuple of valid step status values (for stepper components)
-STEP_STATUS_VALUES: tuple[StepStatus, ...] = ("pending", "current", "completed", "failed")
+STEP_STATUS_VALUES: tuple[str, ...] = ("pending", "current", "completed", "failed")
 
 # Type alias for step status
 type StepStatus = Literal["pending", "current", "completed", "failed"]
 
 # Tuple of valid message severity values (alert, infobox, status screen)
-SEVERITY_VALUES: tuple[Severity, ...] = ("info", "success", "warning", "error")
+SEVERITY_VALUES: tuple[str, ...] = ("info", "success", "warning", "error")
 
 # Type alias for message severity: what happened, as opposed to the color role (ColorType)
 type Severity = Literal["info", "success", "warning", "error"]
@@ -144,13 +139,13 @@ type Severity = Literal["info", "success", "warning", "error"]
 # =============================================================================
 
 # Tuple of valid HTML button type values (native <button> type attribute)
-HTML_BUTTON_TYPE_VALUES: tuple[HtmlButtonType, ...] = ("button", "submit", "reset")
+HTML_BUTTON_TYPE_VALUES: tuple[str, ...] = ("button", "submit", "reset")
 
 # Type alias for HTML button types
 type HtmlButtonType = Literal["button", "submit", "reset"]
 
 # Tuple of valid HTML input type values (native <input> type attribute)
-HTML_INPUT_TYPE_VALUES: tuple[HtmlInputType, ...] = (
+HTML_INPUT_TYPE_VALUES: tuple[str, ...] = (
     "text",
     "password",
     "email",
@@ -194,13 +189,13 @@ type HtmlInputType = Literal[
 # =============================================================================
 
 # Tuple of valid corner position values (for corner ribbons, badges, etc.)
-CORNER_POSITION_VALUES: tuple[CornerPosition, ...] = ("top-right", "top-left", "bottom-right", "bottom-left")
+CORNER_POSITION_VALUES: tuple[str, ...] = ("top-right", "top-left", "bottom-right", "bottom-left")
 
 # Type alias for corner positions
 type CornerPosition = Literal["top-right", "top-left", "bottom-right", "bottom-left"]
 
 # Tuple of valid inline position values (for logos, icons in text flow, etc.)
-INLINE_POSITION_VALUES: tuple[InlinePosition, ...] = ("start", "end")
+INLINE_POSITION_VALUES: tuple[str, ...] = ("start", "end")
 
 # Type alias for inline positions
 type InlinePosition = Literal["start", "end"]
@@ -210,7 +205,7 @@ type InlinePosition = Literal["start", "end"]
 # =============================================================================
 
 # Tuple of valid HTMX swap method values
-HTMX_SWAP_METHOD_VALUES: tuple[HtmxSwapMethod, ...] = (
+HTMX_SWAP_METHOD_VALUES: tuple[str, ...] = (
     "innerHTML",
     "outerHTML",
     "beforebegin",
@@ -234,7 +229,7 @@ type HtmxSwapMethod = Literal[
 ]
 
 # Tuple of valid HTTP method values
-HTTP_METHOD_VALUES: tuple[HttpMethod, ...] = ("get", "post")
+HTTP_METHOD_VALUES: tuple[str, ...] = ("get", "post")
 
 # Type alias for HTTP methods
 type HttpMethod = Literal["get", "post"]
@@ -244,39 +239,31 @@ type HttpMethod = Literal["get", "post"]
 # =============================================================================
 
 # Tuple of valid filter field type values (for query builders, model filters, etc.)
-FILTER_FIELD_TYPE_VALUES: tuple[FilterFieldType, ...] = (
-    "text",
-    "number",
-    "date",
-    "datetime",
-    "time",
-    "boolean",
-    "choice",
-)
+FILTER_FIELD_TYPE_VALUES: tuple[str, ...] = ("text", "number", "date", "datetime", "time", "boolean", "choice")
 
 # Type alias for filter field types
 type FilterFieldType = Literal["text", "number", "date", "datetime", "time", "boolean", "choice"]
 
 # Tuple of valid values for combining query builder filters
-QUERY_LOGIC_VALUES: tuple[QueryLogic, ...] = ("AND", "OR")
+QUERY_LOGIC_VALUES: tuple[str, ...] = ("AND", "OR")
 
 # Type alias for combining query builder filters
 type QueryLogic = Literal["AND", "OR"]
 
 # Tuple of valid geo map marker type values
-GEO_MAP_MARKER_TYPE_VALUES: tuple[GeoMapMarkerType, ...] = ("marker", "circle")
+GEO_MAP_MARKER_TYPE_VALUES: tuple[str, ...] = ("marker", "circle")
 
 # Type alias for geo map marker types
 type GeoMapMarkerType = Literal["marker", "circle"]
 
 # Tuple of valid slider legend mode values
-SLIDER_LEGEND_MODE_VALUES: tuple[SliderLegendMode, ...] = ("static", "skip", "rotate")
+SLIDER_LEGEND_MODE_VALUES: tuple[str, ...] = ("static", "skip", "rotate")
 
 # Type alias for slider legend modes
 type SliderLegendMode = Literal["static", "skip", "rotate"]
 
 # Tuple of valid toggle view type values
-TOGGLE_VIEW_TYPE_VALUES: tuple[ToggleViewType, ...] = ("grid", "table", "carousel")
+TOGGLE_VIEW_TYPE_VALUES: tuple[str, ...] = ("grid", "table", "carousel")
 
 # Type alias for toggle view types
 type ToggleViewType = Literal["grid", "table", "carousel"]
@@ -363,7 +350,7 @@ def _validated_url(value: str | Promise, allowed: tuple[str, ...], field_label: 
     return resolved
 
 
-def validate_urls(config: DataclassInstance, **schemes: tuple[str, ...]) -> None:
+def validate_urls(config: object, **schemes: tuple[str, ...]) -> None:
     """Validate the schemes of all URL fields of a config.
 
     URL fields are found by name: url, url_dark and *image_url / *avatar_url are images, every other
@@ -379,7 +366,7 @@ def validate_urls(config: DataclassInstance, **schemes: tuple[str, ...]) -> None
         ValueError: If a URL uses a scheme its field does not allow.
 
     """
-    for config_field in fields(config):
+    for config_field in fields(config):  # type: ignore[arg-type]
         name = config_field.name
         value = getattr(config, name)
         if not _URL_FIELDS.search(name) or not isinstance(value, (str, Promise)):
@@ -705,13 +692,10 @@ def _get_available_icon_names() -> tuple[str, ...] | None:
     if not django.apps.apps.ready:
         return None
 
-    from django.template.backends.django import Template as DjangoTemplate  # noqa: PLC0415
     from django.template.loader import get_template  # noqa: PLC0415
 
     try:
         template = get_template("insight_ui/components/icons.html")
-        if not isinstance(template, DjangoTemplate):
-            return None
         template_path = Path(template.origin.name)
         template_content = template_path.read_text(encoding="utf-8")
 

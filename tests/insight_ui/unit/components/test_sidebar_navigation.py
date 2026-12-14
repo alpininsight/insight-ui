@@ -10,7 +10,6 @@ from django.template import Context, Template
 from insight_ui.configs import SidebarCategoryConfig, SidebarDataConfig, SidebarItemConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
-from tests.soup import attribute, found
 
 
 class TestSidebarNavigation(TemplateTagsTestCase):
@@ -57,7 +56,7 @@ def _render_sidebar(sidebar_data: SidebarDataConfig) -> BeautifulSoup:
 
 def _headings(soup: BeautifulSoup) -> list[tuple[str, str]]:
     """Return (hook, tag name) of every heading in document order."""
-    return [(attribute(h, "data-sidebar-heading"), h.name) for h in soup.find_all(re.compile(r"^h[1-6]$"))]
+    return [(h["data-sidebar-heading"], h.name) for h in soup.find_all(re.compile(r"^h[1-6]$"))]
 
 
 CATEGORY = SidebarCategoryConfig(caption="Components", items=[SidebarItemConfig(text="Button", request_url="/button/")])
@@ -91,8 +90,6 @@ def test_heading_look_does_not_depend_on_the_level() -> None:
         SidebarDataConfig(categories=[CATEGORY]),
     ]
 
-    classes = {
-        tuple(found(_render_sidebar(v).select_one('[data-sidebar-heading="category"]'))["class"]) for v in variants
-    }
+    classes = {tuple(_render_sidebar(v).find(attrs={"data-sidebar-heading": "category"})["class"]) for v in variants}
 
     assert len(classes) == 1
