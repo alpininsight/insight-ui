@@ -21,7 +21,14 @@ from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTest
     ],
 )
 def test_brand_mark_responsive_rules_are_packaged(class_name: str, property_name: str, value: str) -> None:
-    """The shipped stylesheet restores desktop sizing at the sm breakpoint."""
+    """The shipped stylesheet restores desktop sizing at the sm breakpoint.
+
+    Args:
+        class_name: The responsive utility class.
+        property_name: The CSS property it sets.
+        value: The expected property value.
+
+    """
     css = (Path(insight_ui.__file__).parent / "static/insight_ui/css/tailwind.css").read_text(encoding="utf-8")
     # Keep flat utility rules inside sm blocks, excluding other breakpoints.
     media_blocks = re.findall(r"@media\s*\(width\s*>=\s*40rem\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}", css)

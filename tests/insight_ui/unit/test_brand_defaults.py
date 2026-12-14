@@ -36,7 +36,9 @@ def test_navbar_and_footer_defaults_use_central_brand_settings() -> None:
     footer_description = get_footer_description_defaults()
 
     assert navbar_brand.request_url == "/portal/"
+    assert navbar_brand.mark is not None
     assert navbar_brand.mark.primary_text == "Acme Portal"
+    assert navbar_brand.mark.logo is not None
     assert navbar_brand.mark.logo.alt == "Acme Logo"
 
     assert footer_description.title == "Acme Portal"
@@ -57,11 +59,14 @@ def test_navbar_and_footer_defaults_use_central_brand_settings() -> None:
 def test_brand_logo_supports_context_specific_height() -> None:
     """Hosts can derive a larger logo without mutating shared defaults."""
     logo = get_brand_logo_config(height="8rem")
+    shared = get_brand_logo_config()
 
+    assert logo is not None
+    assert shared is not None
     assert logo.alt == "Acme Login Logo"
     assert logo.url == "acme.svg"
     assert logo.height == "8rem"
-    assert get_brand_logo_config().height == "3rem"
+    assert shared.height == "3rem"
 
 
 @override_settings(
@@ -82,4 +87,16 @@ def test_navbar_brand_defaults_can_use_configured_mark() -> None:
     assert navbar_brand.mark is not None
     assert navbar_brand.mark.primary_text == "Acme"
     assert navbar_brand.mark.secondary_text == "Develop"
+    assert navbar_brand.mark.logo is not None
     assert navbar_brand.mark.logo.alt == "Acme Login Logo"
+
+
+@override_settings(INSIGHT_UI={"brand": {"mark": None, "footer_text": "Acme"}})
+def test_brand_without_mark_has_no_logo() -> None:
+    """A brand without a mark builds the footer without a logo instead of failing."""
+    description = get_footer_description_defaults()
+
+    assert get_brand_logo_config() is None
+    assert description.logo is None
+    assert description.title == ""
+    assert description.text == "Acme"

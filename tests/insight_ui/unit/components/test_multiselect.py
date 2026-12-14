@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup
 from insight_ui.configs import MultiselectConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 # TODO: Implement tests for Multiselect component  # noqa: TD002, TD003
 
@@ -43,8 +44,8 @@ class TestMultiselect(TemplateTagsTestCase):
         rendered = self.render_template("{% load insight_tags %}{% multiselect config %}", {"config": config})
         soup = BeautifulSoup(rendered, "html.parser")
 
-        search = soup.find("input", {"type": "text"})
-        listbox = soup.find("div", {"role": "listbox"})
+        search = found(soup.find("input", {"type": "text"}))
+        listbox = found(soup.find("div", {"role": "listbox"}))
         assert search["role"] == "combobox"
         assert search["aria-controls"] == "tags-listbox"
         assert listbox["aria-multiselectable"] == "true"

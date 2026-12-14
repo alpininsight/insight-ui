@@ -10,13 +10,14 @@ from insight_ui.configs.navigation import FooterConfig, FooterContactConfig, Foo
 from insight_ui.configs.utils import LegalNoticeConfig, LogoConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestFooter(TemplateTagsTestCase):
     """Test suite for the footer component."""
 
     def test_footer_basic(self) -> None:
-        """Test für grundlegende footer Funktionalität."""
+        """Render the parts of a complete footer config."""
         footer_data = FooterConfig(
             description=FooterDescriptionConfig(
                 title="Insight UI",
@@ -51,10 +52,10 @@ class TestFooter(TemplateTagsTestCase):
         soup = BeautifulSoup(rendered, "html.parser")
 
         # --- Assert: description ---
-        desc_title = soup.find("h2")
+        desc_title = found(soup.find("h2"))
         assert desc_title.get_text() == "Insight UI"
 
-        desc_text = soup.find("p")
+        desc_text = found(soup.find("p"))
         assert desc_text.get_text() == "A modern UI library for Django applications to get started quickly."
 
         # --- Assert: links ---
@@ -99,7 +100,7 @@ def test_footer_section_headings_are_h2() -> None:
     html = Template("{% load insight_tags %}{% footer config=footer %}").render(Context({"footer": footer}))
     soup = BeautifulSoup(html, "html.parser")
 
-    headings = soup.find("footer").find_all(["h2", "h3", "h4"])
+    headings = found(soup.find("footer")).find_all(["h2", "h3", "h4"])
     assert [h.name for h in headings] == ["h2", "h2", "h2"]
     assert [h.get_text(strip=True) for h in headings] == ["Insight UI", "Links", "Contact"]
 
@@ -112,7 +113,7 @@ def test_contact_email_is_shown_and_linked_with_mailto() -> None:
         contact=FooterContactConfig(email="team@example.com"),
     )
     html = Template("{% load insight_tags %}{% footer config=footer %}").render(Context({"footer": footer}))
-    link = BeautifulSoup(html, "html.parser").find("a", href="mailto:team@example.com")
+    link = found(BeautifulSoup(html, "html.parser").find("a", href="mailto:team@example.com"))
 
     assert link.get_text(strip=True) == "team@example.com"
 
@@ -136,8 +137,8 @@ def test_external_footer_link_opens_a_new_tab_and_says_so() -> None:
     html = Template("{% load insight_tags %}{% footer config=footer %}").render(Context({"footer": footer}))
     soup = BeautifulSoup(html, "html.parser")
 
-    docs = soup.find("a", href="https://docs.example.com/")
-    home = soup.find("footer").find("a", href="/")
+    docs = found(soup.find("a", href="https://docs.example.com/"))
+    home = found(found(soup.find("footer")).find("a", href="/"))
     assert docs["target"] == "_blank"
     assert docs.get_text(" ", strip=True) == "Docs (opens in a new tab)"
     assert not home.has_attr("target")

@@ -45,7 +45,15 @@ SOURCE_ONLY = {
 
 
 def check_metadata(raw: bytes) -> None:
-    """Require built metadata to match the reviewed public project contract."""
+    """Require built metadata to match the reviewed public project contract.
+
+    Args:
+        raw: The METADATA or PKG-INFO file of the archive.
+
+    Raises:
+        SystemExit: If a metadata field differs from pyproject.toml or the description differs from the README.
+
+    """
     root = Path(__file__).resolve().parents[1]
     project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
     metadata = BytesParser(policy=policy.default).parsebytes(raw)
@@ -62,13 +70,21 @@ def check_metadata(raw: bytes) -> None:
             raise SystemExit(message)
     description = metadata.get_payload(decode=True)
     readme = (root / project["readme"]).read_text(encoding="utf-8")
-    if description is None or description.decode("utf-8").strip() != readme.strip():
+    if not isinstance(description, bytes) or description.decode("utf-8").strip() != readme.strip():
         message = "Built metadata Description differs from the reviewed README."
         raise SystemExit(message)
 
 
 def check_archive(archive: Path) -> None:
-    """Fail if app/enterprise files leaked or required public assets are absent."""
+    """Fail if app/enterprise files leaked or required public assets are absent.
+
+    Args:
+        archive: The wheel or sdist to check.
+
+    Raises:
+        SystemExit: If files leaked, required files are missing, or the archive lacks exactly one metadata file.
+
+    """
     is_wheel = archive.suffix == ".whl"
     if is_wheel:
         with zipfile.ZipFile(archive) as wheel:
@@ -85,14 +101,14 @@ def check_archive(archive: Path) -> None:
     else:
         with tarfile.open(archive) as sdist:
             names = {PurePosixPath(*PurePosixPath(name).parts[1:]) for name in sdist.getnames()}
-            metadata_files = [
+            metadata_members = [
                 member
                 for member in sdist.getmembers()
                 if member.isfile()
                 and len(PurePosixPath(member.name).parts) == METADATA_PATH_DEPTH
                 and PurePosixPath(member.name).name == "PKG-INFO"
             ]
-            stream = sdist.extractfile(metadata_files[0]) if len(metadata_files) == 1 else None
+            stream = sdist.extractfile(metadata_members[0]) if len(metadata_members) == 1 else None
             metadata = stream.read() if stream is not None else None
     leaked = sorted(
         str(name)

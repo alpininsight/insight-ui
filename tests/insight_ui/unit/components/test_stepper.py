@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Tests for the stepper component."""
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 from insight_ui.configs import StepperConfig, StepperItemConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestStepper(TemplateTagsTestCase):
@@ -23,8 +24,8 @@ class TestStepper(TemplateTagsTestCase):
         rendered = self.render_template("{% load insight_tags %}{% stepper config %}", {"config": config})
         soup = BeautifulSoup(rendered, "html.parser")
 
-        stepper = soup.find("ol")
-        children = [child for child in stepper.children if getattr(child, "name", None)]
+        stepper = found(soup.find("ol"))
+        children = [child for child in stepper.children if isinstance(child, Tag)]
         assert all(child.name == "li" for child in children)
         assert len(children) == len(config.items) + (len(config.items) - 1)
 

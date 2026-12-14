@@ -65,7 +65,12 @@ class TurnstileConfig:
     action: str = field(default="", metadata={"doc": _("Optional action identifier verified by the host view.")})
 
     def __post_init__(self) -> None:
-        """Reject invalid widget values before they reach the browser."""
+        """Reject invalid widget values before they reach the browser.
+
+        Raises:
+            ValueError: If site_key is empty or theme, size or action is invalid.
+
+        """
         if not self.site_key.strip():
             raise ValueError("TurnstileConfig requires a public site_key.")  # noqa: TRY003
         if self.theme not in {"auto", "light", "dark"}:
@@ -145,7 +150,14 @@ class FormConfig:
     )
 
     def __post_init__(self) -> None:
-        """Validate the field configs and warn if request_url and htmx.request_url are both set."""
+        """Validate the field configs and warn if request_url and htmx.request_url are both set.
+
+        Raises:
+            TypeError: If a field or turnstile is not one of the supported configs.
+            ValueError: If a URL uses a scheme that is not allowed or a Turnstile-protected form does not
+                submit via POST.
+
+        """
         validate_urls(self)
         for form_field in self.fields:
             if not isinstance(form_field, FORM_FIELD_CONFIGS):

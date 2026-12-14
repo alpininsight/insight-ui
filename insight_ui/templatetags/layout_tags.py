@@ -500,7 +500,15 @@ _TABS_CONTEXT_KEY = "_insight_tabs"
 
 
 def _make_block_tag(node_class: type[LayoutNode]) -> Callable[[Parser, Token], LayoutNode]:
-    """Create a block tag parser function for the given node class."""
+    """Create a block tag parser function for the given node class.
+
+    Args:
+        node_class: The node the tag compiles to; it receives the block content and the tag's arguments.
+
+    Returns:
+        The compile function to register with the template library.
+
+    """
 
     def tag_func(parser: Parser, token: Token) -> LayoutNode:
         bits = token.split_contents()
@@ -555,13 +563,28 @@ class LayoutNode(Node):
     valid_params: frozenset[str] = frozenset({"id", "class"})
 
     def __init__(self, nodelist: NodeList, *, tag_name: str = "layout", **kwargs: object) -> None:
-        """Initialize the layout node with content and parameters."""
+        """Initialize the layout node with content and parameters.
+
+        Args:
+            nodelist: The template nodes between the opening and the closing tag.
+            tag_name: The name of the tag, used in error messages.
+            **kwargs: The tag's arguments, unresolved template expressions or True for boolean flags.
+
+        """
         self.nodelist = nodelist
         self.tag_name = tag_name
         self.kwargs = kwargs
 
     def resolve_kwargs(self, context: Context) -> dict[str, object]:
-        """Resolve any template variables in kwargs."""
+        """Resolve any template variables in kwargs.
+
+        Args:
+            context: The template context.
+
+        Returns:
+            The tag's arguments with their values for this render.
+
+        """
         resolved: dict[str, object] = {}
         for key, value in self.kwargs.items():
             if hasattr(value, "resolve"):
@@ -571,15 +594,40 @@ class LayoutNode(Node):
         return resolved
 
     def build_classes(self, kwargs: dict[str, object]) -> list[str]:  # noqa: ARG002
-        """Build CSS classes from resolved kwargs. Override in subclasses."""
+        """Build CSS classes from resolved kwargs. Override in subclasses.
+
+        Args:
+            kwargs: The resolved arguments of the tag.
+
+        Returns:
+            The CSS classes of the rendered element.
+
+        """
         return []
 
     def wrap_content(self, content: str, classes: list[str]) -> str:  # noqa: ARG002
-        """Wrap the rendered children. Override in subclasses that need an inner element."""
+        """Wrap the rendered children. Override in subclasses that need an inner element.
+
+        Args:
+            content: The rendered block content.
+            classes: The CSS classes of the outer element.
+
+        Returns:
+            The content to place in the outer element.
+
+        """
         return content
 
     def render(self, context: Context) -> str:
-        """Render the layout node to HTML."""
+        """Render the layout node to HTML.
+
+        Args:
+            context: The template context.
+
+        Returns:
+            The rendered HTML.
+
+        """
         resolved = self.resolve_kwargs(context)
 
         # Validate no unknown parameters
@@ -641,7 +689,15 @@ class FlexNode(LayoutNode):
     )
 
     def build_classes(self, kwargs: dict[str, object]) -> list[str]:
-        """Build flex container CSS classes with gap, padding, max_width, h_align, and v_align."""
+        """Build flex container CSS classes with gap, padding, max_width, h_align, and v_align.
+
+        Args:
+            kwargs: The resolved arguments of the tag.
+
+        Returns:
+            The CSS classes of the flex container.
+
+        """
         # inline=True forces row layout on all screen sizes (for icon+text combos)
         is_inline = kwargs.get("inline", False)
 
@@ -725,7 +781,15 @@ class SectionNode(LayoutNode):
     valid_params: frozenset[str] = frozenset({"id", "gap", "aria_label", "aria_labelledby", "class"})
 
     def build_classes(self, kwargs: dict[str, object]) -> list[str]:
-        """Build section container CSS classes."""
+        """Build section container CSS classes.
+
+        Args:
+            kwargs: The resolved arguments of the tag.
+
+        Returns:
+            The CSS classes of the section element.
+
+        """
         classes = ["flex", "flex-col"]
 
         # Add scroll margin if section has an ID (for fixed navbar offset)
@@ -740,7 +804,15 @@ class SectionNode(LayoutNode):
         return classes
 
     def render(self, context: Context) -> str:
-        """Render the section element with semantic HTML."""
+        """Render the section element with semantic HTML.
+
+        Args:
+            context: The template context.
+
+        Returns:
+            The rendered section element.
+
+        """
         resolved = self.resolve_kwargs(context)
 
         # Validate no unknown parameters
@@ -786,7 +858,15 @@ class PageNode(LayoutNode):
     valid_params: frozenset[str] = frozenset({"id", "padding", "height", "class"})
 
     def build_classes(self, kwargs: dict[str, object]) -> list[str]:
-        """Build page container CSS classes."""
+        """Build page container CSS classes.
+
+        Args:
+            kwargs: The resolved arguments of the tag.
+
+        Returns:
+            The CSS classes of the page band.
+
+        """
         classes = ["w-full", "insight-full-bleed"]
 
         padding = str(kwargs.get("padding", "m"))
@@ -803,7 +883,16 @@ class PageNode(LayoutNode):
         return classes
 
     def wrap_content(self, content: str, classes: list[str]) -> str:
-        """Put the content in the shared content box; a page with a height keeps the box stretching."""
+        """Put the content in the shared content box; a page with a height keeps the box stretching.
+
+        Args:
+            content: The rendered block content.
+            classes: The CSS classes of the page band; flex-col marks a page with a height.
+
+        Returns:
+            The content inside the content box.
+
+        """
         inner = "insight-content-box flex flex-col grow" if "flex-col" in classes else "insight-content-box"
         return f'<div class="{inner}">{content}</div>'
 
@@ -845,7 +934,15 @@ class GridNode(LayoutNode):
     valid_params: frozenset[str] = frozenset({"id", "cols", "gap", "min", "fixed", "class"})
 
     def build_classes(self, kwargs: dict[str, object]) -> list[str]:
-        """Build grid container CSS classes."""
+        """Build grid container CSS classes.
+
+        Args:
+            kwargs: The resolved arguments of the tag.
+
+        Returns:
+            The CSS classes of the grid without its column classes.
+
+        """
         classes = ["grid", "w-full"]
 
         # Gap
@@ -857,7 +954,18 @@ class GridNode(LayoutNode):
         return classes
 
     def render(self, context: Context) -> str:
-        """Render the grid node to HTML."""
+        """Render the grid node to HTML.
+
+        Args:
+            context: The template context.
+
+        Returns:
+            The rendered grid, wrapped in a container element for responsive columns.
+
+        Raises:
+            ValueError: If cols is not one of the supported column counts.
+
+        """
         resolved = self.resolve_kwargs(context)
 
         # Validate no unknown parameters
@@ -968,7 +1076,16 @@ class SurfaceNode(LayoutNode):
     valid_params: frozenset[str] = frozenset({"variant", "padding", "radius", "id", "href", "external", "class"})
 
     def build_classes(self, kwargs: dict[str, object], is_link: bool = False) -> list[str]:
-        """Build surface container CSS classes."""
+        """Build surface container CSS classes.
+
+        Args:
+            kwargs: The resolved arguments of the tag.
+            is_link: Whether the surface renders as a link and gets hover effects.
+
+        Returns:
+            The CSS classes of the surface.
+
+        """
         variant = str(kwargs.get("variant", "surface"))
         _validate(variant, VALID_SURFACE_VARIANT, "variant", self.tag_name)
         classes = [SURFACE_VARIANT_CLASSES[variant]]
@@ -992,7 +1109,15 @@ class SurfaceNode(LayoutNode):
         return classes
 
     def render(self, context: Context) -> str:
-        """Render the surface as either <div> or <a> based on href."""
+        """Render the surface as either <div> or <a> based on href.
+
+        Args:
+            context: The template context.
+
+        Returns:
+            The rendered surface.
+
+        """
         resolved = self.resolve_kwargs(context)
 
         # Validate no unknown parameters
@@ -1053,7 +1178,15 @@ class CollapsibleNode(LayoutNode):
     valid_params: frozenset[str] = frozenset({"id", "summary", "open", "icon", "class"})
 
     def render(self, context: Context) -> str:
-        """Render the collapsible container."""
+        """Render the collapsible container.
+
+        Args:
+            context: The template context.
+
+        Returns:
+            The rendered collapsible.
+
+        """
         resolved = self.resolve_kwargs(context)
 
         # Validate no unknown parameters
@@ -1130,6 +1263,12 @@ class SidebarNode(LayoutNode):
 
     def render(self, context: Context) -> str:
         """Render the sidebar container.
+
+        Args:
+            context: The template context; base.html sets the side of sidebar blocks in it.
+
+        Returns:
+            The rendered sidebar.
 
         Raises:
             ValueError: If min_width or max_width is set without width="fit", or min_width exceeds max_width.
@@ -1244,7 +1383,18 @@ class ModalNode(LayoutNode):
     valid_params: frozenset[str] = frozenset({"config", "id", "title", "width", "show_close", "class"})
 
     def render(self, context: Context) -> str:
-        """Render the modal container."""
+        """Render the modal container.
+
+        Args:
+            context: The template context.
+
+        Returns:
+            The rendered modal.
+
+        Raises:
+            ValueError: If neither an id nor a ModalConfig is given.
+
+        """
         resolved = self.resolve_kwargs(context)
 
         # Validate no unknown parameters
@@ -1334,7 +1484,15 @@ class ListNode(LayoutNode):
     )
 
     def render(self, context: Context) -> str:
-        """Render the list container."""
+        """Render the list container.
+
+        Args:
+            context: The template context.
+
+        Returns:
+            The rendered list element.
+
+        """
         resolved = self.resolve_kwargs(context)
 
         # Validate no unknown parameters
@@ -1415,7 +1573,15 @@ class ListItemNode(LayoutNode):
     valid_params: frozenset[str] = frozenset({"id", "class"})
 
     def render(self, context: Context) -> str:
-        """Render the list item."""
+        """Render the list item.
+
+        Args:
+            context: The template context.
+
+        Returns:
+            The rendered list item.
+
+        """
         resolved = self.resolve_kwargs(context)
 
         # Validate no unknown parameters
@@ -1451,12 +1617,24 @@ class TabNode(Node):
     valid_params: frozenset[str] = frozenset({"id", "label", "active", "request_url", "icon"})
 
     def __init__(self, nodelist: NodeList, kwargs: dict[str, FilterExpression]) -> None:
-        """Initialize the tab node."""
+        """Initialize the tab node.
+
+        Args:
+            nodelist: The template nodes of the tab content.
+            kwargs: The tab's arguments as unresolved filter expressions.
+
+        """
         self.nodelist = nodelist
         self.kwargs = kwargs
 
     def render(self, context: Context) -> str:
         """Register this tab with the surrounding {% tabs %}.
+
+        Args:
+            context: The template context; the surrounding {% tabs %} collects its tabs in it.
+
+        Returns:
+            An empty string; the tabs container renders the tab.
 
         Raises:
             TemplateSyntaxError: If the tab is not inside a {% tabs %} block.
@@ -1520,12 +1698,24 @@ class TabsNode(Node):
     valid_params: frozenset[str] = frozenset({"id", "label", "config", "htmx"})
 
     def __init__(self, nodelist: NodeList, kwargs: dict[str, FilterExpression]) -> None:
-        """Initialize the tabs container."""
+        """Initialize the tabs container.
+
+        Args:
+            nodelist: The template nodes of the block, including its {% tab %} blocks.
+            kwargs: The container's arguments as unresolved filter expressions.
+
+        """
         self.nodelist = nodelist
         self.kwargs = kwargs
 
     def render(self, context: Context) -> str:
         """Render the tabs container.
+
+        Args:
+            context: The template context.
+
+        Returns:
+            The rendered tab list and panels.
 
         Raises:
             ValueError: If both a config and {% tab %} blocks are given.
@@ -1598,6 +1788,13 @@ class TabsNode(Node):
 def _parse_tag_kwargs(parser: Parser, token: Token) -> dict[str, FilterExpression]:
     """Parse the key=value arguments of a tag into unresolved filter expressions.
 
+    Args:
+        parser: The template parser.
+        token: The tag's token.
+
+    Returns:
+        The filter expressions by argument name.
+
     Raises:
         TemplateSyntaxError: If an argument is not of the form key=value.
 
@@ -1611,7 +1808,16 @@ def _parse_tag_kwargs(parser: Parser, token: Token) -> dict[str, FilterExpressio
 
 
 def do_tabs(parser: Parser, token: Token) -> TabsNode:
-    """Parse the {% tabs %} block tag; its content is parsed like any other template content."""
+    """Parse the {% tabs %} block tag; its content is parsed like any other template content.
+
+    Args:
+        parser: The template parser.
+        token: The tag's token.
+
+    Returns:
+        The node of the tabs container.
+
+    """
     kwargs = _parse_tag_kwargs(parser, token)
     nodelist = parser.parse(("endtabs",))
     parser.delete_first_token()
@@ -1619,7 +1825,16 @@ def do_tabs(parser: Parser, token: Token) -> TabsNode:
 
 
 def do_tab(parser: Parser, token: Token) -> TabNode:
-    """Parse a single {% tab %} block."""
+    """Parse a single {% tab %} block.
+
+    Args:
+        parser: The template parser.
+        token: The tag's token.
+
+    Returns:
+        The node of the tab.
+
+    """
     kwargs = _parse_tag_kwargs(parser, token)
     nodelist = parser.parse(("endtab",))
     parser.delete_first_token()

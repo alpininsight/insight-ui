@@ -8,6 +8,7 @@ from django.test import override_settings
 from insight_ui.configs import CardConfig, CarouselConfig, CarouselImageConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 CUSTOM_ITEM_TEMPLATES = [
     {
@@ -29,7 +30,16 @@ class TestCarousel(TemplateTagsTestCase):
     """Test suite for the carousel component."""
 
     def render_carousel(self, config: CarouselConfig, **context: object) -> BeautifulSoup:
-        """Render the carousel tag with the config and return the parsed HTML."""
+        """Render the carousel tag with the config and return the parsed HTML.
+
+        Args:
+            config: The carousel config.
+            **context: Further template variables.
+
+        Returns:
+            The parsed carousel.
+
+        """
         rendered = self.render_template("{% load insight_tags %}{% carousel config %}", {"config": config, **context})
         return BeautifulSoup(rendered, "html.parser")
 
@@ -44,7 +54,7 @@ class TestCarousel(TemplateTagsTestCase):
     def test_custom_item_template_gets_item_and_page_context(self) -> None:
         """Own content is rendered with the item template, which also sees the variables of the page."""
         config = CarouselConfig(items=[{"name": "Lamp"}], item_template="shop/product_slide.html")
-        product = self.render_carousel(config, customer="Ada").select_one(".carousel-item .product")
+        product = found(self.render_carousel(config, customer="Ada").select_one(".carousel-item .product"))
 
         assert product.get_text() == "Lamp for Ada"
 
@@ -54,11 +64,11 @@ class TestCarousel(TemplateTagsTestCase):
             items=[CarouselImageConfig(url="/img/lake.jpg", alt="Lake at dawn", caption="Lake Constance")],
             item_template="insight_ui/components/items/image_item.html",
         )
-        figure = self.render_carousel(config).select_one(".carousel-item figure")
+        figure = found(self.render_carousel(config).select_one(".carousel-item figure"))
 
-        assert figure.img["src"] == "/img/lake.jpg"
-        assert figure.img["alt"] == "Lake at dawn"
-        assert figure.figcaption.get_text(strip=True) == "Lake Constance"
+        assert found(figure.img)["src"] == "/img/lake.jpg"
+        assert found(figure.img)["alt"] == "Lake at dawn"
+        assert found(figure.figcaption).get_text(strip=True) == "Lake Constance"
 
     def test_image_without_caption_has_no_figcaption(self) -> None:
         """An image without caption renders no empty caption."""
@@ -75,7 +85,7 @@ class TestCarousel(TemplateTagsTestCase):
             items=[CardConfig(title="A", content=""), CardConfig(title="B", content="")], label="Products"
         )
         soup = self.render_carousel(config)
-        region = soup.select_one("[data-insight-carousel]")
+        region = found(soup.select_one("[data-insight-carousel]"))
 
         assert region["role"] == "region"
         assert region["aria-label"] == "Products"
@@ -83,14 +93,14 @@ class TestCarousel(TemplateTagsTestCase):
 
     def test_unlabelled_carousel_gets_a_default_name(self) -> None:
         """A carousel without label still has an accessible name."""
-        region = self.render_carousel(CarouselConfig(items=[])).select_one("[data-insight-carousel]")
+        region = found(self.render_carousel(CarouselConfig(items=[])).select_one("[data-insight-carousel]"))
 
         assert region["aria-label"] == "Content carousel"
 
     def test_page_options_are_passed_to_the_script(self) -> None:
         """The script reads the maximum per page and the minimum item width from data attributes."""
         config = CarouselConfig(items=[], items_per_slide=3, min_item_width="16rem", autoplay=True)
-        region = self.render_carousel(config).select_one("[data-insight-carousel]")
+        region = found(self.render_carousel(config).select_one("[data-insight-carousel]"))
 
         assert region["data-items-per-slide"] == "3"
         assert region["data-min-item-width"] == "16rem"
@@ -101,13 +111,13 @@ class TestCarousel(TemplateTagsTestCase):
         soup = self.render_carousel(CarouselConfig(items=[], show_dots=False, show_index=True))
 
         assert soup.select_one(".carousel-dots") is None
-        assert not soup.select_one(".carousel-index-text").has_attr("hidden")
+        assert not found(soup.select_one(".carousel-index-text")).has_attr("hidden")
 
     def test_page_number_waits_hidden_for_dots_that_do_not_fit(self) -> None:
         """Without show_index the page number is hidden; the script shows it when the dots do not fit."""
         soup = self.render_carousel(CarouselConfig(items=[]))
 
-        assert soup.select_one(".carousel-index-text").has_attr("hidden")
+        assert found(soup.select_one(".carousel-index-text")).has_attr("hidden")
 
     def test_caption_starts_at_the_text_edge_unless_centered(self) -> None:
         """Long captions read better aligned to the start; short ones can be centered."""
@@ -129,7 +139,7 @@ class TestCarousel(TemplateTagsTestCase):
             "{% load insight_tags %}{% carousel items=cards %}", {"cards": [CardConfig(title="Solo", content="")]}
         )
 
-        assert BeautifulSoup(rendered, "html.parser").select_one(".carousel-item").get_text(strip=True) == "Solo"
+        assert found(BeautifulSoup(rendered, "html.parser").select_one(".carousel-item")).get_text(strip=True) == "Solo"
 
 
 def test_item_template_must_not_be_empty() -> None:

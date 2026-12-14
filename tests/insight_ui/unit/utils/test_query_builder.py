@@ -30,7 +30,15 @@ CONFIG = QueryBuilderConfig(fields=FIELDS)
 
 
 def query(**params: str) -> QueryDict:
-    """Build submitted data; keyword names use "_" for the "-" of the parameter names."""
+    """Build submitted data; keyword names use "_" for the "-" of the parameter names.
+
+    Args:
+        **params: The submitted parameters.
+
+    Returns:
+        The submitted data.
+
+    """
     data = QueryDict(mutable=True)
     for key, value in params.items():
         data[key.replace("_", "-")] = value
@@ -72,7 +80,14 @@ def test_parse_filters_reads_filters_in_submitted_order() -> None:
     ],
 )
 def test_parse_filters_drops_filters_the_fields_do_not_allow(field: str, operator: str, value: str) -> None:
-    """Only configured fields, their operations and values of the field type reach the query."""
+    """Only configured fields, their operations and values of the field type reach the query.
+
+    Args:
+        field: The submitted field.
+        operator: The submitted operator.
+        value: The submitted value.
+
+    """
     data = query(filters_0_field=field, filters_0_operator=operator, filters_0_value=value)
 
     assert parse_filters(data, CONFIG) == []
@@ -91,7 +106,15 @@ def test_parse_filters_drops_filters_the_fields_do_not_allow(field: str, operato
 def test_parse_filters_converts_values_to_the_field_type(
     field: str, operator: str, value: str, expected: object
 ) -> None:
-    """Values arrive as the field's Python type."""
+    """Values arrive as the field's Python type.
+
+    Args:
+        field: The submitted field.
+        operator: The submitted operator.
+        value: The submitted value.
+        expected: The converted value.
+
+    """
     data = query(filters_0_field=field, filters_0_operator=operator, filters_0_value=value)
 
     assert parse_filters(data, CONFIG)[0].value == expected
@@ -162,7 +185,13 @@ def test_build_query_without_filters_matches_everything() -> None:
     ],
 )
 def test_format_value_matches_the_browser_controls(value: object, expected: str) -> None:
-    """Restored values fit the value attribute of the matching input type."""
+    """Restored values fit the value attribute of the matching input type.
+
+    Args:
+        value: A filter value of a field type.
+        expected: The text for the input's value.
+
+    """
     assert format_value(value) == expected
 
 

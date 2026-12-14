@@ -6,6 +6,7 @@ from bs4 import BeautifulSoup
 from insight_ui.configs.utils import LegalNoticeConfig, LogoConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestLegalNotice(TemplateTagsTestCase):
@@ -35,8 +36,8 @@ class TestLegalNotice(TemplateTagsTestCase):
         assert "· Open Source" in text
         assert "· AGPL-3.0" in text
         assert "· All rights reserved." in text
-        assert notice.find("a", href="https://example.com/license").get_text(strip=True) == "AGPL-3.0"
-        assert "dark:text-insight-text-link-hover" in notice.find("a")["class"]
+        assert found(notice.find("a", href="https://example.com/license")).get_text(strip=True) == "AGPL-3.0"
+        assert "dark:text-insight-text-link-hover" in found(notice.find("a"))["class"]
         assert len(notice.select("span[aria-hidden='true']")) == 3  # noqa: PLR2004
 
     def test_holder_link_composes_a_decorative_theme_aware_logo(self) -> None:
@@ -54,7 +55,7 @@ class TestLegalNotice(TemplateTagsTestCase):
         )
         rendered = self.render_template("{% load insight_tags %}{% legal_notice config=config %}", {"config": config})
         soup = BeautifulSoup(rendered, "html.parser")
-        link = soup.find("a", href="https://company.example/")
+        link = found(soup.find("a", href="https://company.example/"))
 
         assert link.get_text(strip=True) == "Example Company"
         assert "dark:text-insight-text-link-hover" in link["class"]
@@ -66,7 +67,7 @@ class TestLegalNotice(TemplateTagsTestCase):
         assert all(image["alt"] == "" for image in images)
         assert "dark:hidden" in images[0]["class"]
         assert "dark:inline-block" in images[1]["class"]
-        assert link.find("img").find_next("span").get_text(strip=True) == "Example Company"
+        assert found(found(link.find("img")).find_next("span")).get_text(strip=True) == "Example Company"
 
     def test_holder_url_can_be_passed_as_a_tag_argument(self) -> None:
         """Direct arguments can override a config without modifying the caller's object."""
@@ -75,10 +76,10 @@ class TestLegalNotice(TemplateTagsTestCase):
             '{% load insight_tags %}{% legal_notice config=config holder_url="/company/" holder_logo=logo %}',
             {"config": config, "logo": LogoConfig(url="logo.svg", alt="")},
         )
-        link = BeautifulSoup(rendered, "html.parser").find("a", href="/company/")
+        link = found(BeautifulSoup(rendered, "html.parser").find("a", href="/company/"))
 
         assert link.get_text(strip=True) == "Example Company"
-        assert link.find("img")["src"] == "/static/logo.svg"
+        assert found(link.find("img"))["src"] == "/static/logo.svg"
         assert config.holder_url == "/original/"
         assert config.holder_logo is None
 
@@ -86,10 +87,10 @@ class TestLegalNotice(TemplateTagsTestCase):
         """The logo can accompany plain copyright text without an empty anchor."""
         config = LegalNoticeConfig(holder="Example Company", holder_logo=LogoConfig(url="logo.svg", alt=""))
         rendered = self.render_template("{% load insight_tags %}{% legal_notice config=config %}", {"config": config})
-        notice = BeautifulSoup(rendered, "html.parser").find("p")
+        notice = found(BeautifulSoup(rendered, "html.parser").find("p"))
 
         assert notice.find("a") is None
-        assert notice.find("img")["src"] == "/static/logo.svg"
+        assert found(notice.find("img"))["src"] == "/static/logo.svg"
         assert "Example Company" in notice.get_text()
 
     def test_holder_link_without_a_logo_preserves_legacy_metadata(self) -> None:
@@ -98,9 +99,9 @@ class TestLegalNotice(TemplateTagsTestCase):
             year=2026, holder="Example Company", source_label="Open Source", holder_url="/company/", version="v1.2.3"
         )
         rendered = self.render_template("{% load insight_tags %}{% legal_notice config=config %}", {"config": config})
-        notice = BeautifulSoup(rendered, "html.parser").find("p")
+        notice = found(BeautifulSoup(rendered, "html.parser").find("p"))
 
-        assert notice.find("a", href="/company/").get_text(strip=True) == "Example Company"
+        assert found(notice.find("a", href="/company/")).get_text(strip=True) == "Example Company"
         assert notice.find("img") is None
         assert "Open Source" in notice.get_text()
         assert "v1.2.3" in notice.get_text()
@@ -109,7 +110,7 @@ class TestLegalNotice(TemplateTagsTestCase):
         """Without a visible holder, optional publisher settings cannot create an empty link."""
         config = LegalNoticeConfig(holder_url="/company/", holder_logo=LogoConfig(url="logo.svg", alt=""))
         rendered = self.render_template("{% load insight_tags %}{% legal_notice config=config %}", {"config": config})
-        notice = BeautifulSoup(rendered, "html.parser").find("p")
+        notice = found(BeautifulSoup(rendered, "html.parser").find("p"))
 
         assert notice.find("a") is None
         assert notice.find("img") is None
@@ -118,7 +119,7 @@ class TestLegalNotice(TemplateTagsTestCase):
         """Publisher names remain plain text rather than an HTML injection surface."""
         config = LegalNoticeConfig(holder="<b>Example & Company</b>", holder_url="/company/")
         rendered = self.render_template("{% load insight_tags %}{% legal_notice config=config %}", {"config": config})
-        link = BeautifulSoup(rendered, "html.parser").find("a", href="/company/")
+        link = found(BeautifulSoup(rendered, "html.parser").find("a", href="/company/"))
 
         assert link.find("b") is None
         assert link.get_text(strip=True) == "<b>Example & Company</b>"

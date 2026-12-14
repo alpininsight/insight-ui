@@ -9,7 +9,16 @@ from scripts.check_design_tokens import build_family_text_config, find_violation
 
 
 def reported(tmp_path: Path, classes: str) -> list[tuple[str, str | None]]:
-    """Return the reported classes and their suggestions for a template with the given classes."""
+    """Return the reported classes and their suggestions for a template with the given classes.
+
+    Args:
+        tmp_path: Directory for the template.
+        classes: The class attribute value.
+
+    Returns:
+        Each reported class with its suggested replacement.
+
+    """
     template = tmp_path / "component.html"
     template.write_text(f'<div class="{classes}"></div>\n', encoding="utf-8")
     return [(v.class_name, v.suggestion) for v in find_violations(template, [build_family_text_config()])]
@@ -25,7 +34,14 @@ def reported(tmp_path: Path, classes: str) -> list[tuple[str, str | None]]:
     ],
 )
 def test_family_accent_as_text_is_reported(tmp_path: Path, classes: str, expected: tuple[str, str]) -> None:
-    """The accent does not switch with the theme; text and icons use the -text token."""
+    """The accent does not switch with the theme; text and icons use the -text token.
+
+    Args:
+        tmp_path: Directory for the template.
+        classes: Classes that use an accent as text color.
+        expected: The reported class and its suggestion.
+
+    """
     assert reported(tmp_path, classes) == [expected]
 
 
@@ -39,5 +55,11 @@ def test_family_accent_as_text_is_reported(tmp_path: Path, classes: str, expecte
     ],
 )
 def test_readable_text_tokens_and_accents_on_borders_pass(tmp_path: Path, classes: str) -> None:
-    """Only the accent as text color is reported."""
+    """Only the accent as text color is reported.
+
+    Args:
+        tmp_path: Directory for the template.
+        classes: Classes that use the tokens correctly.
+
+    """
     assert reported(tmp_path, classes) == []

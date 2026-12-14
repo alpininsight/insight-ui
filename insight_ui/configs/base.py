@@ -275,7 +275,7 @@ class BaseFormFieldConfig:
         """Id of the field: the tag_id, otherwise the name. Label, help and error texts build their ids on it."""
         return self.tag_id or self.name
 
-    def __post_init__(self) -> None:
+    def __post_init__(self) -> None:  # noqa: DOC502
         """Require a non-empty name and warn if disabled without a reason.
 
         Raises:

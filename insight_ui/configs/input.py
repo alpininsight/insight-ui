@@ -158,6 +158,7 @@ class ButtonConfig:
         """Require a label, validate the values and reject options that would be silently ignored.
 
         Raises:
+            TypeError: If download is neither a bool nor a filename.
             ValueError: If a value is invalid or an option does not apply to the rendered element.
 
         """
@@ -247,7 +248,13 @@ class InputFieldConfig(BaseFormFieldConfig):
     )
 
     def __post_init__(self) -> None:
-        """Validate input_type, minimum/maximum, and min_length/max_length after initialization."""
+        """Validate input_type, minimum/maximum, and min_length/max_length after initialization.
+
+        Raises:
+            ValueError: If name is empty, input_type is invalid, minimum exceeds maximum or min_length
+                exceeds max_length.
+
+        """
         super().__post_init__()
         validate_html_input_type(self.input_type, "input_type")
         if self.minimum is not None and self.maximum is not None and self.minimum > self.maximum:
@@ -435,7 +442,12 @@ class CheckboxGroupConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require a non-empty name and validate that minimum_checked does not exceed maximum_checked."""
+        """Require a non-empty name and validate that minimum_checked does not exceed maximum_checked.
+
+        Raises:
+            ValueError: If name is empty or minimum_checked exceeds maximum_checked.
+
+        """
         validate_not_empty(self, "name")
         if self.maximum_checked is not None and self.minimum_checked > self.maximum_checked:
             raise ValueError(  # noqa: TRY003
@@ -620,7 +632,12 @@ class RadioGroupConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require a non-empty name, set first option for current_value if empty, and validate it against items."""
+        """Require a non-empty name, set first option for current_value if empty, and validate it against items.
+
+        Raises:
+            ValueError: If name is empty or current_value matches no item.
+
+        """
         validate_not_empty(self, "name")
         if not self.current_value and self.items:
             self.current_value = self.items[0].value
@@ -705,7 +722,13 @@ class RadioBlockConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require a non-empty name, reject HTMX options that would be ignored and validate the values."""
+        """Require a non-empty name, reject HTMX options that would be ignored and validate the values.
+
+        Raises:
+            ValueError: If name is empty, a value is invalid, htmx is set on an integrated block or without
+                a request_url or a target, or current_value matches no item.
+
+        """
         validate_urls(self)
         validate_not_empty(self, "name")
         validate_control_variant(self.variant)
@@ -808,7 +831,13 @@ class SliderConfig(BaseFormFieldConfig):
     )
 
     def __post_init__(self) -> None:
-        """Validate slider configuration."""
+        """Validate slider configuration.
+
+        Raises:
+            ValueError: If name is empty, legend_mode or color is invalid, minimum is not less than maximum,
+                a value lies outside that range or value_min exceeds value_max.
+
+        """
         super().__post_init__()
         validate_slider_legend_mode(self.legend_mode, "legend_mode")
         validate_button_color(self.color)
@@ -886,7 +915,13 @@ class ToggleConfig(BaseFormFieldConfig):
     )
 
     def __post_init__(self) -> None:
-        """Validate the look and require an icon and a label for an icon-only toggle button."""
+        """Validate the look and require an icon and a label for an icon-only toggle button.
+
+        Raises:
+            ValueError: If name is empty, variant or color is invalid, or icon_only is set on a switch or
+                without an icon and a label.
+
+        """
         super().__post_init__()
         validate_control_variant(self.variant)
         validate_button_color(self.color)
@@ -941,7 +976,12 @@ class SelectConfig(BaseFormFieldConfig):
     )
 
     def __post_init__(self) -> None:
-        """Validate disabled/disabled_reason, normalize options, and validate selected_option."""
+        """Validate disabled/disabled_reason, normalize options, and validate selected_option.
+
+        Raises:
+            ValueError: If name is empty or selected_option is not in options.
+
+        """
         super().__post_init__()
         if isinstance(self.options, list):
             self.options = dict(zip(self.options, self.options, strict=True))
@@ -998,7 +1038,13 @@ class MultiselectConfig(BaseFormFieldConfig):
     )
 
     def __post_init__(self) -> None:
-        """Validate disabled/disabled_reason, normalize options, and validate selected_options against maximum."""
+        """Validate disabled/disabled_reason, normalize options, and validate selected_options against maximum.
+
+        Raises:
+            ValueError: If name is empty or selected_options has more entries than maximum or values that
+                are not in options.
+
+        """
         super().__post_init__()
         if isinstance(self.options, list):
             self.options = dict(zip(self.options, self.options, strict=True))
