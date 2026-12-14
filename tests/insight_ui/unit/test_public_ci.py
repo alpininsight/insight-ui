@@ -9,10 +9,14 @@ from pathlib import Path
 
 import pytest
 import yaml
+from packaging.requirements import Requirement
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOWS = ROOT / ".github/workflows"
 ARTIFACT_RETENTION_DAYS = 7
+RUFF_HOOK = "https://github.com/astral-sh/ruff-pre-commit"
+PYUPGRADE_HOOK = "https://github.com/asottile/pyupgrade"
+DJANGO_UPGRADE_HOOK = "https://github.com/adamchainz/django-upgrade"
 pytestmark = pytest.mark.skipif(not (ROOT / ".git").exists(), reason="Workflow policy applies to source checkouts.")
 
 
@@ -25,6 +29,29 @@ def _workflows(directory: Path = WORKFLOWS) -> dict[str, dict]:
             workflow["on"] = workflow.pop(True)
         workflows[path.name] = workflow
     return workflows
+
+
+def _pyproject() -> dict:
+    """Read the project configuration."""
+    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+
+
+def _hook(repository: str) -> dict:
+    """Return the one pre-commit entry for a hook repository."""
+    config = yaml.safe_load((ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
+    (entry,) = (repo for repo in config["repos"] if repo["repo"] == repository)
+    return entry
+
+
+def _requirement(values: list[str], name: str) -> Requirement:
+    """Return the requirement for one distribution from a list of requirement strings."""
+    return next(requirement for requirement in map(Requirement, values) if requirement.name == name)
+
+
+def _series(version: str) -> tuple[int, int]:
+    """Reduce a version to its feature series, e.g. 5.2.17 to (5, 2)."""
+    major, minor = version.split(".")[:2]
+    return int(major), int(minor)
 
 
 def _assert_public_workflows(directory: Path) -> None:
@@ -192,6 +219,61 @@ def test_declared_django_series_are_exercised_by_ci() -> None:
     }
     source = (WORKFLOWS / "feature-ci.yml").read_text()
     assert declared == set(re.findall(r"'django~=([0-9]+\.[0-9]+)\.0'", source))
+
+
+def test_ruff_hook_matches_the_locked_lint_tool() -> None:
+    """The pre-commit hook and the CI lint step run the same Ruff, so their findings cannot differ."""
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    locked = next(package["version"] for package in lock["package"] if package["name"] == "ruff")
+
+    assert _hook(RUFF_HOOK)["rev"] == f"v{locked}"
+    assert f"ruff=={locked}" in _pyproject()["dependency-groups"]["dev"]
+
+
+def test_oldest_supported_python_is_the_target_of_every_tool() -> None:
+    """Lint, type check and syntax upgrades must not assume a newer Python than the package supports."""
+    project = _pyproject()
+    prefix = "Programming Language :: Python :: "
+    declared = {
+        value.removeprefix(prefix)
+        for value in project["project"]["classifiers"]
+        if re.fullmatch(rf"{re.escape(prefix)}\d+\.\d+", value)
+    }
+    oldest = min(declared, key=_series)
+    major, minor = _series(oldest)
+
+    assert project["project"]["requires-python"] == f">={oldest}"
+    assert project["tool"]["ruff"]["target-version"] == f"py{major}{minor}"
+    assert project["tool"]["mypy"]["python_version"] == oldest
+    assert f"--py{major}{minor}-plus" in _hook(PYUPGRADE_HOOK)["hooks"][0]["args"]
+    assert set(_workflows()["feature-ci.yml"]["jobs"]["quality"]["strategy"]["matrix"]["python"]) == declared
+    assert (ROOT / ".python-version").read_text(encoding="utf-8").strip() in declared
+
+
+def test_oldest_supported_django_is_the_target_of_every_tool() -> None:
+    """django-upgrade must not rewrite code to APIs that the oldest supported Django lacks."""
+    project = _pyproject()
+    django = _requirement(project["project"]["dependencies"], "django")
+    floor = next(spec.version for spec in django.specifier if spec.operator == ">=")
+    prefix = "Framework :: Django :: "
+    declared = {value.removeprefix(prefix) for value in project["project"]["classifiers"] if value.startswith(prefix)}
+    oldest = min(declared, key=_series)
+    args = _hook(DJANGO_UPGRADE_HOOK)["hooks"][0]["args"]
+
+    assert _series(floor) == _series(oldest)
+    assert args[args.index("--target-version") + 1] == oldest
+
+
+def test_build_requirements_use_supported_and_tested_versions() -> None:
+    """The i18n build hook runs Django and Babel: a supported Django, and the Babel its tests run with."""
+    project = _pyproject()
+    build = project["build-system"]["requires"]
+    (django_pin,) = _requirement(build, "django").specifier
+
+    assert django_pin.operator == "=="
+    assert _requirement(project["project"]["dependencies"], "django").specifier.contains(django_pin.version)
+    babel = _requirement(project["dependency-groups"]["pytest"], "babel")
+    assert _requirement(build, "babel").specifier == babel.specifier
 
 
 def test_python_publication_has_only_the_central_owner() -> None:

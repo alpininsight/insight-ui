@@ -49,31 +49,18 @@ dependencies = [
 ]
 
 [tool.uv]
-default-groups = ["dev"]
+default-groups = ["dev", "pytest"]
 
-# For uv and poetry
 [dependency-groups]
 dev = [
     "mypy>=2.3.0",
     "django-stubs==6.1.2",
-    "ruff>=0.16.1",
+    "ruff==0.17.6",
     "pre-commit>=4.6.1",
     "whitenoise>=6.12.0",
     "django-tailwind-cli==4.8.1",
 ]
 pytest = [
-    "babel==2.18.0",
-    "hatchling",
-    "pytest==9.1.1",
-    "pytest-django==4.14.0",
-    "pytest-cov==7.1.0",
-    "beautifulsoup4>=4.15.0",
-    "pyyaml>=6.0.3",
-]
-
-# For pip
-[project.optional-dependencies]
-test = [
     "babel==2.18.0",
     "hatchling",
     "pytest==9.1.1",
