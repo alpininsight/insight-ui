@@ -22,6 +22,7 @@ from insight_ui.configs.types import (
     validate_corner_position,
     validate_geo_map_marker_type,
     validate_inline_position,
+    validate_nested_configs,
     validate_not_empty,
     validate_severity,
     validate_size,
@@ -108,6 +109,7 @@ class LegalNoticeConfig:
 
     def __post_init__(self) -> None:
         """Reject URL schemes the fields do not allow."""
+        validate_nested_configs(self)
         validate_urls(self)
 
 
@@ -151,6 +153,7 @@ class LogoConfig:
 
     def __post_init__(self) -> None:
         """Reject URL schemes the fields do not allow."""
+        validate_nested_configs(self)
         validate_urls(self)
 
 
@@ -204,6 +207,7 @@ class BrandMarkConfig:
 
     def __post_init__(self) -> None:
         """Validate logo_position after initialization."""
+        validate_nested_configs(self)
         validate_inline_position(self.logo_position, "logo_position")
 
 
@@ -256,6 +260,7 @@ class StatusScreenConfig:
 
     def __post_init__(self) -> None:
         """Validate severity after initialization."""
+        validate_nested_configs(self)
         validate_severity(self.severity)
 
 
@@ -455,6 +460,7 @@ class GeoMapDatasetConfig:
 
     def __post_init__(self) -> None:
         """Validate type after initialization."""
+        validate_nested_configs(self)
         validate_geo_map_marker_type(self.type, "type")
 
 
@@ -507,6 +513,7 @@ class GeoMapConfig:
 
     def __post_init__(self) -> None:
         """Require an ID for the map element."""
+        validate_nested_configs(self)
         validate_not_empty(self, "tag_id")
 
 
@@ -597,6 +604,7 @@ class ChartConfig:
 
     def __post_init__(self) -> None:
         """Reject empty values for fields that identify or locate the component."""
+        validate_nested_configs(self)
         validate_not_empty(self, "tag_id")
 
 
@@ -635,6 +643,7 @@ class LiveContentConfig:
 
     def __post_init__(self) -> None:
         """Reject empty values for fields that identify or locate the component."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "request_url")
 
@@ -730,6 +739,7 @@ class BadgeConfig:
 
     def __post_init__(self) -> None:
         """Validate color, size and the target of the remove request after initialization."""
+        validate_nested_configs(self)
         validate_color_type(self.color)
         validate_size(self.size, "size")
         _require_htmx_target(self, "remove_htmx")
@@ -804,6 +814,7 @@ class BadgeListConfig:
 
     def __post_init__(self) -> None:
         """Require an ID and an accessible name, and a target for the remove-all request."""
+        validate_nested_configs(self)
         validate_not_empty(self, "tag_id", "label")
         _require_htmx_target(self, "clear_all_htmx")
 

@@ -10,7 +10,6 @@ from bs4 import BeautifulSoup
 from django.test import override_settings
 from insight_ui.configs import GeoMapConfig, GeoMapDatasetConfig, GeoMapMarkerConfig
 
-from tests.inputs import undeclared
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
 from tests.soup import found
 
@@ -92,9 +91,9 @@ class TestGeoMap(TemplateTagsTestCase):
         assert tiles["url"] == "https://tiles.example.com/{z}/{x}/{y}.png"
         assert tiles["max_zoom"] == OSM_MAX_ZOOM
 
-    def test_datasets_from_configs_and_dicts_give_the_same_data(self) -> None:
-        """Config objects and plain dicts, also mixed, reach the script as the same JSON."""
-        from_configs = GeoMapConfig(
+    def test_datasets_reach_the_script_as_json(self) -> None:
+        """Dataset and marker configs reach the script as plain JSON objects."""
+        config = GeoMapConfig(
             initial_coords=[48.1, 11.6],
             initial_zoom=ZOOM,
             datasets=[
@@ -104,35 +103,27 @@ class TestGeoMap(TemplateTagsTestCase):
                 )
             ],
         )
-        from_dicts = GeoMapConfig(
-            initial_coords=[48.1, 11.6],
-            initial_zoom=ZOOM,
-            # Plain dicts are outside the declared type; the map accepts them like configs.
-            datasets=undeclared(
-                [
-                    {
-                        "name": "Offices",
-                        "type": "marker",
-                        "data": [GeoMapMarkerConfig(title="HQ", lat=48.1, lon=11.6, description="Main office")],
-                        "min": 0,
-                        "max": 100,
-                    }
-                ]
-            ),
-        )
 
-        data = map_data(self.render_map(from_configs))
+        data = map_data(self.render_map(config))
 
-        assert data == map_data(self.render_map(from_dicts))
         assert data["center"] == [48.1, 11.6]
         assert data["zoom"] == ZOOM
-        assert data["datasets"][0]["data"][0] == {
-            "title": "HQ",
-            "lat": 48.1,
-            "lon": 11.6,
-            "description": "Main office",
-            "value": None,
-        }
+        assert data["datasets"] == [
+            {
+                "name": "Offices",
+                "type": "marker",
+                "data": [{"title": "HQ", "lat": 48.1, "lon": 11.6, "description": "Main office", "value": None}],
+                "min": 0,
+                "max": 100,
+            }
+        ]
+
+    def test_tag_rejects_datasets_a_view_passes_as_dicts(self) -> None:
+        """Datasets in the template context are checked like those of a config."""
+        datasets = [{"name": "Offices", "data": [{"title": "HQ", "lat": 48.1, "lon": 11.6}]}]
+
+        with pytest.raises(TypeError, match=r"GeoMapConfig\.datasets\[0\] must be GeoMapDatasetConfig, got dict\."):
+            self.render_template("{% load insight_tags %}{% geo_map datasets=datasets %}", {"datasets": datasets})
 
     def test_marker_text_cannot_end_the_script(self) -> None:
         """Marker texts are data: a closing script tag stays inside the JSON."""

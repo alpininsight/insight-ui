@@ -196,7 +196,9 @@ def test_form_renders_subclass_of_supported_field_config() -> None:
 
 def test_form_config_rejects_unsupported_field_config() -> None:
     """Configs that are not form fields are rejected with the list of supported types."""
-    with pytest.raises(TypeError, match=r"FormConfig fields must be one of InputFieldConfig, .*; got ButtonConfig\."):
+    with pytest.raises(
+        TypeError, match=r"FormConfig\.fields\[0\] must be one of InputFieldConfig, .*, got ButtonConfig\."
+    ):
         FormConfig(fields=[undeclared(ButtonConfig(label="Send"))])
 
 
