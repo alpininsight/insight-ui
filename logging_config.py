@@ -9,7 +9,16 @@ LOGGING_TIME_FORMAT = "%d-%m-%Y %H:%M:%S"
 
 
 def _normalize_log_level(value: str, *, default: int) -> int:
-    """Normalize user-provided log level strings to logging constants."""
+    """Normalize user-provided log level strings to logging constants.
+
+    Args:
+        value: A level name such as "debug" or " INFO ", in any case.
+        default: The level to use if value names no logging level.
+
+    Returns:
+        The logging level constant.
+
+    """
     return getattr(logging, value.strip().upper(), default)
 
 

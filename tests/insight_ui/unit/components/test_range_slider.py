@@ -10,6 +10,7 @@ from bs4 import BeautifulSoup
 from insight_ui.configs.input import SliderConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestRangeSlider(TemplateTagsTestCase):
@@ -18,9 +19,9 @@ class TestRangeSlider(TemplateTagsTestCase):
     def test_slider_config(self) -> None:
         """Test the {% slider %} tag with config dataclass."""
         config = SliderConfig(
-            "range-slider-skip",
-            "range_slider_skip",
-            "Legend Mode: Skip",
+            name="range-slider-skip",
+            tag_id="range_slider_skip",
+            label="Legend Mode: Skip",
             value=6,
             minimum=1,
             maximum=12,
@@ -40,13 +41,13 @@ class TestRangeSlider(TemplateTagsTestCase):
         rendered = self.render_template(template_string)
         soup = BeautifulSoup(rendered, "html.parser")
 
-        wrapper = soup.find("div")
+        wrapper = found(soup.find("div"))
 
-        label = wrapper.find("label")
+        label = found(wrapper.find("label"))
         assert "Choose amount of CPU-Cores:" in label.get_text()
         assert label["for"] == "cpu-cores"
 
-        input_element = wrapper.find("input")
+        input_element = found(wrapper.find("input"))
         assert input_element["id"] == "cpu-cores"
         assert input_element["name"] == "cpu_core_count"
         assert input_element["value"] == "4"
@@ -72,8 +73,28 @@ class TestRangeSlider(TemplateTagsTestCase):
         rendered = self.render_template("{% load insight_tags %}{% slider config %}", {"config": config})
         soup = BeautifulSoup(rendered, "html.parser")
 
-        container = soup.find("div", {"class": lambda value: value and "slider-dual-container" in value})
+        container = found(soup.select_one("div.slider-dual-container"))
         inputs = soup.find_all("input", {"type": "range"})
-        assert "h-6" in container["class"]
+        assert "h-6" in container.get_attribute_list("class")
         assert inputs
         assert all("h-full" in input_["class"] for input_ in inputs)
+
+    def test_legend_items_carry_the_share_of_their_value(self) -> None:
+        """Each item is placed at the thumb position of its value: 0 at the start, 1 at the end."""
+        config = SliderConfig(name="size", minimum=0, maximum=4, items=["XS", "S", "M", "L", "XL"])
+
+        rendered = self.render_template("{% load insight_tags %}{% slider config %}", {"config": config})
+        items = BeautifulSoup(rendered, "html.parser").select(".slider-legend-item")
+
+        assert [item.get_text(strip=True) for item in items] == ["XS", "S", "M", "L", "XL"]
+        assert [item["style"] for item in items] == [
+            f"--insight-legend-position: {share}" for share in ("0.0000", "0.2500", "0.5000", "0.7500", "1.0000")
+        ]
+
+    def test_legend_is_hidden_from_screen_readers(self) -> None:
+        """The legend repeats the values visually; the slider announces its value itself."""
+        config = SliderConfig(name="size", items=["Low", "High"])
+
+        rendered = self.render_template("{% load insight_tags %}{% slider config %}", {"config": config})
+
+        assert found(BeautifulSoup(rendered, "html.parser").select_one(".slider-legend"))["aria-hidden"] == "true"

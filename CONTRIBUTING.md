@@ -12,6 +12,25 @@ separate documentation application or access to private services to contribute.
 The scaffold and preview commands are available on `develop`. Start from an
 updated source checkout; an older installed wheel is not the contributor host.
 
+## Licensing And The Proposed CLA
+
+Insight UI uses the [AGPL-3.0-only](LICENSE). Alpin Insight Solutions GmbH
+& Co. KG also offers a [separate commercial licence](COMMERCIAL_LICENSE.md).
+Before submitting work, check that you have permission to contribute it
+under the applicable repository licence, including permission from your
+employer if needed.
+
+The [proposed Contributor Licence Agreement (PR #665)](https://github.com/alpininsight/insight-ui/pull/665)
+is a draft awaiting legal review. **Do not sign it or send personal or
+company records.** By opening a pull request, you neither accept the
+draft nor grant Alpin additional commercial licensing rights under it.
+
+Under the proposal, individuals (Part A) or organisations acting through
+authorised representatives (Part B) would grant Alpin a non-exclusive licence.
+Copyright would stay with its holders. Alpin could offer incorporated
+contributions under commercial terms while keeping them available under
+the open-source terms that applied when they were submitted.
+
 ## Package Reference
 
 The [package guides](docs/README.md) are available in this repository without
@@ -68,7 +87,7 @@ migration; authentication and application endpoints need a separate test host.
 
 ## 2. Choose The Component Shape
 
-Check the [component reference](https://insight-ui.com/docs/configs) and existing
+Check the [component reference](https://django-insight-ui.com/docs/configs) and existing
 source before adding a new component. Prefer composing existing components over
 copying their markup or behavior.
 
@@ -216,7 +235,7 @@ uv run pytest tests/insight_ui/unit/components/test_example_panel.py
 If you added JavaScript, run its focused test too:
 
 ```bash
-npm test -- tests/js/example-panel.test.js
+npx --no-install vitest run tests/js/example-panel.test.js
 ```
 
 Then run the package checks before opening the PR:
@@ -224,6 +243,8 @@ Then run the package checks before opening the PR:
 ```bash
 uv run ruff check --no-fix
 uv run ruff format --check
+uv run mypy
+uv run pre-commit run pydoclint --all-files
 uv run python -m django check --settings=tests.settings
 uv run pytest
 npm test
@@ -250,12 +271,16 @@ instances, light/dark mode, and narrow screens. For interactive components, test
 keyboard operation, accessible names, and focus behavior as well as mouse use.
 The generator's own tests cover all categories in disposable package copies;
 they validate field documentation and render the generated `__example__` through
-the real tag. The Config integrity tests compare field metadata with docstrings:
+the real tag. The Config contract tests compare field metadata with docstrings
+and require keyword-only fields:
 
 ```bash
 uv run pytest tests/insight_ui/unit/test_devtools.py \
-  tests/insight_ui/unit/configs/test_docstring_integrity.py
+  tests/insight_ui/unit/configs/test_config_contract.py
 ```
+
+On Windows without developer mode or admin rights, the tests that redirect
+files through symlinks are skipped; CI runs them.
 
 These checks do not replace rendering tests for your completed component and its
 examples, or prove that a separate reference application already supports it.
@@ -272,10 +297,20 @@ Explain the use case, why existing components are not enough, how composition
 works, and which checks you ran. Point to the Config, its `__example__`, the real
 tag/template and their tests. Mention any missing tests or known limits.
 
+For a bug fix, include the [regression evidence](docs/testing.md#bug-fixes-and-regression-evidence):
+the failing case before the correction and its passing result afterwards, or the
+existing test that already covers it. Do not replace a missing behavioral
+regression with assertions that only describe the implementation.
+
 Include a useful preview image in the PR when appearance changes. Temporary
 debugging screenshots, browser profiles, caches, and credentials do not belong
 in the repository. Commit an image only when documentation references it or an
 actual visual-regression test uses it as a baseline.
+
+If your changes include third-party material, identify the affected files,
+source, licence and any known restrictions in the pull request. Preserve
+required notices. Keep signatures, authorisation documents and lists of
+employee accounts out of the public discussion.
 
 ### Maintainer Handoff
 

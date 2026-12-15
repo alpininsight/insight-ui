@@ -9,6 +9,7 @@ one. These tests run without network access.
 from __future__ import annotations
 
 import urllib.error
+from email.message import Message
 from typing import Any
 
 import pytest
@@ -16,7 +17,7 @@ from scripts import verify_cdn_assets as verify_module
 from scripts.verify_cdn_assets import asset_url, check_asset, css_class_selector, stylesheet_contains, verify
 
 IMMUTABLE = "public, max-age=31536000, immutable"
-MANIFEST = {
+MANIFEST: dict[str, Any] = {
     "cdn_prefix": "insight-ui",
     "url_template": "{cdn_base_url}/{cdn_prefix}/{version}/{path}",
     "required": [
@@ -28,7 +29,14 @@ MANIFEST = {
 
 
 class _FakeResponse:
-    """Minimal stand-in for the object urlopen returns."""
+    """Minimal stand-in for the object urlopen returns.
+
+    Args:
+        status: The HTTP status.
+        headers: The response headers; immutable caching and open CORS when None.
+        body: The response body.
+
+    """
 
     def __init__(self, status: int = 200, headers: dict[str, str] | None = None, body: str = "") -> None:
         default = {"Cache-Control": IMMUTABLE, "Access-Control-Allow-Origin": "*"}
@@ -37,11 +45,21 @@ class _FakeResponse:
         self._body = body
 
     def read(self) -> bytes:
-        """Return the response body."""
+        """Return the response body.
+
+        Returns:
+            The body as UTF-8 bytes.
+
+        """
         return self._body.encode()
 
     def __enter__(self) -> _FakeResponse:
-        """Enter the context manager."""
+        """Enter the context manager.
+
+        Returns:
+            The response itself.
+
+        """
         return self
 
     def __exit__(self, *_: object) -> None:
@@ -53,7 +71,14 @@ def _patch_response(
     response: Any,  # noqa: ANN401 - fake or exception
     sent: list[Any] | None = None,
 ) -> None:
-    """Make urlopen return a fake response or raise a prepared error."""
+    """Make urlopen return a fake response or raise a prepared error.
+
+    Args:
+        monkeypatch: Replaces urlopen in the verification script.
+        response: The fake response, or the exception to raise.
+        sent: Collects every request urlopen receives, if given.
+
+    """
 
     def _fake_urlopen(request: Any, timeout: int = 0) -> Any:  # noqa: ANN401
         if sent is not None:
@@ -92,7 +117,12 @@ def test_non_https_urls_are_refused() -> None:
 
 
 def test_a_correctly_published_asset_verifies(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The happy path reports no problems."""
+    """The happy path reports no problems.
+
+    Args:
+        monkeypatch: Replaces urlopen with the fake response.
+
+    """
     _patch_response(monkeypatch, _FakeResponse(body=r".lg\:block{display:block}"))
 
     problems = check_asset("https://cdn.example.com/a.css", MANIFEST["required"][0])
@@ -111,7 +141,14 @@ def test_a_correctly_published_asset_verifies(monkeypatch: pytest.MonkeyPatch) -
 def test_cache_and_cors_problems_are_reported(
     monkeypatch: pytest.MonkeyPatch, headers: dict[str, str], expected: str
 ) -> None:
-    """A mutable or non-shareable asset must not pass the gate."""
+    """A mutable or non-shareable asset must not pass the gate.
+
+    Args:
+        monkeypatch: Replaces urlopen with the fake response.
+        headers: The response headers with one caching or CORS problem.
+        expected: Text the reported problem must contain.
+
+    """
     _patch_response(monkeypatch, _FakeResponse(headers=headers))
 
     problems = check_asset("https://cdn.example.com/a.js", {})
@@ -124,6 +161,10 @@ def test_the_cors_probe_sends_an_origin(monkeypatch: pytest.MonkeyPatch) -> None
 
     Probing without one sees no Access-Control-Allow-Origin and would report a
     correctly configured asset as broken, blocking a release for nothing.
+
+    Args:
+        monkeypatch: Replaces urlopen with a fake that records the request.
+
     """
     sent: list[Any] = []
     _patch_response(monkeypatch, _FakeResponse(), sent)
@@ -134,7 +175,12 @@ def test_the_cors_probe_sends_an_origin(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_a_stale_stylesheet_is_caught(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The skew that motivated the manifest: published CSS lacks current utilities."""
+    """The skew that motivated the manifest: published CSS lacks current utilities.
+
+    Args:
+        monkeypatch: Replaces urlopen with a stylesheet that lacks the required selector.
+
+    """
     _patch_response(monkeypatch, _FakeResponse(body=".unrelated{}"))
 
     problems = check_asset("https://cdn.example.com/a.css", MANIFEST["required"][0])
@@ -143,8 +189,13 @@ def test_a_stale_stylesheet_is_caught(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_a_missing_asset_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A version published without every asset must fail loudly."""
-    _patch_response(monkeypatch, urllib.error.HTTPError("https://x/a.js", 404, "Not Found", {}, None))  # type: ignore[arg-type]
+    """A version published without every asset must fail loudly.
+
+    Args:
+        monkeypatch: Makes urlopen raise a 404 error.
+
+    """
+    _patch_response(monkeypatch, urllib.error.HTTPError("https://x/a.js", 404, "Not Found", Message(), None))
 
     assert check_asset("https://cdn.example.com/a.js", {}) == ["expected HTTP 200, got 404"]
 
@@ -156,7 +207,12 @@ def test_unknown_conditional_assets_are_rejected() -> None:
 
 
 def test_verify_checks_required_assets_and_aggregates_failures(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Every required asset is reported, not just the first failure."""
+    """Every required asset is reported, not just the first failure.
+
+    Args:
+        monkeypatch: Replaces urlopen with a response that fails every check.
+
+    """
     _patch_response(monkeypatch, _FakeResponse(headers={"Cache-Control": "no-store"}, body=""))
 
     failures = verify("https://cdn.example.com", "v1.14.0", manifest=MANIFEST)
@@ -166,14 +222,20 @@ def test_verify_checks_required_assets_and_aggregates_failures(monkeypatch: pyte
 
 
 def test_verify_can_include_conditional_assets(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A deployment enabling Prism must be able to gate on its stylesheet too."""
+    """A deployment enabling Prism must be able to gate on its stylesheet too.
+
+    Args:
+        monkeypatch: Replaces urlopen and records the URL of every checked asset.
+
+    """
     _patch_response(monkeypatch, _FakeResponse(body=r".lg\:block{}"))
     requested: list[str] = []
-    monkeypatch.setattr(
-        verify_module,
-        "check_asset",
-        lambda url, entry, timeout=0: requested.append(url) or [],  # noqa: ARG005
-    )
+
+    def record(url: str, entry: dict[str, Any], timeout: int = 0) -> list[str]:
+        requested.append(url)
+        return []
+
+    monkeypatch.setattr(verify_module, "check_asset", record)
 
     verify("https://cdn.example.com", "v1.14.0", conditional={"css/prism.min.css"}, manifest=MANIFEST)
 
