@@ -416,7 +416,7 @@
         --shadow-insight-surface: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
         --shadow-insight-raised: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
         --shadow-insight-overlay: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-        --shadow-insight-focus: 0 0 0 2px var(--color-insight-primary);
+        --shadow-insight-focus: 0 0 0 2px var(--color-insight-focus);
     }
 }
 
@@ -1236,7 +1236,7 @@
     * Includes focus ring, placeholder styling, disabled state.
     */
     .input {
-        @apply w-full bg-insight-bg-base border border-insight-border-surface rounded-insight-control shadow-insight-subtle px-3 py-2 text-sm text-insight-text-headline outline-insight-primary focus:outline-2 focus:outline-offset-0 focus:border-insight-primary transition-colors duration-200;
+        @apply w-full bg-insight-bg-base border border-insight-border-surface rounded-insight-control shadow-insight-subtle px-3 py-2 text-sm text-insight-text-headline outline-insight-focus focus:outline-2 focus:outline-offset-0 focus:border-insight-focus transition-colors duration-200;
 
         &:disabled {
             @apply bg-insight-raised text-insight-text-disabled cursor-not-allowed;

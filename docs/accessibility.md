@@ -31,10 +31,10 @@ A component, passing unit suite or clean scanner result cannot establish that.
   it with `outline-hidden` unless another element shows the focus instead: a
   full-width element in a container that clips its overflow takes the outline
   inside (`focus-visible:-outline-offset-2`), a slider shows a ring on its
-  thumb, form fields keep their own focus border, and a field made of several
-  elements, such as the multiselect, shows it on the surrounding box with
-  `focus-within:`. The rule has zero specificity, so a host's own focus style
-  replaces it.
+  thumb, form fields keep their own focus border in the same color, and a
+  field made of several elements, such as the multiselect, shows it on the
+  surrounding box with `focus-within:`. The rule has zero specificity, so a
+  host's own focus style replaces it.
 
 For modal interactions, move focus inside on opening, contain Tab/Shift+Tab,
 provide a visible close control and Escape dismissal, then restore focus to the
