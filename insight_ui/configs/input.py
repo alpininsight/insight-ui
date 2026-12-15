@@ -22,6 +22,7 @@ from insight_ui.configs.types import (
     validate_control_variant,
     validate_html_button_type,
     validate_html_input_type,
+    validate_nested_configs,
     validate_not_empty,
     validate_size,
     validate_slider_legend_mode,
@@ -162,6 +163,7 @@ class ButtonConfig:
             ValueError: If a value is invalid or an option does not apply to the rendered element.
 
         """
+        validate_nested_configs(self)
         validate_urls(self)
         # The label is the accessible name, also for icon-only buttons (aria-label).
         validate_not_empty(self, "label")
@@ -378,6 +380,7 @@ class CheckboxItemConfig:
 
     def __post_init__(self) -> None:
         """Require a tag_id and warn if disabled without a reason."""
+        validate_nested_configs(self)
         validate_not_empty(self, "tag_id")
         if self.disabled and self.disabled_reason is None:
             identifier = self.label or self.value
@@ -448,6 +451,7 @@ class CheckboxGroupConfig:
             ValueError: If name is empty or minimum_checked exceeds maximum_checked.
 
         """
+        validate_nested_configs(self)
         validate_not_empty(self, "name")
         if self.maximum_checked is not None and self.minimum_checked > self.maximum_checked:
             raise ValueError(  # noqa: TRY003
@@ -485,6 +489,7 @@ class DropdownItemConfig:
 
     def __post_init__(self) -> None:
         """Reject empty values for fields that identify or locate the component."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "request_url")
 
@@ -531,6 +536,7 @@ class DropdownConfig:
 
     def __post_init__(self) -> None:
         """Reject empty values for fields that identify or locate the component and validate the button look."""
+        validate_nested_configs(self)
         validate_not_empty(self, "tag_id")
         validate_button_color(self.color)
         validate_button_variant(self.variant)
@@ -576,6 +582,7 @@ class RadioItemConfig:
 
     def __post_init__(self) -> None:
         """Warn if disabled without a reason."""
+        validate_nested_configs(self)
         if self.disabled and self.disabled_reason is None:
             identifier = self.label or self.value
             warnings.warn(
@@ -638,6 +645,7 @@ class RadioGroupConfig:
             ValueError: If name is empty or current_value matches no item.
 
         """
+        validate_nested_configs(self)
         validate_not_empty(self, "name")
         if not self.current_value and self.items:
             self.current_value = self.items[0].value
@@ -729,6 +737,7 @@ class RadioBlockConfig:
                 a request_url or a target, or current_value matches no item.
 
         """
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "name")
         validate_control_variant(self.variant)
@@ -1084,5 +1093,6 @@ class ChatConfig:
 
     def __post_init__(self) -> None:
         """Reject empty values for fields that identify or locate the component."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "request_url", "tag_id")

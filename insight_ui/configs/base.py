@@ -18,6 +18,7 @@ from insight_ui.configs.types import (
     validate_http_method,
     validate_icon_color,
     validate_icon_name,
+    validate_nested_configs,
     validate_not_empty,
     validate_size,
     validate_urls,
@@ -282,6 +283,7 @@ class BaseFormFieldConfig:
             ValueError: If name is empty or None.
 
         """
+        validate_nested_configs(self)
         # Browsers never submit fields without a name.
         validate_not_empty(self, "name")
         if self.disabled and self.disabled_reason is None:

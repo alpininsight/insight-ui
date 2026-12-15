@@ -13,6 +13,7 @@ from insight_ui.configs.types import (
     FilterFieldType,
     QueryLogic,
     validate_filter_field_type,
+    validate_nested_configs,
     validate_not_empty,
     validate_query_logic,
     validate_urls,
@@ -75,6 +76,7 @@ class SearchBarConfig:
 
     def __post_init__(self) -> None:
         """Validate the id and name, and that request_url and htmx.request_url are not both set."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "tag_id", "name")
         if self.request_url and self.htmx and self.htmx.request_url:
@@ -130,6 +132,7 @@ class FilterConfig:
             ValueError: If name is empty or selected_option is not in options.
 
         """
+        validate_nested_configs(self)
         validate_not_empty(self, "name")
         if self.selected_option and self.options and self.selected_option not in self.options:
             raise ValueError(f"selected_option '{self.selected_option}' must be included in 'options'.")  # noqa: TRY003
@@ -181,6 +184,7 @@ class GenericFilterConfig:
 
     def __post_init__(self) -> None:
         """Validate that request_url and htmx.request_url are not both set."""
+        validate_nested_configs(self)
         validate_urls(self)
         if self.request_url and self.htmx and self.htmx.request_url:
             warnings.warn(
@@ -338,6 +342,7 @@ class QueryBuilderConfig:
                 or max_filters is less than 1.
 
         """
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "tag_id", "param_name")
         if self.max_filters < 1:

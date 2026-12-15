@@ -22,11 +22,12 @@ Example usage:
 from __future__ import annotations
 
 import re
-from dataclasses import fields
+from dataclasses import fields, is_dataclass
 from difflib import get_close_matches
-from functools import lru_cache
+from functools import cache, lru_cache
 from html import unescape
-from typing import TYPE_CHECKING, Literal
+from types import NoneType, UnionType
+from typing import TYPE_CHECKING, Literal, TypeAliasType, Union, get_args, get_origin, get_type_hints
 from urllib.parse import urlsplit
 
 from django.utils.encoding import force_str
@@ -403,6 +404,85 @@ def validate_urls(config: DataclassInstance, **schemes: tuple[str, ...]) -> None
             setattr(config, name, lazy(_validated_url, str)(value, allowed, field_label))
         else:
             _validated_url(value, allowed, field_label)
+
+
+def _union_members(annotation: object) -> tuple[object, ...]:
+    """Split an annotation into the types it allows, resolving type aliases on the way.
+
+    Args:
+        annotation: A resolved type annotation, e.g. IconConfig | None or a type alias of a union.
+
+    Returns:
+        The allowed types; a single type for an annotation that is not a union.
+
+    """
+    if isinstance(annotation, TypeAliasType):
+        annotation = annotation.__value__
+    if get_origin(annotation) in (Union, UnionType):
+        return tuple(member for argument in get_args(annotation) for member in _union_members(argument))
+    return (annotation,)
+
+
+@cache
+def _nested_config_fields(config_class: type) -> tuple[tuple[str, tuple[type, ...], bool], ...]:
+    """Find the fields of a config class that hold other configs.
+
+    Args:
+        config_class: The config class to inspect.
+
+    Returns:
+        One entry per such field: its name, the accepted types (NoneType for an optional field) and whether
+        it holds a list of them.
+
+    """
+    hints = get_type_hints(config_class)
+    nested = []
+    for config_field in fields(config_class):
+        annotation = hints[config_field.name]
+        if isinstance(annotation, TypeAliasType):
+            annotation = annotation.__value__
+        many = get_origin(annotation) is list
+        if many:
+            (annotation,) = get_args(annotation)
+        members = _union_members(annotation)
+        configs = [member for member in members if isinstance(member, type) and is_dataclass(member)]
+        if configs:
+            accepted = (*configs, NoneType) if NoneType in members else tuple(configs)
+            nested.append((config_field.name, accepted, many))
+    return tuple(nested)
+
+
+def validate_nested_configs(config: DataclassInstance) -> None:
+    """Require config instances in all fields that hold other configs.
+
+    A field annotated with a config class, a union of them or a list of either accepts only instances of
+    those classes, and None where the annotation allows it. A dict is rejected: it would skip the
+    validation the config class runs when it is created.
+
+    Args:
+        config: The config instance to check.
+
+    Raises:
+        TypeError: If such a field holds anything else, e.g. a dict.
+
+    """
+    config_name = config.__class__.__name__
+    for name, accepted, many in _nested_config_fields(config.__class__):
+        value = getattr(config, name)
+        expected = [member.__name__ for member in accepted if member is not NoneType]
+        expected_text = expected[0] if len(expected) == 1 else f"one of {', '.join(expected)}"
+        if not many:
+            if not isinstance(value, accepted):
+                msg = f"{config_name}.{name} must be {expected_text}, got {type(value).__name__}."
+                raise TypeError(msg)
+            continue
+        if not isinstance(value, (list, tuple)):
+            msg = f"{config_name}.{name} must be a list of {', '.join(expected)}, got {type(value).__name__}."
+            raise TypeError(msg)
+        for index, item in enumerate(value):
+            if not isinstance(item, accepted):
+                msg = f"{config_name}.{name}[{index}] must be {expected_text}, got {type(item).__name__}."
+                raise TypeError(msg)
 
 
 def validate_heading_level(value: int, field_name: str = "heading_level") -> None:
