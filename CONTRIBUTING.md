@@ -12,6 +12,25 @@ separate documentation application or access to private services to contribute.
 The scaffold and preview commands are available on `develop`. Start from an
 updated source checkout; an older installed wheel is not the contributor host.
 
+## Licensing And The Proposed CLA
+
+Insight UI uses the [AGPL-3.0-only](LICENSE). Alpin Insight Solutions GmbH
+& Co. KG also offers a [separate commercial licence](COMMERCIAL_LICENSE.md).
+Before submitting work, check that you have permission to contribute it
+under the applicable repository licence, including permission from your
+employer if needed.
+
+The [proposed Contributor Licence Agreement (PR #665)](https://github.com/alpininsight/insight-ui/pull/665)
+is a draft awaiting legal review. **Do not sign it or send personal or
+company records.** By opening a pull request, you neither accept the
+draft nor grant Alpin additional commercial licensing rights under it.
+
+Under the proposal, individuals (Part A) or organisations acting through
+authorised representatives (Part B) would grant Alpin a non-exclusive licence.
+Copyright would stay with its holders. Alpin could offer incorporated
+contributions under commercial terms while keeping them available under
+the open-source terms that applied when they were submitted.
+
 ## Package Reference
 
 The [package guides](docs/README.md) are available in this repository without
@@ -287,6 +306,11 @@ Include a useful preview image in the PR when appearance changes. Temporary
 debugging screenshots, browser profiles, caches, and credentials do not belong
 in the repository. Commit an image only when documentation references it or an
 actual visual-regression test uses it as a baseline.
+
+If your changes include third-party material, identify the affected files,
+source, licence and any known restrictions in the pull request. Preserve
+required notices. Keep signatures, authorisation documents and lists of
+employee accounts out of the public discussion.
 
 ### Maintainer Handoff
 
