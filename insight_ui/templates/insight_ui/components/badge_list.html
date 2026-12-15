@@ -7,7 +7,7 @@
         role="list"
         aria-label="{{ badge_list_config.label }}"
         tabindex="-1"
-        class="flex flex-wrap gap-insight-xs items-center rounded-insight-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-insight-primary-action"
+        class="flex flex-wrap gap-insight-xs items-center rounded-insight-control"
     >
         {% for badge_config in badge_list_config.items %}
             <li>{% badge config=badge_config %}</li>
