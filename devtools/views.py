@@ -8,7 +8,7 @@ Edit the context dict below to test your component with different configurations
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from insight_ui.configs import ButtonConfig
+from insight_ui.configs import ButtonConfig, MetricCardConfig
 
 
 def playground(request: HttpRequest) -> HttpResponse:
@@ -41,5 +41,8 @@ def component_preview(request: HttpRequest) -> HttpResponse:
     """
     context = {
         "button": ButtonConfig(label="Example Button"),
+        "requests": MetricCardConfig(
+            label="Open requests", value="24", trend="up", trend_label="+12%", href="#requests"
+        ),
     }
     return render(request, "devtools/component_preview.html", context)
