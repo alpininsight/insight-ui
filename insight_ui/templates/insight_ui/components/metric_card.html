@@ -1,0 +1,33 @@
+{% load insight_tags i18n %}
+
+{% with metric=metric_card_config %}
+    <div{% if metric.tag_id %} id="{{ metric.tag_id }}"{% endif %}
+         class="insight-component-metric-card min-w-0 text-insight-headline">
+        {% if metric.href %}<a href="{{ metric.href }}" class="block rounded-insight-surface hover:bg-insight-raised focus-visible:outline-2 focus-visible:outline-insight-focus">{% endif %}
+        <span class="flex flex-col gap-2 p-4 wrap-anywhere">
+            <span class="flex items-center gap-2 text-sm font-medium text-insight-body">
+                {% if metric.icon %}{% icon name=metric.icon size="s" %}{% endif %}
+                {{ metric.label }}
+                {% if metric.href %}<span class="ms-auto">{% icon name="chevron-right" size="s" %}</span>{% endif %}
+            </span>
+            <span class="flex flex-wrap items-center gap-3">
+                <strong class="text-2xl tabular-nums">{% if metric.value == None or metric.value == "" %}{% translate "Not available" %}{% else %}{{ metric.value }}{% endif %}</strong>
+                {% if metric.trend or metric.trend_label %}
+                    <span class="inline-flex items-center gap-1 text-sm text-insight-body">
+                        {% if metric.trend == "up" %}
+                            <span class="sr-only">{% translate "Increase" %}</span>{% icon name="arrow-up" size="s" %}
+                        {% elif metric.trend == "down" %}
+                            <span class="sr-only">{% translate "Decrease" %}</span>{% icon name="arrow-down" size="s" %}
+                        {% elif metric.trend == "neutral" %}
+                            <span class="sr-only">{% translate "Unchanged" %}</span>{% icon name="minus" size="s" %}
+                        {% endif %}
+                        {{ metric.trend_label }}
+                    </span>
+                {% endif %}
+                {% if metric.status %}{% badge label=metric.status color=metric.status_color size="s" %}{% endif %}
+            </span>
+            {% if metric.description %}<span class="text-sm text-insight-body">{{ metric.description }}</span>{% endif %}
+        </span>
+        {% if metric.href %}</a>{% endif %}
+    </div>
+{% endwith %}

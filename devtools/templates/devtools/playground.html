@@ -6,3 +6,10 @@
 {# ============================================================= #}
 
 {% button config=button %}
+
+<div class="grid gap-4 md:grid-cols-3">
+    {% metric_card config=requests %}
+    {% metric_card label="Deployments" value="8" icon="rocket-launch" status="Healthy" status_color="success" trend="neutral" %}
+    {% metric_card label="Errors" value="3" trend="down" trend_label="-40%" description="Last 24 hours" %}
+</div>
+{% metric_card tag_id="requests" label="Awaiting review" value=0 %}
