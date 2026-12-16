@@ -2558,3 +2558,59 @@ msgstr "Gemeinsam genutzte HTMX-Optionen für die Anfragen, z. B. `loading_indic
 #: templates/insight_ui/components/toggle_language.html:11
 msgid "Select language"
 msgstr "Sprache auswählen"
+
+#: configs/card.py:412
+msgid "Optional HTML identifier."
+msgstr "Optionale HTML-Kennung."
+
+#: configs/card.py:413
+msgid "Name of the measurement."
+msgstr "Name der Kennzahl."
+
+#: configs/card.py:415
+msgid "Display value including any units. None means unavailable."
+msgstr "Anzeigewert einschließlich Einheiten. None bedeutet nicht verfügbar."
+
+#: configs/card.py:417
+msgid "Additional context for the measurement."
+msgstr "Zusätzliche Informationen zur Kennzahl."
+
+#: configs/card.py:418
+msgid "Optional Insight UI icon name."
+msgstr "Optionaler Name des Insight-UI-Symbols."
+
+#: configs/card.py:420
+msgid "Direction of change, independent of status."
+msgstr "Richtung der Änderung, unabhängig vom Status."
+
+#: configs/card.py:422
+msgid "Display text for the change."
+msgstr "Anzeigetext für die Änderung."
+
+#: configs/card.py:423
+msgid "Visible status label."
+msgstr "Sichtbare Statusbezeichnung."
+
+#: configs/card.py:424
+msgid "Semantic color for the status badge."
+msgstr "Semantische Farbe der Statusanzeige."
+
+#: configs/card.py:425
+msgid "Optional destination for the whole metric."
+msgstr "Optionales Linkziel für die gesamte Kennzahl."
+
+#: templates/insight_ui/components/metric_card.html:14
+msgid "Not available"
+msgstr "Nicht verfügbar"
+
+#: templates/insight_ui/components/metric_card.html:18
+msgid "Increase"
+msgstr "Anstieg"
+
+#: templates/insight_ui/components/metric_card.html:20
+msgid "Decrease"
+msgstr "Rückgang"
+
+#: templates/insight_ui/components/metric_card.html:22
+msgid "Unchanged"
+msgstr "Unverändert"
