@@ -17,7 +17,8 @@ HTMX-powered · Tailwind-based · RTL & i18n ready
 
 <br>
 
-[![PyPI](https://img.shields.io/pypi/v/insight-ui.svg)](https://pypi.org/project/insight-ui/)
+[![PyPI](https://img.shields.io/pypi/v/insight-ui.svg?label=stable)](https://pypi.org/project/insight-ui/)
+[![PyPI pre-release](https://img.shields.io/pypi/v/insight-ui.svg?include_prereleases&label=pre-release)](https://pypi.org/project/insight-ui/#history)
 [![Insight UI Python package publication](https://github.com/alpininsight/.github-private/actions/workflows/insight-ui-publish-python.yml/badge.svg?branch=main&event=workflow_dispatch)](https://github.com/alpininsight/.github-private/actions/workflows/insight-ui-publish-python.yml)
 [![Django Packages](https://img.shields.io/badge/Django%20Packages-insight--ui-8c3c26.svg)](https://djangopackages.org/packages/p/insight-ui/)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue?logo=python&logoColor=white)](https://github.com/alpininsight/insight-ui/blob/main/pyproject.toml)
@@ -25,6 +26,12 @@ HTMX-powered · Tailwind-based · RTL & i18n ready
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/alpininsight/insight-ui/blob/main/LICENSE)
 
 *The publication workflow is private and requires maintainer access.*
+
+> **Version note:** This README describes the upcoming **2.0** release
+> (currently available as a release candidate). The latest stable release
+> on PyPI is **1.15.1**, whose component parameters differ in places
+> (see [Migrating to 2.0](docs/migration-2.0.md)). Install the release
+> candidate explicitly if you want to follow the examples below.
 
 </div>
 
@@ -49,7 +56,15 @@ application. See [Accessibility](https://github.com/alpininsight/insight-ui/blob
 
 ## Quick Start
 
-Install the package:
+Install the package. For the 2.0 release candidate described in this
+README, allow pre-releases:
+
+```bash
+uv add --prerelease=allow insight-ui
+# or: pip install --pre insight-ui
+```
+
+For the latest stable release (1.15.1) instead:
 
 ```bash
 uv add insight-ui
