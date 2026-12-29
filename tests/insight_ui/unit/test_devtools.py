@@ -12,7 +12,7 @@ import subprocess  # nosec B404
 import sys
 from http import HTTPStatus
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from django.core.management import call_command
@@ -31,7 +31,16 @@ CATEGORIES = ("layout", "navigation", "input", "popup", "util", "list", "filter"
 
 @pytest.fixture
 def scaffold(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Command, Path, io.StringIO]:
-    """Run the real command against a disposable copy, never the worktree."""
+    """Run the real command against a disposable copy, never the worktree.
+
+    Args:
+        tmp_path: Directory for the copied package.
+        monkeypatch: Points the command module's file at the copy, so it scaffolds there.
+
+    Returns:
+        The command, the root of the disposable copy and the command's captured output.
+
+    """
     module = importlib.import_module("devtools.management.commands.create_component")
     public = tmp_path / "public"
     shutil.copytree(ROOT / "insight_ui", public / "insight_ui", ignore=shutil.ignore_patterns("__pycache__"))
@@ -41,12 +50,26 @@ def scaffold(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Command, 
 
 
 def source_snapshot(root: Path) -> dict[str, bytes]:
-    """Detect even partial or accidental writes by the generator."""
+    """Detect even partial or accidental writes by the generator.
+
+    Args:
+        root: The directory to capture.
+
+    Returns:
+        The contents of every file below root, by relative path.
+
+    """
     return {str(path.relative_to(root)): path.read_bytes() for path in root.rglob("*") if path.is_file()}
 
 
 def assert_scaffold_script(public: Path, script: str) -> None:
-    """Import the generated package in a fresh process without loading a docs app."""
+    """Import the generated package in a fresh process without loading a docs app.
+
+    Args:
+        public: Root of the disposable copy, put first on the import path.
+        script: Python source that asserts on the generated component.
+
+    """
     result = subprocess.run(  # noqa: S603 - literal test scripts below, no shell or user input
         [sys.executable, "-c", script],
         cwd=public,
@@ -68,7 +91,13 @@ def assert_scaffold_script(public: Path, script: str) -> None:
 def test_each_category_generates_importable_renderable_component(
     scaffold: tuple[Command, Path, io.StringIO], category: str
 ) -> None:
-    """Include filter.py's dc_field alias and render the actual generated tag."""
+    """Include filter.py's dc_field alias and render the actual generated tag.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+        category: The category the component is generated in.
+
+    """
     command, public, _ = scaffold
     call_command(command, name="Example Panel", category=category, js=False)
     assert_scaffold_script(
@@ -94,7 +123,13 @@ assert 'Example Panel component placeholder' in html
 def test_each_category_exposes_documentation_ready_config_and_example(
     scaffold: tuple[Command, Path, io.StringIO], category: str
 ) -> None:
-    """Consume public metadata and the real example, not a parallel docs schema."""
+    """Consume public metadata and the real example, not a parallel docs schema.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+        category: The category the component is generated in.
+
+    """
     command, public, _ = scaffold
     call_command(command, name="Example Panel", category=category, js=False)
     assert_scaffold_script(
@@ -112,16 +147,17 @@ from django.utils.translation import override
 from insight_ui import configs
 from insight_ui.configs import ExamplePanelConfig
 from insight_ui.templatetags import insight_tags
-from tests.insight_ui.unit.configs.test_docstring_integrity import validate_config_docs
+from insight_ui.testing import config_problems, tag_problems
 
 assert 'ExamplePanelConfig' in configs.__all__
 assert is_dataclass(ExamplePanelConfig)
 assert get_type_hints(ExamplePanelConfig) == {'tag_id': str}
 config_fields = {field.name: field for field in fields(ExamplePanelConfig)}
 assert config_fields['tag_id'].default == ''
+assert config_problems(configs) == []
 with override('en'):
-    validate_config_docs(ExamplePanelConfig)
     assert str(config_fields['tag_id'].metadata['doc']).strip()
+assert [problem for problem in tag_problems(insight_tags.register) if problem.startswith('example_panel:')] == []
 
 # __example__ is indented source text. Only consume the scaffold's literal arguments;
 # do not evaluate arbitrary example code as part of discovery or documentation rendering.
@@ -144,7 +180,12 @@ assert 'Example Panel component placeholder' in html, html
 
 
 def test_dry_run_does_not_write(scaffold: tuple[Command, Path, io.StringIO]) -> None:
-    """The guide's preview command validates all files but changes none."""
+    """The guide's preview command validates all files but changes none.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+
+    """
     command, public, output = scaffold
     before = source_snapshot(public)
     call_command(command, "--name", "Example Panel", "--category", "form", "--no-js", "--dry-run")
@@ -155,7 +196,13 @@ def test_dry_run_does_not_write(scaffold: tuple[Command, Path, io.StringIO]) -> 
 
 @pytest.mark.parametrize("name", ["Button", "Register", "class", "../Outside"])
 def test_invalid_or_existing_name_never_writes(scaffold: tuple[Command, Path, io.StringIO], name: str) -> None:
-    """Existing components and Python-invalid slugs cannot leave partial output."""
+    """Existing components and Python-invalid slugs cannot leave partial output.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+        name: A component name that is taken, a Python keyword or not a plain name.
+
+    """
     command, public, _ = scaffold
     before = source_snapshot(public)
     with pytest.raises(CommandError):
@@ -165,7 +212,13 @@ def test_invalid_or_existing_name_never_writes(scaffold: tuple[Command, Path, io
 
 @pytest.mark.parametrize("binding", ["reserved = object()", "from pathlib import Path as reserved"])
 def test_existing_module_bindings_never_get_shadowed(scaffold: tuple[Command, Path, io.StringIO], binding: str) -> None:
-    """Imports and assignments must survive just like existing tag functions."""
+    """Imports and assignments must survive just like existing tag functions.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+        binding: Module-level code that binds the name the component would take.
+
+    """
     command, public, _ = scaffold
     tags = public / "insight_ui/templatetags/insight_tags.py"
     tags.write_text(tags.read_text() + f"\n{binding}\n")
@@ -176,7 +229,12 @@ def test_existing_module_bindings_never_get_shadowed(scaffold: tuple[Command, Pa
 
 
 def test_javascript_dependency_name_never_writes(scaffold: tuple[Command, Path, io.StringIO]) -> None:
-    """A class named WeakMap would shadow its own static initializer dependency."""
+    """A class named WeakMap would shadow its own static initializer dependency.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+
+    """
     command, public, _ = scaffold
     before = source_snapshot(public)
     with pytest.raises(CommandError, match="WeakMap dependency"):
@@ -187,7 +245,13 @@ def test_javascript_dependency_name_never_writes(scaffold: tuple[Command, Path, 
 def test_changes_after_planning_are_preserved(
     scaffold: tuple[Command, Path, io.StringIO], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A stale plan must not overwrite another editor's saved source changes."""
+    """A stale plan must not overwrite another editor's saved source changes.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+        monkeypatch: Edits a planned file just before the command applies its plan.
+
+    """
     command, public, _ = scaffold
     target = public / "insight_ui/configs/utils.py"
     changed = target.read_bytes() + b"\n# Concurrent contributor edit\n"
@@ -208,7 +272,13 @@ def test_changes_after_planning_are_preserved(
 def test_changes_during_apply_are_preserved(
     scaffold: tuple[Command, Path, io.StringIO], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Recheck each write and roll back our earlier file without clobbering new input."""
+    """Recheck each write and roll back our earlier file without clobbering new input.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+        monkeypatch: Edits a planned file right after the first write.
+
+    """
     command, public, _ = scaffold
     target = public / "insight_ui/configs/utils.py"
     changed = target.read_bytes() + b"\n# Concurrent contributor edit\n"
@@ -216,7 +286,7 @@ def test_changes_during_apply_are_preserved(
     before[str(target.relative_to(public))] = changed
     original_write = Path.write_text
 
-    def edit_after_first_write(path: Path, content: str, *args, **kwargs) -> int:
+    def edit_after_first_write(path: Path, content: str, *args: Any, **kwargs: Any) -> int:  # noqa: ANN401 - passed through to Path.write_text
         result = original_write(path, content, *args, **kwargs)
         if path.name == "example_panel.html":
             target.write_bytes(changed)
@@ -228,11 +298,34 @@ def test_changes_during_apply_are_preserved(
     assert source_snapshot(public) == before
 
 
+def require_symlinks(directory: Path) -> None:
+    """Skip when this system may not create symlinks (Windows without developer mode or admin rights).
+
+    Args:
+        directory: A writable directory for the probe link.
+
+    """
+    probe = directory / "symlink-probe"
+    try:
+        probe.symlink_to(directory)
+    except OSError:
+        pytest.skip("creating symlinks needs extra rights on this system")
+    probe.unlink()
+
+
 @pytest.mark.parametrize("kind", ["file", "parent", "dangling"])
 def test_redirected_targets_never_write_outside_checkout(
     scaffold: tuple[Command, Path, io.StringIO], tmp_path: Path, kind: str
 ) -> None:
-    """Protect both existing files and new targets redirected through symlinks."""
+    """Protect both existing files and new targets redirected through symlinks.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+        tmp_path: Holds the directory outside the checkout that the symlinks point to.
+        kind: Whether an existing file, its parent directory or a new target is redirected.
+
+    """
+    require_symlinks(tmp_path)
     command, public, _ = scaffold
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -260,7 +353,15 @@ def test_redirected_targets_never_write_outside_checkout(
 def test_redirect_after_planning_is_rejected(
     scaffold: tuple[Command, Path, io.StringIO], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Check path ownership again before applying an already validated plan."""
+    """Check path ownership again before applying an already validated plan.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+        tmp_path: Holds the file outside the checkout that the symlink points to.
+        monkeypatch: Replaces a planned file with a symlink just before the plan is applied.
+
+    """
+    require_symlinks(tmp_path)
     command, public, _ = scaffold
     target = public / "insight_ui/configs/utils.py"
     outside = tmp_path / "outside.py"
@@ -280,7 +381,12 @@ def test_redirect_after_planning_is_rejected(
 
 
 def test_repeated_generation_preserves_first_result(scaffold: tuple[Command, Path, io.StringIO]) -> None:
-    """A retry must not silently overwrite a contributor's existing work."""
+    """A retry must not silently overwrite a contributor's existing work.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+
+    """
     command, public, _ = scaffold
     call_command(command, name="Example Panel", category="filter", js=False)
     before = source_snapshot(public)
@@ -290,7 +396,12 @@ def test_repeated_generation_preserves_first_result(scaffold: tuple[Command, Pat
 
 
 def test_missing_config_import_fails_without_partial_writes(scaffold: tuple[Command, Path, io.StringIO]) -> None:
-    """Do not print success when a changed source layout cannot be handled."""
+    """Do not print success when a changed source layout cannot be handled.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+
+    """
     command, public, _ = scaffold
     config = public / "insight_ui/configs/filter.py"
     config.write_text(config.read_text().replace("field as dc_field", "fields as dc_field"))
@@ -301,7 +412,12 @@ def test_missing_config_import_fails_without_partial_writes(scaffold: tuple[Comm
 
 
 def test_unexported_config_never_leaves_a_partial_scaffold(scaffold: tuple[Command, Path, io.StringIO]) -> None:
-    """Protect work in progress even before its Config appears in __all__."""
+    """Protect work in progress even before its Config appears in __all__.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+
+    """
     command, public, _ = scaffold
     config = public / "insight_ui/configs/utils.py"
     config.write_text(config.read_text() + "\n\nclass ExamplePanelConfig:\n    pass\n")
@@ -312,7 +428,12 @@ def test_unexported_config_never_leaves_a_partial_scaffold(scaffold: tuple[Comma
 
 
 def test_optional_js_selector_matches_template(scaffold: tuple[Command, Path, io.StringIO]) -> None:
-    """JS remains an explicit skeleton, with a usable template hook and handoff."""
+    """JS remains an explicit skeleton, with a usable template hook and handoff.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+
+    """
     command, public, output = scaffold
     call_command(command, name="Example Panel", category="util", js=True)
     package = public / "insight_ui"
@@ -320,6 +441,11 @@ def test_optional_js_selector_matches_template(scaffold: tuple[Command, Path, io
     script = (package / "static/insight_ui/js/insight-ui-example-panel.js").read_text()
     assert "data-insight-example-panel" in template
     assert 'querySelectorAll("[data-insight-example-panel]")' in script
+    # The license test requires the SPDX header in every package script.
+    # REUSE-IgnoreStart
+    assert script.startswith("// SPDX-FileCopyrightText: ")
+    assert "// SPDX-License-Identifier: AGPL-3.0-only" in script.splitlines()[1]
+    # REUSE-IgnoreEnd
     assert "Register the class in insight-ui-init.js" in output.getvalue()
     assert "Add component render/behavior tests" in output.getvalue()
 
@@ -327,13 +453,19 @@ def test_optional_js_selector_matches_template(scaffold: tuple[Command, Path, io
 def test_write_failure_restores_all_files(
     scaffold: tuple[Command, Path, io.StringIO], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A mid-write failure must not leave a new template or truncated Config."""
+    """A mid-write failure must not leave a new template or truncated Config.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+        monkeypatch: Makes writing a Config module truncate it and fail.
+
+    """
     command, public, _ = scaffold
     before = source_snapshot(public)
     target = public / "insight_ui/configs/utils.py"
     original_write = Path.write_text
 
-    def fail_after_truncation(path: Path, content: str, *args, **kwargs) -> int:
+    def fail_after_truncation(path: Path, content: str, *args: Any, **kwargs: Any) -> int:  # noqa: ANN401 - passed through to Path.write_text
         if path == target:
             path.write_bytes(b"")
             message = "Simulated disk error"
@@ -349,7 +481,13 @@ def test_write_failure_restores_all_files(
 def test_rollback_preserves_edits_to_previously_written_file(
     scaffold: tuple[Command, Path, io.StringIO], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Recovery must leave a contributor's newer content and report its path."""
+    """Recovery must leave a contributor's newer content and report its path.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+        monkeypatch: Makes writing a Config module edit the new template, truncate the module and fail.
+
+    """
     command, public, _ = scaffold
     template = public / "insight_ui/templates/insight_ui/components/example_panel.html"
     target = public / "insight_ui/configs/utils.py"
@@ -357,7 +495,7 @@ def test_rollback_preserves_edits_to_previously_written_file(
     before = source_snapshot(public)
     changed = b"Newer contributor template content\n"
 
-    def edit_then_fail(path: Path, content: str, *args, **kwargs) -> int:
+    def edit_then_fail(path: Path, content: str, *args: Any, **kwargs: Any) -> int:  # noqa: ANN401 - passed through to Path.write_text
         if path == target:
             template.write_bytes(changed)
             path.write_bytes(b"")
@@ -373,7 +511,12 @@ def test_rollback_preserves_edits_to_previously_written_file(
 
 
 def test_documented_generator_commands_match_parser(scaffold: tuple[Command, Path, io.StringIO]) -> None:
-    """Read the guide's real commands so removed CLI options cannot survive unnoticed."""
+    """Read the guide's real commands so removed CLI options cannot survive unnoticed.
+
+    Args:
+        scaffold: The command, the disposable package copy and the command's output.
+
+    """
     import re  # noqa: PLC0415 - local to source-only documentation validation
     import shlex  # noqa: PLC0415
 

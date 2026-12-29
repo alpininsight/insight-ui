@@ -9,7 +9,7 @@ class TestWebSocket(TemplateTagsTestCase):
     """Test suite for the web_socket component."""
 
     def test_websocket_basic(self) -> None:
-        """Test für grundlegende WebSocket Funktionalität."""
+        """Render the stream URL and the WebSocket data hooks."""
         template_string = """
         {% load insight_tags %}
         {% websocket request_url="/runtime/stream/" %}
@@ -21,7 +21,7 @@ class TestWebSocket(TemplateTagsTestCase):
         assert "data-insight-websocket-output" in rendered
 
     def test_websocket_without_tag_id_does_not_render_broken_ids(self) -> None:
-        """Leere tag_id Werte sollten keine unbrauchbaren HTML-IDs erzeugen."""
+        """An empty tag_id must not produce unusable HTML ids."""
         template_string = """
         {% load insight_tags %}
         {% websocket request_url="/runtime/stream/" %}
