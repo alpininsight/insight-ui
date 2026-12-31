@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from django.utils.translation import gettext_lazy as _
 
 from insight_ui.configs.input import ButtonConfig
-from insight_ui.configs.types import validate_not_empty, validate_urls
+from insight_ui.configs.types import validate_nested_configs, validate_not_empty, validate_urls
 from insight_ui.configs.utils import BadgeConfig
 
 
@@ -45,6 +45,10 @@ class PageHeaderConfig:
     buttons: list[ButtonConfig] = field(
         default_factory=list, metadata={"doc": _("Optional list of action buttons displayed below the badges.")}
     )
+
+    def __post_init__(self) -> None:
+        """Require config instances in the fields that hold other configs."""
+        validate_nested_configs(self)
 
 
 @dataclass(kw_only=True)
@@ -449,6 +453,7 @@ class HeroConfig:
 
     def __post_init__(self) -> None:
         """Reject URL schemes the fields do not allow."""
+        validate_nested_configs(self)
         validate_urls(self)
 
 

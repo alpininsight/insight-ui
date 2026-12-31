@@ -22,6 +22,7 @@ from insight_ui.configs.types import (
     validate_control_variant,
     validate_html_button_type,
     validate_html_input_type,
+    validate_nested_configs,
     validate_not_empty,
     validate_size,
     validate_slider_legend_mode,
@@ -158,9 +159,11 @@ class ButtonConfig:
         """Require a label, validate the values and reject options that would be silently ignored.
 
         Raises:
+            TypeError: If download is neither a bool nor a filename.
             ValueError: If a value is invalid or an option does not apply to the rendered element.
 
         """
+        validate_nested_configs(self)
         validate_urls(self)
         # The label is the accessible name, also for icon-only buttons (aria-label).
         validate_not_empty(self, "label")
@@ -205,10 +208,10 @@ class InputFieldConfig(BaseFormFieldConfig):
         name: Required for a `<form>`, as the name of the request parameter.
         label: A text label displayed above the field.
         disabled: **True** if the field should be disabled.
-        disabled_reason: Explanation why the field is disabled, shown as visible linked text below the field. Set to empty string to explicitly skip.
+        disabled_reason: Explanation why the field is disabled, shown as visible text below the field and linked to it. An empty string omits it on purpose.
         required: **True** if the field must be filled in.
-        input_type: The type of the input field, e.g.: 'text', 'password', 'date', etc.
-        placeholder: Placeholder text, displayed in the field as long as it has not been selected.
+        input_type: The type of the input field, e.g. 'text', 'password' or 'date'.
+        placeholder: Placeholder text shown while the field is empty.
         value: The value of the input field.
         minimum: Smallest numeric value (for `input_type='number'`).
         maximum: Largest numeric value (for `input_type='number'`).
@@ -232,11 +235,9 @@ class InputFieldConfig(BaseFormFieldConfig):
         """
 
     input_type: HtmlInputType = field(
-        default="text", metadata={"doc": _("The type of the input field, e.g.: 'text', 'password', 'date', etc.")}
+        default="text", metadata={"doc": _("The type of the input field, e.g. 'text', 'password' or 'date'.")}
     )
-    placeholder: str = field(
-        default="", metadata={"doc": _("Placeholder text, displayed in the field as long as it has not been selected.")}
-    )
+    placeholder: str = field(default="", metadata={"doc": _("Placeholder text shown while the field is empty.")})
     value: str | int | float | None = field(default=None, metadata={"doc": _("The value of the input field.")})
     minimum: int | None = field(
         default=None, metadata={"doc": _("Smallest numeric value (for `input_type='number'`).")}
@@ -249,7 +250,13 @@ class InputFieldConfig(BaseFormFieldConfig):
     )
 
     def __post_init__(self) -> None:
-        """Validate input_type, minimum/maximum, and min_length/max_length after initialization."""
+        """Validate input_type, minimum/maximum, and min_length/max_length after initialization.
+
+        Raises:
+            ValueError: If name is empty, input_type is invalid, minimum exceeds maximum or min_length
+                exceeds max_length.
+
+        """
         super().__post_init__()
         validate_html_input_type(self.input_type, "input_type")
         if self.minimum is not None and self.maximum is not None and self.minimum > self.maximum:
@@ -271,9 +278,9 @@ class TextareaConfig(BaseFormFieldConfig):
         name: Required for a `<form>`, as the name of the request parameter.
         label: A text label displayed above the field.
         disabled: **True** if the field should be disabled.
-        disabled_reason: Explanation why the field is disabled, shown as visible linked text below the field. Set to empty string to explicitly skip.
+        disabled_reason: Explanation why the field is disabled, shown as visible text below the field and linked to it. An empty string omits it on purpose.
         required: **True** if the field must be filled in.
-        placeholder: Placeholder text, displayed in the field as long as it has not been selected.
+        placeholder: Placeholder text shown while the field is empty.
         value: The value of the input field.
         rows: Determines the number of lines.
         cols: Determines the number of characters in a line.
@@ -293,9 +300,7 @@ class TextareaConfig(BaseFormFieldConfig):
         )
         """
 
-    placeholder: str = field(
-        default="", metadata={"doc": _("Placeholder text, displayed in the field as long as it has not been selected.")}
-    )
+    placeholder: str = field(default="", metadata={"doc": _("Placeholder text shown while the field is empty.")})
     value: str = field(default="", metadata={"doc": _("The value of the input field.")})
     rows: int = field(default=3, metadata={"doc": _("Determines the number of lines.")})
     cols: int | None = field(default=None, metadata={"doc": _("Determines the number of characters in a line.")})
@@ -312,7 +317,7 @@ class CheckboxConfig(BaseFormFieldConfig):
         name: Required for a `<form>`, as the name of the request parameter.
         label: A text label displayed above the field.
         disabled: **True** if the field should be disabled.
-        disabled_reason: Explanation why the field is disabled, shown as visible linked text below the field. Set to empty string to explicitly skip.
+        disabled_reason: Explanation why the field is disabled, shown as visible text below the field and linked to it. An empty string omits it on purpose.
         required: **True** if the field must be filled in.
         value: The value of the checkbox (this is not the state, see 'checked' for that).
         checked: **True** if the checkbox should be selected.
@@ -346,7 +351,7 @@ class CheckboxItemConfig:
         label: Label text.
         value: Value submitted when checked.
         disabled: **True** if the checkbox should be disabled.
-        disabled_reason: Explanation why the checkbox is disabled, shown as visible linked text below the option. Set to empty string to explicitly skip.
+        disabled_reason: Explanation why the checkbox is disabled, shown as visible text below the option and linked to the checkbox. An empty string omits it on purpose.
         checked: **True** if the checkbox should be selected.
         data_attrs: Custom data attributes for JavaScript hooks or tests.
 
@@ -364,7 +369,7 @@ class CheckboxItemConfig:
         default=None,
         metadata={
             "doc": _(
-                "Explanation why the checkbox is disabled, shown as visible linked text below the option. Set to empty string to explicitly skip."
+                "Explanation why the checkbox is disabled, shown as visible text below the option and linked to the checkbox. An empty string omits it on purpose."
             )
         },
     )
@@ -375,6 +380,7 @@ class CheckboxItemConfig:
 
     def __post_init__(self) -> None:
         """Require a tag_id and warn if disabled without a reason."""
+        validate_nested_configs(self)
         validate_not_empty(self, "tag_id")
         if self.disabled and self.disabled_reason is None:
             identifier = self.label or self.value
@@ -439,7 +445,13 @@ class CheckboxGroupConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require a non-empty name and validate that minimum_checked does not exceed maximum_checked."""
+        """Require a non-empty name and validate that minimum_checked does not exceed maximum_checked.
+
+        Raises:
+            ValueError: If name is empty or minimum_checked exceeds maximum_checked.
+
+        """
+        validate_nested_configs(self)
         validate_not_empty(self, "name")
         if self.maximum_checked is not None and self.minimum_checked > self.maximum_checked:
             raise ValueError(  # noqa: TRY003
@@ -477,6 +489,7 @@ class DropdownItemConfig:
 
     def __post_init__(self) -> None:
         """Reject empty values for fields that identify or locate the component."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "request_url")
 
@@ -523,6 +536,7 @@ class DropdownConfig:
 
     def __post_init__(self) -> None:
         """Reject empty values for fields that identify or locate the component and validate the button look."""
+        validate_nested_configs(self)
         validate_not_empty(self, "tag_id")
         validate_button_color(self.color)
         validate_button_variant(self.variant)
@@ -538,7 +552,7 @@ class RadioItemConfig:
         label: Label of the respective radio button.
         icon: Optional icon displayed before the label.
         disabled: **True** if the radio button should be disabled.
-        disabled_reason: Explanation why the radio button is disabled, shown as visible linked text below the option. Set to empty string to explicitly skip.
+        disabled_reason: Explanation why the radio button is disabled, shown as visible text below the option and linked to the radio button. An empty string omits it on purpose.
         data_attrs: Custom data attributes for JavaScript hooks or tests.
 
     """
@@ -558,7 +572,7 @@ class RadioItemConfig:
         default=None,
         metadata={
             "doc": _(
-                "Explanation why the radio button is disabled, shown as visible linked text below the option. Set to empty string to explicitly skip."
+                "Explanation why the radio button is disabled, shown as visible text below the option and linked to the radio button. An empty string omits it on purpose."
             )
         },
     )
@@ -568,6 +582,7 @@ class RadioItemConfig:
 
     def __post_init__(self) -> None:
         """Warn if disabled without a reason."""
+        validate_nested_configs(self)
         if self.disabled and self.disabled_reason is None:
             identifier = self.label or self.value
             warnings.warn(
@@ -624,7 +639,13 @@ class RadioGroupConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require a non-empty name, set first option for current_value if empty, and validate it against items."""
+        """Require a non-empty name, set first option for current_value if empty, and validate it against items.
+
+        Raises:
+            ValueError: If name is empty or current_value matches no item.
+
+        """
+        validate_nested_configs(self)
         validate_not_empty(self, "name")
         if not self.current_value and self.items:
             self.current_value = self.items[0].value
@@ -709,7 +730,14 @@ class RadioBlockConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require a non-empty name, reject HTMX options that would be ignored and validate the values."""
+        """Require a non-empty name, reject HTMX options that would be ignored and validate the values.
+
+        Raises:
+            ValueError: If name is empty, a value is invalid, htmx is set on an integrated block or without
+                a request_url or a target, or current_value matches no item.
+
+        """
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "name")
         validate_control_variant(self.variant)
@@ -743,7 +771,7 @@ class SliderConfig(BaseFormFieldConfig):
         name: Required for a `<form>`, as the name of the request parameter.
         label: A text label displayed above the field.
         disabled: **True** if the field should be disabled.
-        disabled_reason: Explanation why the field is disabled, shown as visible linked text below the field. Set to empty string to explicitly skip.
+        disabled_reason: Explanation why the field is disabled, shown as visible text below the field and linked to it. An empty string omits it on purpose.
         required: **True** if the field must be filled in.
         value: The value of the range slider (single-thumb mode only).
         minimum: Smallest configurable value of the range slider.
@@ -812,7 +840,13 @@ class SliderConfig(BaseFormFieldConfig):
     )
 
     def __post_init__(self) -> None:
-        """Validate slider configuration."""
+        """Validate slider configuration.
+
+        Raises:
+            ValueError: If name is empty, legend_mode or color is invalid, minimum is not less than maximum,
+                a value lies outside that range or value_min exceeds value_max.
+
+        """
         super().__post_init__()
         validate_slider_legend_mode(self.legend_mode, "legend_mode")
         validate_button_color(self.color)
@@ -844,13 +878,13 @@ class ToggleConfig(BaseFormFieldConfig):
         name: Required for a `<form>`, as the name of the request parameter.
         label: A text label displayed above the field.
         disabled: **True** if the field should be disabled.
-        disabled_reason: Explanation why the field is disabled, shown as visible linked text below the field. Set to empty string to explicitly skip.
+        disabled_reason: Explanation why the field is disabled, shown as visible text below the field and linked to it. An empty string omits it on purpose.
         required: **True** if the field must be filled in.
         value: The value of the toggle button.
         icon: Optional icon configuration.
         icon_only: **True** shows only the icon; the label becomes the accessible name and tooltip.
         checked: **True** if the toggle button should be selected.
-        switch: **True** if the toggle button should look like a typical switch select.
+        switch: **True** to render the toggle button as a switch.
         variant: Visual style of the toggle button; switches ignore it.
         color: Color of the toggle button or the switched-on track; ignored by the neutral variant.
         method: Name of the JavaScript method to be executed when the toggle button is clicked.
@@ -876,9 +910,7 @@ class ToggleConfig(BaseFormFieldConfig):
         metadata={"doc": _("**True** shows only the icon; the label becomes the accessible name and tooltip.")},
     )
     checked: bool = field(default=False, metadata={"doc": _("**True** if the toggle button should be selected.")})
-    switch: bool = field(
-        default=False, metadata={"doc": _("**True** if the toggle button should look like a typical switch select.")}
-    )
+    switch: bool = field(default=False, metadata={"doc": _("**True** to render the toggle button as a switch.")})
     variant: ControlVariant = field(
         default="neutral", metadata={"doc": _("Visual style of the toggle button; switches ignore it.")}
     )
@@ -892,7 +924,13 @@ class ToggleConfig(BaseFormFieldConfig):
     )
 
     def __post_init__(self) -> None:
-        """Validate the look and require an icon and a label for an icon-only toggle button."""
+        """Validate the look and require an icon and a label for an icon-only toggle button.
+
+        Raises:
+            ValueError: If name is empty, variant or color is invalid, or icon_only is set on a switch or
+                without an icon and a label.
+
+        """
         super().__post_init__()
         validate_control_variant(self.variant)
         validate_button_color(self.color)
@@ -916,10 +954,10 @@ class SelectConfig(BaseFormFieldConfig):
         name: Required for a `<form>`, as the name of the request parameter.
         label: A text label displayed above the field.
         disabled: **True** if the field should be disabled.
-        disabled_reason: Explanation why the field is disabled, shown as visible linked text below the field. Set to empty string to explicitly skip.
+        disabled_reason: Explanation why the field is disabled, shown as visible text below the field and linked to it. An empty string omits it on purpose.
         required: **True** if the field must be filled in.
         options: List of values that can be selected.
-        selected_option: Value (the key value, if the options were passed as a dict) of the currently selected option.
+        selected_option: Value of the currently selected option (its key if the options are a dict).
         data_attrs: Custom data attributes for JavaScript hooks or tests.
         help_text: Hint shown below the field.
         error_text: Error message shown below the field; marks the field as invalid.
@@ -943,13 +981,16 @@ class SelectConfig(BaseFormFieldConfig):
     )
     selected_option: str = field(
         default="",
-        metadata={
-            "doc": _("Value (the key value, if the options were passed as a dict) of the currently selected option.")
-        },
+        metadata={"doc": _("Value of the currently selected option (its key if the options are a dict).")},
     )
 
     def __post_init__(self) -> None:
-        """Validate disabled/disabled_reason, normalize options, and validate selected_option."""
+        """Validate disabled/disabled_reason, normalize options, and validate selected_option.
+
+        Raises:
+            ValueError: If name is empty or selected_option is not in options.
+
+        """
         super().__post_init__()
         if isinstance(self.options, list):
             self.options = dict(zip(self.options, self.options, strict=True))
@@ -968,7 +1009,7 @@ class MultiselectConfig(BaseFormFieldConfig):
         name: Required for a `<form>`, as the name of the request parameter.
         label: A text label displayed above the field.
         disabled: **True** if the field should be disabled.
-        disabled_reason: Explanation why the field is disabled, shown as visible linked text below the field. Set to empty string to explicitly skip.
+        disabled_reason: Explanation why the field is disabled, shown as visible text below the field and linked to it. An empty string omits it on purpose.
         required: **True** if the field must be filled in.
         maximum: Maximum number of selectable options.
         show_buttons: Show additional buttons for 'Select All' and 'Deselect All'.
@@ -1006,7 +1047,13 @@ class MultiselectConfig(BaseFormFieldConfig):
     )
 
     def __post_init__(self) -> None:
-        """Validate disabled/disabled_reason, normalize options, and validate selected_options against maximum."""
+        """Validate disabled/disabled_reason, normalize options, and validate selected_options against maximum.
+
+        Raises:
+            ValueError: If name is empty or selected_options has more entries than maximum or values that
+                are not in options.
+
+        """
         super().__post_init__()
         if isinstance(self.options, list):
             self.options = dict(zip(self.options, self.options, strict=True))
@@ -1046,5 +1093,6 @@ class ChatConfig:
 
     def __post_init__(self) -> None:
         """Reject empty values for fields that identify or locate the component."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "request_url", "tag_id")

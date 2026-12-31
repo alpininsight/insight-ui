@@ -50,7 +50,12 @@ def test_static_build_entrypoints_share_the_tailwind_compiler() -> None:
 
 @override_settings(TAILWIND_CLI_VERSION=TAILWIND_CLI_VERSION)
 def test_pinned_cli_version_skips_latest_network_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
-    """An explicit pin must not consult the mutable GitHub latest-release redirect."""
+    """An explicit pin must not consult the mutable GitHub latest-release redirect.
+
+    Args:
+        monkeypatch: Makes reading the latest-version cache or redirect fail the test.
+
+    """
     monkeypatch.setattr(
         tailwind_config,
         "_load_cached_version",
@@ -75,7 +80,12 @@ def test_pinned_cli_version_skips_latest_network_resolution(monkeypatch: pytest.
     TAILWIND_CLI_DIST_CSS=tailwind_settings.TAILWIND_CLI_DIST_CSS,
 )
 def test_download_and_execution_keep_the_same_version(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Repeated config resolution must not download one version and execute another."""
+    """Repeated config resolution must not download one version and execute another.
+
+    Args:
+        monkeypatch: Makes resolving the latest release fail the test.
+
+    """
     monkeypatch.setattr(
         tailwind_config.http,
         "fetch_redirect_location",

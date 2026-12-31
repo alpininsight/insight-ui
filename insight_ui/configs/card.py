@@ -13,6 +13,7 @@ from insight_ui.configs.list import TableConfig
 from insight_ui.configs.types import (
     HeadingLevel,
     validate_heading_level,
+    validate_nested_configs,
     validate_not_empty,
     validate_toggle_view_type,
     validate_urls,
@@ -56,6 +57,7 @@ class CardConfig:
 
     def __post_init__(self) -> None:
         """Validate heading_level after initialization."""
+        validate_nested_configs(self)
         validate_heading_level(self.heading_level)
 
 
@@ -97,6 +99,7 @@ class AppCardConfig:
 
     def __post_init__(self) -> None:
         """Validate heading_level after initialization."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_heading_level(self.heading_level)
 
@@ -147,6 +150,7 @@ class FlipCardConfig:
 
     def __post_init__(self) -> None:
         """Validate heading_level after initialization."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_heading_level(self.heading_level)
 
@@ -201,7 +205,12 @@ class CarouselConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require a template and at least one item per page."""
+        """Require a template and at least one item per page.
+
+        Raises:
+            ValueError: If item_template is empty or items_per_slide is less than 1.
+
+        """
         validate_not_empty(self, "item_template")
         if self.items_per_slide < 1:
             msg = f"CarouselConfig needs items_per_slide of at least 1, got {self.items_per_slide}."
@@ -250,7 +259,7 @@ class RingCarouselConfig:
         items: Items to display, e.g. CardConfig or model instances.
         item_template: Template that renders one item; gets item and the page context.
         label: Accessible name of the carousel.
-        duration: Duration of a turn in milliseconds.
+        duration: Duration of one turning step in milliseconds.
         tilt: Camera tilt in degrees; the ring is seen from above.
         face_camera: Turn every item towards the camera; otherwise items tilt with the ring.
 
@@ -274,7 +283,7 @@ class RingCarouselConfig:
         metadata={"doc": _("Template that renders one item; gets item and the page context.")},
     )
     label: str = field(default="", metadata={"doc": _("Accessible name of the carousel.")})
-    duration: int = field(default=600, metadata={"doc": _("Duration of a turn in milliseconds.")})
+    duration: int = field(default=600, metadata={"doc": _("Duration of one turning step in milliseconds.")})
     tilt: int = field(default=0, metadata={"doc": _("Camera tilt in degrees; the ring is seen from above.")})
     face_camera: bool = field(
         default=False,
@@ -282,7 +291,12 @@ class RingCarouselConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require an ID and a template, and reject a negative duration."""
+        """Require an ID and a template, and reject a negative duration.
+
+        Raises:
+            ValueError: If tag_id or item_template is empty or the duration is negative.
+
+        """
         validate_not_empty(self, "tag_id", "item_template")
         if self.duration < 0:
             msg = f"RingCarouselConfig needs a duration of at least 0, got {self.duration}."
@@ -344,7 +358,14 @@ class ToggleViewConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require an ID and a template; every switch value must be a view, and the table view needs a table."""
+        """Require an ID and a template; every switch value must be a view, and the table view needs a table.
+
+        Raises:
+            ValueError: If tag_id or item_template is empty, there is no view, a switch value is not a view
+                or the table view has no table.
+
+        """
+        validate_nested_configs(self)
         validate_not_empty(self, "tag_id", "item_template")
         views = [item.value for item in self.view_switch.items]
         if not views:

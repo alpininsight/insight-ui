@@ -7,9 +7,21 @@ from bs4 import BeautifulSoup
 from django.template import Context, Template
 from insight_ui.configs import FormConfig, HtmxConfig, InputFieldConfig, TextareaConfig, TurnstileConfig
 
+from tests.inputs import unchecked
+from tests.soup import found
+
 
 def render(template: str, **context: object) -> BeautifulSoup:
-    """Render an Insight UI template tag for assertions."""
+    """Render an Insight UI template tag for assertions.
+
+    Args:
+        template: Template source without the load tag.
+        **context: The template context.
+
+    Returns:
+        The parsed output.
+
+    """
     html = Template("{% load insight_tags %}" + template).render(Context(context))
     return BeautifulSoup(html, "html.parser")
 
@@ -46,7 +58,7 @@ def test_turnstile_tag_accepts_public_keyword_arguments_and_overrides_a_copy() -
     """The widget follows the shared config/keyword contract without changing its input config."""
     config = TurnstileConfig(site_key="public", theme="auto")
     soup = render('{% turnstile config=config theme="dark" action="contact" %}', config=config)
-    widget = soup.select_one("[data-insight-turnstile]")
+    widget = found(soup.select_one("[data-insight-turnstile]"))
 
     assert widget["data-theme"] == "dark"
     assert widget["data-action"] == "contact"
@@ -67,14 +79,21 @@ def test_form_without_challenge_does_not_load_or_render_turnstile() -> None:
     [("/enhanced/", "", "/enhanced/"), ("", "/native/", "/native/"), ("", "", "")],
 )
 def test_protected_htmx_form_keeps_a_native_post_fallback(htmx_url: str, native_url: str, expected_action: str) -> None:
-    """A missing or unavailable HTMX request never sends the token in a GET query."""
+    """A missing or unavailable HTMX request never sends the token in a GET query.
+
+    Args:
+        htmx_url: The request_url of the form's HtmxConfig.
+        native_url: The request_url of the form.
+        expected_action: The action of the rendered form.
+
+    """
     config = FormConfig(
         request_url=native_url,
         method="get",
         htmx=HtmxConfig(request_url=htmx_url, method="post"),
         turnstile=TurnstileConfig(site_key="public"),
     )
-    form = render("{% form config=config %}", config=config).find("form")
+    form = found(render("{% form config=config %}", config=config).find("form"))
     assert form["method"] == "post"
     assert form["action"] == expected_action
     if htmx_url:
@@ -85,7 +104,12 @@ def test_protected_htmx_form_keeps_a_native_post_fallback(htmx_url: str, native_
 
 @pytest.mark.parametrize("show_loading_indicator", [True, False])
 def test_protected_form_preserves_field_configs_and_loading_indicator(show_loading_indicator: bool) -> None:
-    """Turnstile composes with the current field API and the per-form HTMX indicator."""
+    """Turnstile composes with the current field API and the per-form HTMX indicator.
+
+    Args:
+        show_loading_indicator: The show_loading_indicator value of the form.
+
+    """
     config = FormConfig(
         fields=[InputFieldConfig(name="email", input_type="email"), TextareaConfig(name="message")],
         htmx=HtmxConfig(request_url="/submit/", method="post"),
@@ -111,9 +135,15 @@ def test_protected_form_preserves_field_configs_and_loading_indicator(show_loadi
     ],
 )
 def test_turnstile_config_rejects_invalid_options(kwargs: dict[str, str], message: str) -> None:
-    """Invalid vendor options fail before rendering the page."""
+    """Invalid vendor options fail before rendering the page.
+
+    Args:
+        kwargs: Config arguments with one invalid option.
+        message: Part of the expected error message.
+
+    """
     with pytest.raises(ValueError, match=message):
-        TurnstileConfig(**kwargs)
+        unchecked(TurnstileConfig, **kwargs)
 
 
 def test_protected_form_rejects_get_method() -> None:

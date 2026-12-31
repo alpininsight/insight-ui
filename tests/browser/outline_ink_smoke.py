@@ -13,9 +13,10 @@ from django.template import Context, Template
 from playwright.sync_api import sync_playwright
 
 if TYPE_CHECKING:
+    from insight_ui.configs import ButtonColor
     from playwright.sync_api import Page
 
-FAMILIES = ("primary", "secondary", "success", "warning", "danger", "info")
+FAMILIES: tuple[ButtonColor, ...] = ("primary", "secondary", "success", "warning", "danger", "info")
 ROOT = Path(__file__).resolve().parents[2]
 MIN_CONTRAST = 4.5
 
@@ -44,7 +45,16 @@ READ_STYLE = """element => {
 
 
 def check_state(page: Page, family: str, state: str, *, theme: str, override: bool) -> None:
-    """Exercise one real input state and assert its computed contrast."""
+    """Exercise one real input state and assert its computed contrast.
+
+    Args:
+        page: The browser page with one button per color family.
+        family: The color family, also the id of its button.
+        state: The input state to put the button in.
+        theme: The active theme, for the failure message.
+        override: Whether host tokens override the hover, active and on-action colors.
+
+    """
     button = page.locator(f"#{family}")
     page.mouse.move(0, 0)
     if state in {"hover", "active-pointer"}:

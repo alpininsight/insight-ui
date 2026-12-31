@@ -3,6 +3,7 @@
 """Tests for the flip_card component."""
 
 from django.utils.safestring import mark_safe
+from insight_ui.configs import ImageConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
 
@@ -15,7 +16,7 @@ class TestFlipCard(TemplateTagsTestCase):
         card = {
             "title": "Formatted Flip",
             "content": mark_safe("Front <strong>content</strong>."),
-            "image": {"url": "/static/product.png", "alt": "Product preview"},
+            "image": ImageConfig(url="/static/product.png", alt="Product preview"),
             "back_content": mark_safe("<p>Lorem ipsum</p>"),
         }
         template_string = """

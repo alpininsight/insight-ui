@@ -3,7 +3,7 @@
 """Insight UI configuration utilities."""
 
 from collections.abc import Mapping
-from typing import Any, cast
+from typing import Any, cast, overload
 
 from django.conf import settings
 
@@ -93,6 +93,10 @@ def _merge_config(defaults: Mapping[str, Any], user_config: Mapping[str, Any]) -
     return merged
 
 
+@overload
+def get_config() -> dict[str, Any]: ...
+@overload
+def get_config(attribute_name: str) -> object: ...
 def get_config(attribute_name: str = "") -> object:
     """Retrieve Insight UI configuration from Django settings.
 

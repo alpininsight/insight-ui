@@ -43,7 +43,8 @@ def _manifest() -> dict[str, Any]:
         The parsed manifest document.
 
     """
-    return json.loads(MANIFEST_PATH.read_text())
+    manifest: dict[str, Any] = json.loads(MANIFEST_PATH.read_text())
+    return manifest
 
 
 def _entries(manifest: dict[str, Any]) -> list[dict[str, Any]]:
@@ -62,11 +63,10 @@ def _entries(manifest: dict[str, Any]) -> list[dict[str, Any]]:
 def _template_asset_paths() -> set[str]:
     """Collect the package assets the shipped templates request through the tag.
 
+    A template that resolves the tag through an unknown variable fails the assertion.
+
     Returns:
         Package-relative asset paths, for example ``insight_ui/css/tailwind.css``.
-
-    Raises:
-        AssertionError: If a template resolves the tag through an unknown variable.
 
     """
     paths: set[str] = set()
@@ -86,7 +86,12 @@ def _template_asset_paths() -> set[str]:
 
 
 def _template_asset_sources() -> dict[str, set[str]]:
-    """Map referenced assets to the package templates that load them."""
+    """Map referenced assets to the package templates that load them.
+
+    Returns:
+        Package-relative asset paths, each with the names of the templates that load it.
+
+    """
     sources: dict[str, set[str]] = {}
     for template in sorted(TEMPLATE_ROOT.rglob("*.html")):
         for match in INSIGHT_ASSET_TAG.finditer(template.read_text()):
@@ -104,7 +109,13 @@ def _template_asset_sources() -> dict[str, set[str]]:
 
 
 def _assert_manifest_covers_template_assets(manifest: dict[str, Any], asset_paths: set[str]) -> None:
-    """Fail with actionable paths when a template asset is absent from the manifest."""
+    """Fail with actionable paths when a template asset is absent from the manifest.
+
+    Args:
+        manifest: The CDN manifest.
+        asset_paths: Package-relative paths the templates request.
+
+    """
     manifest_paths = {entry["path"] for entry in _entries(manifest)}
     expected = {_to_manifest_path(path) for path in asset_paths}
     missing = sorted(expected - manifest_paths)
@@ -115,7 +126,15 @@ def _assert_manifest_covers_template_assets(manifest: dict[str, Any], asset_path
 
 
 def _rendered_base_asset_paths(*, load_prism: bool) -> set[str]:
-    """Render the shipped base template and return package assets present in its output."""
+    """Render the shipped base template and return package assets present in its output.
+
+    Args:
+        load_prism: The load_prism setting to render with.
+
+    Returns:
+        Package-relative paths of the template assets the rendered page contains.
+
+    """
     with override_settings(INSIGHT_UI={"load_prism": load_prism}):
         rendered = render_to_string("insight_ui/base.html", request=RequestFactory().get("/"))
     return {path for path in _template_asset_paths() if f"/{path}" in rendered}
@@ -127,7 +146,14 @@ def _assert_rendered_asset_classification(
     always_loaded: set[str],
     conditionally_loaded: set[str],
 ) -> None:
-    """Match required and conditional manifest groups to observed template behavior."""
+    """Match required and conditional manifest groups to observed template behavior.
+
+    Args:
+        manifest: The CDN manifest.
+        always_loaded: Assets the base template loads with every setting.
+        conditionally_loaded: Assets it loads only with some settings.
+
+    """
     expected_required = {_to_manifest_path(path) for path in always_loaded}
     expected_conditional = {_to_manifest_path(path) for path in conditionally_loaded}
     actual_required = {entry["path"] for entry in manifest["required"]}
@@ -151,7 +177,12 @@ def _assert_rendered_asset_classification(
 
 
 def _assert_manifest_loaders_match_templates(manifest: dict[str, Any]) -> None:
-    """Ensure each manifest loader names the template that contains its asset tag."""
+    """Ensure each manifest loader names the template that contains its asset tag.
+
+    Args:
+        manifest: The CDN manifest.
+
+    """
     sources = _template_asset_sources()
     for entry in _entries(manifest):
         package_path = f"{PACKAGE_STATIC_PREFIX}{entry['path']}"
@@ -330,7 +361,12 @@ def test_manifest_does_not_require_assets_no_template_requests() -> None:
 
 @pytest.mark.parametrize("entry", _entries(_manifest()), ids=lambda entry: entry["path"])
 def test_every_manifest_entry_maps_to_a_packaged_asset(entry: dict[str, Any]) -> None:
-    """The manifest must not require a URL the package cannot produce."""
+    """The manifest must not require a URL the package cannot produce.
+
+    Args:
+        entry: A manifest entry.
+
+    """
     source = _to_source_asset(entry["path"])
 
     assert source.is_file(), (

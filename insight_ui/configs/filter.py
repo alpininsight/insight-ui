@@ -13,6 +13,7 @@ from insight_ui.configs.types import (
     FilterFieldType,
     QueryLogic,
     validate_filter_field_type,
+    validate_nested_configs,
     validate_not_empty,
     validate_query_logic,
     validate_urls,
@@ -25,7 +26,7 @@ class SearchBarConfig:
 
     Attributes:
         request_url: URL for form action. Do not use together with htmx; use htmx.request_url instead for HTMX requests.
-        tag_id: Id of the search input and prefix of the results list, unique on the page.
+        tag_id: ID of the search input and prefix of the results list, unique on the page.
         name: Name of the request parameter.
         simple: If True, render compact/minimal style.
         search_query: Initial search query value.
@@ -69,12 +70,13 @@ class SearchBarConfig:
     # Append new defaults so existing positional callers retain their meanings.
     tag_id: str = dc_field(
         default="search",
-        metadata={"doc": _("Id of the search input and prefix of the results list, unique on the page.")},
+        metadata={"doc": _("ID of the search input and prefix of the results list, unique on the page.")},
     )
     name: str = dc_field(default="search", metadata={"doc": _("Name of the request parameter.")})
 
     def __post_init__(self) -> None:
         """Validate the id and name, and that request_url and htmx.request_url are not both set."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "tag_id", "name")
         if self.request_url and self.htmx and self.htmx.request_url:
@@ -124,7 +126,13 @@ class FilterConfig:
         return self.name
 
     def __post_init__(self) -> None:
-        """Require a name and validate that selected_option is included in options, if both are set."""
+        """Require a name and validate that selected_option is included in options, if both are set.
+
+        Raises:
+            ValueError: If name is empty or selected_option is not in options.
+
+        """
+        validate_nested_configs(self)
         validate_not_empty(self, "name")
         if self.selected_option and self.options and self.selected_option not in self.options:
             raise ValueError(f"selected_option '{self.selected_option}' must be included in 'options'.")  # noqa: TRY003
@@ -176,6 +184,7 @@ class GenericFilterConfig:
 
     def __post_init__(self) -> None:
         """Validate that request_url and htmx.request_url are not both set."""
+        validate_nested_configs(self)
         validate_urls(self)
         if self.request_url and self.htmx and self.htmx.request_url:
             warnings.warn(
@@ -224,7 +233,12 @@ class QueryBuilderFieldConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require a field name and operations and validate the type."""
+        """Require a field name and operations and validate the type.
+
+        Raises:
+            ValueError: If field or operations is empty, the type is invalid or a choice field has no values.
+
+        """
         validate_not_empty(self, "field", "operations")
         validate_filter_field_type(self.type, "type")
         if self.type == "choice" and not self.values:
@@ -321,7 +335,14 @@ class QueryBuilderConfig:
     )
 
     def __post_init__(self) -> None:
-        """Require an ID and a parameter name; reject a request_url with a scheme that is not allowed."""
+        """Require an ID and a parameter name; reject a request_url with a scheme that is not allowed.
+
+        Raises:
+            ValueError: If tag_id or param_name is empty, request_url uses a scheme that is not allowed
+                or max_filters is less than 1.
+
+        """
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "tag_id", "param_name")
         if self.max_filters < 1:

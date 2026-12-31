@@ -9,7 +9,7 @@ class TestCard(TemplateTagsTestCase):
     """Test suite for the card component."""
 
     def test_card_basic(self) -> None:
-        """Test für grundlegende card Funktionalität."""
+        """Render a card with its title."""
         template_string = """
         {% load insight_tags %}
         {% card title="Test Card" content="Test Card Content" %}

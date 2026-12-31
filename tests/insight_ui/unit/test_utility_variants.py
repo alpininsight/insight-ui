@@ -34,7 +34,15 @@ UTILITY = re.compile(
 
 
 def css_escape(class_name: str) -> str:
-    """Escape a class name the way Tailwind writes it into a selector; a leading digit becomes a code point."""
+    """Escape a class name the way Tailwind writes it into a selector; a leading digit becomes a code point.
+
+    Args:
+        class_name: The class name.
+
+    Returns:
+        The class name as written in a selector.
+
+    """
     escaped = re.sub(r"([^a-zA-Z0-9_-])", r"\\\1", class_name)
     if escaped[0].isdigit():
         escaped = f"\\{ord(escaped[0]):x} {escaped[1:]}"
@@ -42,7 +50,15 @@ def css_escape(class_name: str) -> str:
 
 
 def base_name(class_name: str) -> str:
-    """Return the utility without variants ([&::thumb]:, hover:, md:), important or negative prefix."""
+    """Return the utility without variants ([&::thumb]:, hover:, md:), important or negative prefix.
+
+    Args:
+        class_name: The class name.
+
+    Returns:
+        The bare utility name.
+
+    """
     depth, start = 0, 0
     for index, char in enumerate(class_name):
         depth += {"[": 1, "]": -1, "(": 1, ")": -1}.get(char, 0)
@@ -52,7 +68,12 @@ def base_name(class_name: str) -> str:
 
 
 def template_classes() -> dict[str, str]:
-    """Map each literal class in the package templates to a template that uses it."""
+    """Map each literal class in the package templates to a template that uses it.
+
+    Returns:
+        Each class name with the path of a template that uses it.
+
+    """
     found: dict[str, str] = {}
     for path in sorted(TEMPLATES.rglob("*.html")):
         text = path.read_text(encoding="utf-8")
@@ -66,12 +87,22 @@ def template_classes() -> dict[str, str]:
 
 @pytest.fixture(scope="module")
 def built_css() -> str:
-    """Read the compiled stylesheet shipped in the package."""
+    """Read the compiled stylesheet shipped in the package.
+
+    Returns:
+        The stylesheet source.
+
+    """
     return BUILT_CSS.read_text(encoding="utf-8")
 
 
 def test_template_utilities_are_in_the_stylesheet(built_css: str) -> None:
-    """A utility without a rule does nothing: a typo, a missing token or a variant of a plain class."""
+    """A utility without a rule does nothing: a typo, a missing token or a variant of a plain class.
+
+    Args:
+        built_css: The compiled stylesheet.
+
+    """
     missing = [
         f"{class_name} ({template})"
         for class_name, template in sorted(template_classes().items())
@@ -108,5 +139,11 @@ def test_custom_utilities_are_not_plain_classes() -> None:
     re.findall(r"^@utility ([\w-]+)", INPUT_CSS.read_text(encoding="utf-8"), re.MULTILINE),
 )
 def test_shorthand_utilities_stay_available_for_hosts(class_name: str, built_css: str) -> None:
-    """Hosts may use the shorthand classes, so they are in the stylesheet even when no package template does."""
+    """Hosts may use the shorthand classes, so they are in the stylesheet even when no package template does.
+
+    Args:
+        class_name: A shorthand utility defined in input.css.
+        built_css: The compiled stylesheet.
+
+    """
     assert re.search(rf"^\s*\.{re.escape(class_name)} {{", built_css, re.MULTILINE)

@@ -6,9 +6,10 @@ import pytest
 from bs4 import BeautifulSoup
 from django.template import Context, Template
 from django.utils.translation import override
-from insight_ui.configs import STEP_STATUS_VALUES, MinimalStepperConfig
+from insight_ui.configs import STEP_STATUS_VALUES, MinimalStepperConfig, Size
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 # TODO: Implement tests for MinimalStepBar component  # noqa: TD002, TD003
 
@@ -23,7 +24,7 @@ class TestMinimalStepBar(TemplateTagsTestCase):
         rendered = self.render_template("{% load insight_tags %}{% minimal_stepper config %}", {"config": config})
         soup = BeautifulSoup(rendered, "html.parser")
 
-        progress = soup.find("ol", {"aria-label": "Progress indicator"})
+        progress = found(soup.find("ol", {"aria-label": "Progress indicator"}))
         items = progress.find_all("li", recursive=False)
         assert len(items) == len(config.steps)
         assert items[1]["aria-current"] == "step"
@@ -33,7 +34,7 @@ class TestMinimalStepBar(TemplateTagsTestCase):
         config = MinimalStepperConfig(steps=["completed", "current", "pending"])
 
         rendered = self.render_template("{% load insight_tags %}{% minimal_stepper config %}", {"config": config})
-        progress = BeautifulSoup(rendered, "html.parser").find("ol", {"aria-label": "Progress indicator"})
+        progress = found(BeautifulSoup(rendered, "html.parser").find("ol", {"aria-label": "Progress indicator"}))
 
         assert [child.name for child in progress.find_all(recursive=False)] == ["li", "li", "li"]
 
@@ -44,7 +45,7 @@ class TestMinimalStepBar(TemplateTagsTestCase):
         rendered = self.render_template("{% load insight_tags %}{% minimal_stepper config %}", {"config": config})
         soup = BeautifulSoup(rendered, "html.parser")
 
-        steps = soup.find("ol", {"aria-label": "Progress indicator"}).find_all("li", recursive=False)
+        steps = found(soup.find("ol", {"aria-label": "Progress indicator"})).find_all("li", recursive=False)
         assert len(steps) == len(STEP_STATUS_VALUES)
         for status, step in zip(STEP_STATUS_VALUES, steps, strict=True):
             assert step.find("svg") is not None, f"No icon rendered for status {status!r}"
@@ -60,7 +61,7 @@ class TestMinimalStepBar(TemplateTagsTestCase):
         rendered = self.render_template("{% load insight_tags %}{% minimal_stepper config %}", {"config": config})
         soup = BeautifulSoup(rendered, "html.parser")
 
-        steps = soup.find("ol", {"aria-label": "Progress indicator"}).find_all("li", recursive=False)
+        steps = found(soup.find("ol", {"aria-label": "Progress indicator"})).find_all("li", recursive=False)
         for status, step in zip(STEP_STATUS_VALUES, steps, strict=True):
             children = step.find_all(recursive=False)
             assert len(children) == 1, f"Step {status!r} wraps its icon: {children}"
@@ -69,8 +70,14 @@ class TestMinimalStepBar(TemplateTagsTestCase):
 
 @pytest.mark.parametrize("icon_size", ["xs", "s", "m", "l", "xl"])
 @pytest.mark.parametrize("mode", ["explicit_steps", "generated_steps"])
-def test_failed_step_uses_canonical_x_mark_in_every_supported_size(icon_size: str, mode: str) -> None:
-    """Guard both 2.0 status APIs against a wrong but valid failure glyph."""
+def test_failed_step_uses_canonical_x_mark_in_every_supported_size(icon_size: Size, mode: str) -> None:
+    """Guard both 2.0 status APIs against a wrong but valid failure glyph.
+
+    Args:
+        icon_size: The icon size of the stepper.
+        mode: Whether the failed step comes from steps or from step_count and current_step_status.
+
+    """
     config = (
         MinimalStepperConfig(steps=["failed"], icon_size=icon_size)
         if mode == "explicit_steps"
@@ -82,9 +89,9 @@ def test_failed_step_uses_canonical_x_mark_in_every_supported_size(icon_size: st
             Context({"icon_size": icon_size})
         )
     failed = BeautifulSoup(html, "html.parser").select_one('li[aria-label$="Failed"] svg')
-    expected = BeautifulSoup(canonical, "html.parser").find("svg")
+    expected = found(BeautifulSoup(canonical, "html.parser").find("svg"))
     assert failed is not None
     assert failed["viewbox"] == expected["viewbox"]
-    assert failed.parent.name == "span"
-    assert failed.parent["class"] == expected.parent["class"]
+    assert found(failed.parent).name == "span"
+    assert found(failed.parent)["class"] == found(expected.parent)["class"]
     assert failed.decode_contents() == expected.decode_contents()

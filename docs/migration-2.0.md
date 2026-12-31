@@ -37,6 +37,8 @@ pattern for a host project.
 - [ ] In a right-to-left container, ArrowLeft moves to the next tab.
 - [ ] Build configs with keyword arguments only; positional calls raise `TypeError`.
 - [ ] Pass config dataclasses into template tags. Dictionaries are rejected.
+- [ ] Build nested configs as dataclasses too (`items`, `icon`, `htmx`, `image`, `actions`); dicts there raise `TypeError`.
+- [ ] Build `geo_map` datasets and markers as `GeoMapDatasetConfig` and `GeoMapMarkerConfig`; dicts raise `TypeError`.
 - [ ] Rename alert `type`, infobox `info_type` and status screen `status` to `severity`.
 - [ ] Drop `foreground_color=` and `aria_label=` on `corner_ribbon`; the text follows the fill color and is the link name.
 - [ ] Drop `aria_label=` on `NavbarBrandConfig`; the brand link is named by its wordmark.
@@ -548,8 +550,88 @@ from insight_ui.configs import AlertConfig
 context = {"alert": AlertConfig(message="Saved", severity="success")}
 ```
 
+The same holds for fields that hold other configs, such as `items`, `icon`,
+`htmx`, `image` or `actions`, whether they come inside a config or as a tag
+argument. A config checks its values when it is created: URL schemes, required
+fields, allowed values. A dict in its place would skip all of that, so it
+raises `TypeError` when the outer config is created. The message names the
+field and the config to use, e.g.
+`StepperConfig.items[0] must be StepperItemConfig, got dict.`
+
+Some components rendered such dicts without complaint, because their templates
+read the keys directly: accordion items, the images of `card`, `app_card` and
+`flip_card`, bullet point list items and their `htmx`, checkbox group items and
+stepper items. Most others failed later with an unclear `AttributeError`.
+
+Before:
+
+```python
+context = {"steps": [{"title": "Cart", "status": "completed"}, {"title": "Payment", "status": "current"}]}
+```
+
+```text
+{% stepper items=steps %}
+```
+
+After:
+
+```python
+from insight_ui.configs import StepperItemConfig
+
+context = {
+    "steps": [
+        StepperItemConfig(title="Cart", status="completed"),
+        StepperItemConfig(title="Payment", status="current"),
+    ],
+}
+```
+
 Search: `config=` in templates whose view puts a `dict` in that variable, and
-calls that used to rely on dict coercion.
+calls that used to rely on dict coercion. For nested fields: views that build
+lists of dicts for `items=`, `links=`, `actions=` or similar arguments, and
+`icon=`, `htmx=` or `image=` values written as dicts.
+
+### Map datasets and markers are configs
+
+In 1.x, `{% geo_map %}` wrote its datasets into the map script as Python text.
+Only dicts came out as valid JavaScript, so maps were built from dicts. The
+map now reads its data as JSON, and datasets and markers must be
+`GeoMapDatasetConfig` and `GeoMapMarkerConfig`. A dict raises `TypeError`,
+and the message names the config to use.
+
+Before:
+
+```python
+context = {
+    "datasets": [
+        {"name": "offices", "type": "marker", "data": [{"title": "HQ", "lat": 52.52, "lon": 13.405}]},
+    ],
+}
+```
+
+```text
+{% geo_map datasets=datasets %}
+```
+
+After:
+
+```python
+from insight_ui.configs import GeoMapDatasetConfig, GeoMapMarkerConfig
+
+context = {
+    "datasets": [
+        GeoMapDatasetConfig(
+            name="offices",
+            type="marker",
+            data=[GeoMapMarkerConfig(title="HQ", lat=52.52, lon=13.405)],
+        ),
+    ],
+}
+```
+
+The template stays the same.
+
+Search: `geo_map` in templates, then the views that fill its `datasets`.
 
 ### Config fields are named by their role
 
@@ -2045,8 +2127,7 @@ These showed up in earlier notes. The current tree does not do them.
   `map-locations-list` when `tag_id` is not set. Tiles now come from
   `tile.openstreetmap.org` without the a/b/c subdomains and go up to zoom
   level 19. Marker titles, descriptions and layer names are shown as text, so
-  HTML in them is no longer rendered. Datasets as `GeoMapDatasetConfig` or as
-  dicts both work.
+  HTML in them is no longer rendered.
 - Bar and line charts render titles, series names and axis labels as given;
   quotes in them no longer break the chart.
 - Context processors, `get_config()` and the public asset URL helper are

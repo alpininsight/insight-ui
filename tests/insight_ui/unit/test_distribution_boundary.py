@@ -23,7 +23,13 @@ from scripts.check_distribution import REQUIRED, SOURCE_ONLY, check_archive, che
     ],
 )
 def test_archive_check_rejects_non_package_payload(tmp_path: Path, path: str) -> None:
-    """A valid-looking wheel must fail when docs or Enterprise code is added."""
+    """A valid-looking wheel must fail when docs or Enterprise code is added.
+
+    Args:
+        tmp_path: Directory for the archive.
+        path: A file outside the public package payload.
+
+    """
     wheel = tmp_path / "example.whl"
     with zipfile.ZipFile(wheel, "w") as archive:
         for name in [*REQUIRED, path]:
@@ -36,7 +42,14 @@ def test_archive_check_rejects_non_package_payload(tmp_path: Path, path: str) ->
 def test_archive_check_accepts_public_package_payload(
     tmp_path: Path, kind: str, distribution_metadata: EmailMessage
 ) -> None:
-    """The gate accepts the required generic library files."""
+    """The gate accepts the required generic library files.
+
+    Args:
+        tmp_path: Directory for the archive.
+        kind: The archive format.
+        distribution_metadata: Metadata matching the source contract.
+
+    """
     if kind == "wheel":
         path = tmp_path / "example.whl"
         with zipfile.ZipFile(path, "w") as archive:
@@ -57,7 +70,13 @@ def test_archive_check_accepts_public_package_payload(
 
 @pytest.mark.parametrize("field", ["Name", "Requires-Python", "Classifier", "Project-URL", "Description-Content-Type"])
 def test_built_metadata_must_match_source(field: str, distribution_metadata: EmailMessage) -> None:
-    """Stale maturity, Python support and project links must fail before upload."""
+    """Stale maturity, Python support and project links must fail before upload.
+
+    Args:
+        field: The metadata field to remove or make stale.
+        distribution_metadata: Metadata matching the source contract.
+
+    """
     metadata = distribution_metadata
     del metadata[field]
     if field == "Classifier":
@@ -68,7 +87,13 @@ def test_built_metadata_must_match_source(field: str, distribution_metadata: Ema
 
 @pytest.mark.parametrize("description", ["", "[Get started](docs/getting-started.md)"])
 def test_built_description_must_match_readme(description: str, distribution_metadata: EmailMessage) -> None:
-    """Both archive formats must carry the reviewed README, not stale PyPI links."""
+    """Both archive formats must carry the reviewed README, not stale PyPI links.
+
+    Args:
+        description: A description other than the README.
+        distribution_metadata: Metadata matching the source contract.
+
+    """
     distribution_metadata.set_content(description)
     with pytest.raises(SystemExit, match="Description differs"):
         check_metadata(distribution_metadata.as_bytes())
@@ -78,7 +103,14 @@ def test_built_description_must_match_readme(description: str, distribution_meta
 def test_sdist_requires_reproducible_javascript_dependencies(
     tmp_path: Path, missing: str, distribution_metadata: EmailMessage
 ) -> None:
-    """The bundled JS suite must retain the inputs needed for npm ci."""
+    """The bundled JS suite must retain the inputs needed for npm ci.
+
+    Args:
+        tmp_path: Directory for the archive.
+        missing: The npm file left out of the source archive.
+        distribution_metadata: Metadata matching the source contract.
+
+    """
     path = tmp_path / "example.tar.gz"
     contents = dict.fromkeys((REQUIRED | SOURCE_ONLY) - {missing}, b"fixture")
     contents["PKG-INFO"] = distribution_metadata.as_bytes()
@@ -93,7 +125,12 @@ def test_sdist_requires_reproducible_javascript_dependencies(
 
 
 def test_distribution_requires_metadata(tmp_path: Path) -> None:
-    """A payload-only archive cannot pass without its public metadata."""
+    """A payload-only archive cannot pass without its public metadata.
+
+    Args:
+        tmp_path: Directory for the archive.
+
+    """
     path = tmp_path / "example.whl"
     with zipfile.ZipFile(path, "w") as archive:
         for name in REQUIRED:
@@ -103,7 +140,13 @@ def test_distribution_requires_metadata(tmp_path: Path) -> None:
 
 
 def test_duplicate_metadata_is_rejected(tmp_path: Path, distribution_metadata: EmailMessage) -> None:
-    """A ZIP duplicate must not disappear when archive paths are deduplicated."""
+    """A ZIP duplicate must not disappear when archive paths are deduplicated.
+
+    Args:
+        tmp_path: Directory for the archive.
+        distribution_metadata: Metadata matching the source contract.
+
+    """
     path = tmp_path / "example.whl"
     with zipfile.ZipFile(path, "w") as archive:
         for name in REQUIRED:

@@ -17,8 +17,13 @@ from django.utils.translation import override
 from django.views.decorators.http import require_GET, require_POST
 from insight_ui.configs import NavbarConfig
 
+from tests.soup import attribute, found
+
 if TYPE_CHECKING:
     from django.http import HttpRequest
+
+    # The response type of the test client, known to the type checker only.
+    from django.test.client import _MonkeyPatchedWSGIResponse
 
 DETAIL_URL = "/cases/42/?queue=mine&page=2"
 ACTION_URL = "/cases/42/actions/"
@@ -26,7 +31,16 @@ LANGUAGE_URL = "/i18n/setlang/"
 
 
 def _navbar_response(request: HttpRequest, *, status: int = HTTPStatus.OK) -> HttpResponse:
-    """Render a synthetic host's canonical destination, including override fixtures."""
+    """Render a synthetic host's canonical destination, including override fixtures.
+
+    Args:
+        request: The request to the host view.
+        status: The HTTP status of the response.
+
+    Returns:
+        The page with the navbar and its language selector.
+
+    """
     context = RequestContext(
         request,
         {
@@ -40,13 +54,29 @@ def _navbar_response(request: HttpRequest, *, status: int = HTTPStatus.OK) -> Ht
 
 @require_GET
 def _detail(request: HttpRequest) -> HttpResponse:
-    """Provide a GET destination without an application or database dependency."""
+    """Provide a GET destination without an application or database dependency.
+
+    Args:
+        request: The GET request.
+
+    Returns:
+        The page with the navbar.
+
+    """
     return _navbar_response(request)
 
 
 @require_POST
 def _invalid_action(request: HttpRequest) -> HttpResponse:
-    """Represent a rejected host action that renders its normal navigation."""
+    """Represent a rejected host action that renders its normal navigation.
+
+    Args:
+        request: The POST request.
+
+    Returns:
+        The page with the navbar and status 400.
+
+    """
     return _navbar_response(request, status=HTTPStatus.BAD_REQUEST)
 
 
@@ -58,11 +88,19 @@ urlpatterns = [
 ]
 
 
-def _language_data(response: HttpResponse) -> dict[str, str]:
-    """Submit the actual rendered inputs instead of reconstructing host context."""
+def _language_data(response: _MonkeyPatchedWSGIResponse) -> dict[str, str]:
+    """Submit the actual rendered inputs instead of reconstructing host context.
+
+    Args:
+        response: A response with the navbar's language form.
+
+    Returns:
+        The hidden fields of the form, with German as the chosen language.
+
+    """
     form = BeautifulSoup(response.content, "html.parser").select_one(f'form[action="{LANGUAGE_URL}"]')
     assert form is not None
-    data = {field["name"]: field["value"] for field in form.select('input[type="hidden"]')}
+    data = {attribute(field, "name"): attribute(field, "value") for field in form.select('input[type="hidden"]')}
     return {**data, "language": "de"}
 
 
@@ -85,15 +123,15 @@ class TestNavbarLanguage(SimpleTestCase):
                 with override(language):
                     response = _navbar_response(RequestFactory().get(DETAIL_URL))
                 soup = BeautifulSoup(response.content, "html.parser")
-                button = soup.select_one('button[data-insight-dropdown="language-menu"]')
+                button = found(soup.select_one('button[data-insight-dropdown="language-menu"]'))
                 assert button["aria-label"] == label
                 assert button["type"] == "button"
                 assert button.select_one(r"span.lg\:hidden") is not None
-                form = button.find_parent("form")
+                form = found(button.find_parent("form"))
                 assert form["method"] == "post"
                 assert form["action"] == LANGUAGE_URL
-                assert form.select_one('input[name="csrfmiddlewaretoken"]')["value"]
-                assert form.select_one('input[name="next"]')["value"] == DETAIL_URL
+                assert found(form.select_one('input[name="csrfmiddlewaretoken"]'))["value"]
+                assert found(form.select_one('input[name="next"]'))["value"] == DETAIL_URL
 
     def test_language_name_escapes_even_marked_safe_configuration(self) -> None:
         """Language labels remain text in the accessible name and dropdown items."""
@@ -101,18 +139,18 @@ class TestNavbarLanguage(SimpleTestCase):
         with override_settings(LANGUAGES=[("de", mark_safe(unsafe))]), override("de"):  # noqa: S308 - injection fixture.
             response = _navbar_response(RequestFactory().get(DETAIL_URL))
         soup = BeautifulSoup(response.content, "html.parser")
-        button = soup.select_one('button[data-insight-dropdown="language-menu"]')
+        button = found(soup.select_one('button[data-insight-dropdown="language-menu"]'))
         assert button["aria-label"] == "Sprache auswählen: " + unsafe
         assert soup.find("img") is None
         assert soup.select("[onerror]") == []
-        assert soup.select_one('button[name="language"]').get_text(strip=True) == unsafe
+        assert found(soup.select_one('button[name="language"]')).get_text(strip=True) == unsafe
 
     def test_language_not_listed_still_has_action_name(self) -> None:
         """A variant or unlisted current language cannot leave the control unnamed."""
         with override_settings(LANGUAGES=[("en", "English")]), override("de"):
             response = _navbar_response(RequestFactory().get(DETAIL_URL))
         soup = BeautifulSoup(response.content, "html.parser")
-        assert soup.select_one('[data-insight-dropdown="language-menu"]')["aria-label"] == "Sprache auswählen"
+        assert found(soup.select_one('[data-insight-dropdown="language-menu"]'))["aria-label"] == "Sprache auswählen"
 
     def test_language_after_invalid_post_returns_to_get_page(self) -> None:
         """An action Referer must not replace the rendered canonical GET URL."""

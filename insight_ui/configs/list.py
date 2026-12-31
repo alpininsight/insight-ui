@@ -3,12 +3,19 @@
 """Configuration classes for data display components."""
 
 from dataclasses import dataclass, field
+from typing import cast
 
 from django.core.paginator import Page
 from django.utils.translation import gettext_lazy as _
 
 from insight_ui.configs.base import HtmxConfig
-from insight_ui.configs.types import HeadingLevel, validate_heading_level, validate_not_empty, validate_urls
+from insight_ui.configs.types import (
+    HeadingLevel,
+    validate_heading_level,
+    validate_nested_configs,
+    validate_not_empty,
+    validate_urls,
+)
 
 
 @dataclass(kw_only=True)
@@ -57,6 +64,7 @@ class InfiniteScrollConfig:
 
     def __post_init__(self) -> None:
         """Require ID, URL and page parameter and validate heading_level."""
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "tag_id", "request_url", "page_param", "item_template")
         validate_heading_level(self.heading_level)
@@ -91,7 +99,12 @@ class PaginationIppConfig:
     selected_option: int | None = field(default=None, metadata={"doc": _("Currently selected value.")})
 
     def __post_init__(self) -> None:
-        """Check whether 'selected_option' is included in 'options'."""
+        """Check whether 'selected_option' is included in 'options'.
+
+        Raises:
+            ValueError: If selected_option is not in options.
+
+        """
         if self.selected_option is None:
             self.selected_option = self.options[0]
 
@@ -148,7 +161,14 @@ class PaginationConfig:
     )
 
     def __post_init__(self) -> None:
-        """Reject empty values and HTMX requests without a swap target."""
+        """Reject empty values and HTMX requests without a swap target.
+
+        Raises:
+            ValueError: If request_url, tag_id or page_param is empty, request_url uses a scheme that is not
+                allowed or htmx has no target.
+
+        """
+        validate_nested_configs(self)
         validate_urls(self)
         validate_not_empty(self, "request_url", "tag_id", "page_param")
         if self.htmx is not None and not self.htmx.target.strip():
@@ -188,6 +208,7 @@ class TableConfig:
         default_factory=list, metadata={"doc": _("List of row data (each row is a list of cell values).")}
     )
     caption: str = field(default="", metadata={"doc": _("Optional table caption.")})
+    # The lazy translation renders like a str, as do the lazy texts callers pass to str fields.
     empty_text: str = field(
-        default=_("No data available."), metadata={"doc": _("Message shown when no data available.")}
+        default=cast("str", _("No data available.")), metadata={"doc": _("Message shown when no data available.")}
     )

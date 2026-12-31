@@ -6,14 +6,25 @@ import pytest
 from bs4 import BeautifulSoup
 from insight_ui.configs import BulletPointItemConfig, BulletPointListConfig, HtmxConfig, StepStatus
 
+from tests.inputs import undeclared
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import found
 
 
 class TestBulletPointList(TemplateTagsTestCase):
     """Test suite for the bullet_point_list component."""
 
     def render_items(self, *items: BulletPointItemConfig, htmx: HtmxConfig | None = None) -> BeautifulSoup:
-        """Render a bullet point list with the given items."""
+        """Render a bullet point list with the given items.
+
+        Args:
+            *items: The list items.
+            htmx: Request options of the list.
+
+        Returns:
+            The parsed list.
+
+        """
         config = BulletPointListConfig(items=list(items), htmx=htmx)
         rendered = self.render_template("{% load insight_tags %}{% bullet_point_list config %}", {"config": config})
         return BeautifulSoup(rendered, "html.parser")
@@ -25,7 +36,7 @@ class TestBulletPointList(TemplateTagsTestCase):
     def test_invalid_status_raises(self) -> None:
         """Unknown status values are rejected."""
         with pytest.raises(ValueError, match="status"):
-            BulletPointItemConfig(title="Review", status="done")  # type: ignore[arg-type]
+            BulletPointItemConfig(title="Review", status=undeclared("done"))
 
     def test_renders_items_in_ordered_list(self) -> None:
         """Each item renders as a list item with title and description."""
@@ -95,11 +106,11 @@ class TestBulletPointList(TemplateTagsTestCase):
                     BulletPointItemConfig(title="Second", status=status),
                 )
 
-                connector = soup.select("ol > li")[1].find(attrs={"aria-hidden": "true"}, recursive=False)
+                connector = soup.select("ol > li")[1].select_one(':scope > [aria-hidden="true"]')
                 assert connector is not None
-                assert connector_class in connector.get("class", [])
+                assert connector_class in connector.get_attribute_list("class")
                 if status == "failed":
-                    assert "bg-insight-success" not in connector.get("class", [])
+                    assert "bg-insight-success" not in connector.get_attribute_list("class")
 
     def test_request_url_renders_link(self) -> None:
         """request_url is used as the href of the item."""
@@ -128,7 +139,7 @@ class TestBulletPointList(TemplateTagsTestCase):
             htmx=HtmxConfig(target="#content"),
         )
 
-        link = soup.find("a")
+        link = found(soup.find("a"))
         assert link["hx-get"] == "/setup/"
         assert link["hx-target"] == "#content"
 

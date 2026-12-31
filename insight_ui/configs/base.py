@@ -18,6 +18,7 @@ from insight_ui.configs.types import (
     validate_http_method,
     validate_icon_color,
     validate_icon_name,
+    validate_nested_configs,
     validate_not_empty,
     validate_size,
     validate_urls,
@@ -239,7 +240,7 @@ class BaseFormFieldConfig:
         tag_id: Optional, unique tag ID for identifying the element in JavaScript.
         label: A text label displayed above the field.
         disabled: **True** if the field should be disabled.
-        disabled_reason: Explanation why the field is disabled, shown as visible linked text below the field. Set to empty string to explicitly skip.
+        disabled_reason: Explanation why the field is disabled, shown as visible text below the field and linked to it. An empty string omits it on purpose.
         required: **True** if the field must be filled in.
         data_attrs: Custom data attributes for JavaScript hooks or tests.
         help_text: Hint shown below the field.
@@ -257,7 +258,7 @@ class BaseFormFieldConfig:
         default=None,
         metadata={
             "doc": _(
-                "Explanation why the field is disabled, shown as visible linked text below the field. Set to empty string to explicitly skip."
+                "Explanation why the field is disabled, shown as visible text below the field and linked to it. An empty string omits it on purpose."
             )
         },
     )
@@ -275,13 +276,14 @@ class BaseFormFieldConfig:
         """Id of the field: the tag_id, otherwise the name. Label, help and error texts build their ids on it."""
         return self.tag_id or self.name
 
-    def __post_init__(self) -> None:
+    def __post_init__(self) -> None:  # noqa: DOC502
         """Require a non-empty name and warn if disabled without a reason.
 
         Raises:
             ValueError: If name is empty or None.
 
         """
+        validate_nested_configs(self)
         # Browsers never submit fields without a name.
         validate_not_empty(self, "name")
         if self.disabled and self.disabled_reason is None:

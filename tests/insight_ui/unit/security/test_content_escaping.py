@@ -45,14 +45,29 @@ CASES: dict[str, tuple[str, Callable[[str], object]]] = {
 
 
 def render(tag: str, config: object) -> BeautifulSoup:
-    """Render one component tag with the given config."""
+    """Render one component tag with the given config.
+
+    Args:
+        tag: The component tag.
+        config: The config passed to the tag.
+
+    Returns:
+        The parsed HTML.
+
+    """
     html = Template(f"{{% load insight_tags %}}{{% {tag} config=config %}}").render(Context({"config": config}))
     return BeautifulSoup(html, "html.parser")
 
 
 @pytest.mark.parametrize(("tag", "build"), CASES.values(), ids=CASES.keys())
 def test_plain_string_content_is_escaped(tag: str, build: Callable[[str], object]) -> None:
-    """Text from users or the database shows as text and never becomes markup."""
+    """Text from users or the database shows as text and never becomes markup.
+
+    Args:
+        tag: The component tag.
+        build: Builds the tag's config with the given content.
+
+    """
     soup = render(tag, build(PLAIN))
 
     assert soup.select_one("img[onerror]") is None
@@ -61,7 +76,13 @@ def test_plain_string_content_is_escaped(tag: str, build: Callable[[str], object
 
 @pytest.mark.parametrize(("tag", "build"), CASES.values(), ids=CASES.keys())
 def test_safe_string_content_renders_as_html(tag: str, build: Callable[[str], object]) -> None:
-    """HTML the host marked as safe keeps its markup."""
+    """HTML the host marked as safe keeps its markup.
+
+    Args:
+        tag: The component tag.
+        build: Builds the tag's config with the given content.
+
+    """
     soup = render(tag, build(TRUSTED))
 
     strong = soup.find("strong", string="Ada")

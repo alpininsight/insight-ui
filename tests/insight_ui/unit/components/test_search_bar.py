@@ -8,7 +8,9 @@ import pytest
 from bs4 import BeautifulSoup
 from insight_ui.configs import HtmxConfig, SearchBarConfig
 
+from tests.inputs import unchecked
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
+from tests.soup import attribute, found
 
 
 class TestSearchBar(TemplateTagsTestCase):
@@ -30,7 +32,7 @@ class TestSearchBar(TemplateTagsTestCase):
         form = BeautifulSoup(rendered, "html.parser").find("form", {"role": "search"})
 
         assert form is not None
-        assert json.loads(form["hx-vals"]) == vals
+        assert json.loads(attribute(form, "hx-vals")) == vals
 
     def test_search_bar_renders_configured_search_index_url(self) -> None:
         """Documentation hosts can supply their own localized search index."""
@@ -48,12 +50,12 @@ class TestSearchBar(TemplateTagsTestCase):
         soup = BeautifulSoup(
             self.render_template("{% load insight_tags %}{% search_bar enable_search=True %}"), "html.parser"
         )
-        search = soup.find("input", {"type": "search"})
+        search = found(soup.find("input", {"type": "search"}))
 
         assert search["id"] == "search"
         assert search["name"] == "search"
         assert soup.find("label", {"for": "search"}) is not None
-        assert soup.find(id=search["aria-controls"]).has_attr("data-search-results")
+        assert found(soup.find(id=search["aria-controls"])).has_attr("data-search-results")
 
     def test_two_search_bars_on_one_page_keep_their_own_ids(self) -> None:
         """A second search bar, e.g. next to the one in the navbar, gets its own label and results list."""
@@ -63,7 +65,7 @@ class TestSearchBar(TemplateTagsTestCase):
             '{% search_bar tag_id="product-search" name="q" enable_search=True %}'
         )
         soup = BeautifulSoup(rendered, "html.parser")
-        search = soup.find(id="product-search")
+        search = found(soup.find(id="product-search"))
 
         assert search["name"] == "q"
         assert soup.find("label", {"for": "product-search"}) is not None
@@ -75,4 +77,4 @@ class TestSearchBar(TemplateTagsTestCase):
         """An empty id or name would break the label or never submit the query."""
         for field in ("tag_id", "name"):
             with self.subTest(field=field), pytest.raises(ValueError, match=field):
-                SearchBarConfig(**{field: ""})
+                unchecked(SearchBarConfig, **{field: ""})

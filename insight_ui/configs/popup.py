@@ -8,7 +8,7 @@ from django.utils.translation import gettext_lazy as _
 
 from insight_ui.configs.input import ButtonConfig
 from insight_ui.configs.layout import ModalConfig
-from insight_ui.configs.types import Severity, validate_not_empty, validate_severity
+from insight_ui.configs.types import Severity, validate_nested_configs, validate_not_empty, validate_severity
 
 
 @dataclass(kw_only=True)
@@ -90,5 +90,6 @@ class MessageDialogConfig(ModalConfig):
 
     def __post_init__(self) -> None:
         """Require an ID and a message."""
+        validate_nested_configs(self)
         super().__post_init__()
         validate_not_empty(self, "message")

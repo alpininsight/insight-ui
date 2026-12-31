@@ -18,7 +18,15 @@ from scripts import smoke_distribution as smoke
 
 @pytest.fixture
 def artifacts(tmp_path: Path) -> list[Path]:
-    """Create small archive placeholders; installation is always mocked."""
+    """Create small archive placeholders; installation is always mocked.
+
+    Args:
+        tmp_path: Directory for the placeholders.
+
+    Returns:
+        The empty wheel and sdist files.
+
+    """
     paths = [tmp_path / "insight_ui-1.0-py3-none-any.whl", tmp_path / "insight_ui-1.0.tar.gz"]
     for path in paths:
         path.touch()
@@ -26,7 +34,12 @@ def artifacts(tmp_path: Path) -> list[Path]:
 
 
 def test_find_archives_uses_every_exact_file(artifacts: list[Path]) -> None:
-    """Multiple builds are all checked, while unrelated files are ignored."""
+    """Multiple builds are all checked, while unrelated files are ignored.
+
+    Args:
+        artifacts: A wheel and an sdist placeholder.
+
+    """
     directory = artifacts[0].parent
     extra = directory / "insight_ui-2.0-py3-none-any.whl"
     extra.touch()
@@ -37,7 +50,13 @@ def test_find_archives_uses_every_exact_file(artifacts: list[Path]) -> None:
 
 @pytest.mark.parametrize("names", [[], ["example.whl"], ["example.tar.gz"]])
 def test_find_archives_requires_both_formats(tmp_path: Path, names: list[str]) -> None:
-    """A missing build format fails before any environment or network work."""
+    """A missing build format fails before any environment or network work.
+
+    Args:
+        tmp_path: The build directory.
+        names: The archive files it contains, never both formats.
+
+    """
     for name in names:
         (tmp_path / name).touch()
     with pytest.raises(ValueError, match="build both wheel and sdist"):
@@ -45,7 +64,13 @@ def test_find_archives_requires_both_formats(tmp_path: Path, names: list[str]) -
 
 
 def test_clean_environment_drops_host_configuration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Neither Python injection nor private indexes, proxies or credentials survive."""
+    """Neither Python injection nor private indexes, proxies or credentials survive.
+
+    Args:
+        tmp_path: The disposable root that replaces HOME and the credential paths.
+        monkeypatch: Replaces the inherited environment with host and private settings.
+
+    """
     inherited = {
         "PATH": "/usr/bin",
         "SystemRoot": "C:/Windows",
@@ -74,7 +99,13 @@ def test_clean_environment_drops_host_configuration(tmp_path: Path, monkeypatch:
 
 
 def test_each_archive_gets_a_disposable_environment(artifacts: list[Path], monkeypatch: pytest.MonkeyPatch) -> None:
-    """Both formats get a direct install and isolated probe outside the checkout."""
+    """Both formats get a direct install and isolated probe outside the checkout.
+
+    Args:
+        artifacts: A wheel and an sdist placeholder.
+        monkeypatch: Records the subprocess calls instead of running them.
+
+    """
     run = Mock()
     monkeypatch.setattr(smoke.subprocess, "run", run)
     for artifact in artifacts:
@@ -113,7 +144,15 @@ def test_each_archive_gets_a_disposable_environment(artifacts: list[Path], monke
 def test_failure_reports_artifact_stage_and_cleans_up(
     artifacts: list[Path], monkeypatch: pytest.MonkeyPatch, stage: str, error: Exception
 ) -> None:
-    """Failures propagate, stop later steps and still remove temporary environments."""
+    """Failures propagate, stop later steps and still remove temporary environments.
+
+    Args:
+        artifacts: A wheel and an sdist placeholder.
+        monkeypatch: Replaces subprocess.run with a mock that fails at the given stage.
+        stage: The step that fails.
+        error: The exception the failing step raises.
+
+    """
     index = ("venv", "install", "probe").index(stage)
     run = Mock(side_effect=[*[None] * index, error])
     monkeypatch.setattr(smoke.subprocess, "run", run)
@@ -124,7 +163,13 @@ def test_failure_reports_artifact_stage_and_cleans_up(
 
 
 def test_checkout_temporary_directory_is_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """An inherited TMPDIR cannot silently move the smoke back into the checkout."""
+    """An inherited TMPDIR cannot silently move the smoke back into the checkout.
+
+    Args:
+        tmp_path: Stands in for both the checkout and the temporary directory.
+        monkeypatch: Points the checkout and the temporary directory at tmp_path and mocks subprocess.run.
+
+    """
     monkeypatch.setattr(smoke, "SOURCE_ROOT", tmp_path)
     monkeypatch.setattr(smoke.tempfile, "tempdir", str(tmp_path))
     run = Mock()
@@ -136,7 +181,13 @@ def test_checkout_temporary_directory_is_rejected(tmp_path: Path, monkeypatch: p
 
 
 def test_import_origins_include_submodules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A package root in the environment cannot hide a source-loaded submodule."""
+    """A package root in the environment cannot hide a source-loaded submodule.
+
+    Args:
+        tmp_path: Holds the environment and a checkout outside it.
+        monkeypatch: Replaces the loaded modules and the import function.
+
+    """
     venv = tmp_path / "venv"
     modules = {name: SimpleNamespace(__file__=str(venv / name / "__init__.py")) for name in smoke.PUBLIC_MODULES}
     monkeypatch.setattr(smoke, "sys", SimpleNamespace(modules=modules))
@@ -149,7 +200,12 @@ def test_import_origins_include_submodules(tmp_path: Path, monkeypatch: pytest.M
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Symlinks require admin privileges on Windows")
 def test_origins_resolve_symlinks(tmp_path: Path) -> None:
-    """Symlinks to source files cannot masquerade as installed assets or modules."""
+    """Symlinks to source files cannot masquerade as installed assets or modules.
+
+    Args:
+        tmp_path: Holds the environment and the file outside it that the symlink points to.
+
+    """
     outside = tmp_path / "checkout.py"
     outside.touch()
     venv = tmp_path / "venv"
@@ -167,7 +223,12 @@ def test_component_uses_real_public_tag() -> None:
 
 
 def test_component_rejects_incomplete_markup(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Successful template evaluation alone is not successful component rendering."""
+    """Successful template evaluation alone is not successful component rendering.
+
+    Args:
+        monkeypatch: Makes the template render text without the component markup.
+
+    """
     template = Mock(return_value=Mock(render=Mock(return_value="Distribution smoke")))
     monkeypatch.setattr("django.template.Template", template)
     with pytest.raises(RuntimeError, match="expected markup"):
@@ -175,7 +236,12 @@ def test_component_rejects_incomplete_markup(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_base_page_rejects_an_empty_title(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A successful component smoke must not hide an invalid page shell."""
+    """A successful component smoke must not hide an invalid page shell.
+
+    Args:
+        monkeypatch: Makes the base page render with an empty title.
+
+    """
     monkeypatch.setattr("django.template.loader.render_to_string", Mock(return_value="<!DOCTYPE html><title></title>"))
     with pytest.raises(RuntimeError, match="Default base page"):
         smoke.check_base_page()
@@ -183,7 +249,16 @@ def test_base_page_rejects_an_empty_title(monkeypatch: pytest.MonkeyPatch) -> No
 
 @pytest.fixture
 def static_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
-    """Use tiny local assets and mock only Django discovery and collection."""
+    """Use tiny local assets and mock only Django discovery and collection.
+
+    Args:
+        tmp_path: Directory for the package and the collection target.
+        monkeypatch: Points static file discovery at the package and mocks collectstatic.
+
+    Returns:
+        The package directory and the collectstatic destination, both with every required asset.
+
+    """
     package, destination = tmp_path / "insight_ui", tmp_path / "collected"
     for name in smoke.REQUIRED_ASSETS | {"insight_ui/fonts/example.woff2"}:
         for directory in (package / "static", destination):
@@ -196,16 +271,30 @@ def static_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Pat
 
 
 def test_assets_discovers_and_collects_all_files(static_fixture: tuple[Path, Path]) -> None:
-    """The smoke checks actual files and invokes noninteractive collectstatic."""
+    """The smoke checks actual files and invokes noninteractive collectstatic.
+
+    Args:
+        static_fixture: The package and the collection destination with all required assets.
+
+    """
     smoke.check_assets(*static_fixture)
-    management.call_command.assert_called_once_with("collectstatic", interactive=False, verbosity=0)
+    call_command = management.call_command
+    assert isinstance(call_command, Mock)
+    call_command.assert_called_once_with("collectstatic", interactive=False, verbosity=0)
 
 
 @pytest.mark.parametrize("failure", ["missing", "discovery", "uncollected", "corrupt"])
 def test_assets_rejects_missing_or_wrong_content(
     static_fixture: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, failure: str
 ) -> None:
-    """Missing source, wrong discovery and incomplete collection all fail closed."""
+    """Missing source, wrong discovery and incomplete collection all fail closed.
+
+    Args:
+        static_fixture: The package and the collection destination with all required assets.
+        monkeypatch: Breaks static file discovery for the discovery case.
+        failure: Which part of the assets is broken.
+
+    """
     package, destination = static_fixture
     asset = "insight_ui/css/tailwind.css"
     if failure == "missing":
@@ -222,7 +311,14 @@ def test_assets_rejects_missing_or_wrong_content(
 
 @pytest.mark.parametrize("failure", ["not-isolated", "wrong-venv", "base-python", "inside-checkout"])
 def test_probe_rejects_non_isolated_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str) -> None:
-    """The internal probe cannot report success from the contributor's interpreter."""
+    """The internal probe cannot report success from the contributor's interpreter.
+
+    Args:
+        tmp_path: The expected virtual environment.
+        monkeypatch: Replaces the interpreter state and, for one case, the checkout location.
+        failure: How the runtime differs from an isolated interpreter in its own environment.
+
+    """
     runtime = SimpleNamespace(flags=SimpleNamespace(isolated=1), prefix=str(tmp_path), base_prefix="/base-python")
     if failure == "not-isolated":
         runtime.flags.isolated = 0
@@ -238,7 +334,13 @@ def test_probe_rejects_non_isolated_runtime(tmp_path: Path, monkeypatch: pytest.
 
 
 def test_probe_configures_only_public_local_host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Settings and every smoke stage are verified without touching global Django state."""
+    """Settings and every smoke stage are verified without touching global Django state.
+
+    Args:
+        tmp_path: The virtual environment and working directory of the probe.
+        monkeypatch: Replaces the interpreter state, Django's settings and setup, and every smoke stage with mocks.
+
+    """
     runtime = SimpleNamespace(
         flags=SimpleNamespace(isolated=1), prefix=str(tmp_path), base_prefix="/base-python", stdout=Mock()
     )
@@ -280,7 +382,13 @@ def test_probe_configures_only_public_local_host(tmp_path: Path, monkeypatch: py
 
 
 def test_main_runs_all_artifacts(artifacts: list[Path], monkeypatch: pytest.MonkeyPatch) -> None:
-    """The public CLI dispatches each exact artifact once."""
+    """The public CLI dispatches each exact artifact once.
+
+    Args:
+        artifacts: A wheel and an sdist placeholder.
+        monkeypatch: Provides uv and records the smoke of each archive.
+
+    """
     run = Mock()
     monkeypatch.setattr(smoke.shutil, "which", lambda _name: "/tools/uv")
     monkeypatch.setattr(smoke, "smoke_archive", run)
@@ -291,14 +399,27 @@ def test_main_runs_all_artifacts(artifacts: list[Path], monkeypatch: pytest.Monk
 def test_main_fails_without_uv(
     artifacts: list[Path], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Missing prerequisites produce a concise, nonzero CLI failure."""
+    """Missing prerequisites produce a concise, nonzero CLI failure.
+
+    Args:
+        artifacts: A wheel and an sdist placeholder.
+        monkeypatch: Hides uv from the PATH lookup.
+        capsys: Captures the error message.
+
+    """
     monkeypatch.setattr(smoke.shutil, "which", lambda _name: None)
     assert smoke.main([str(artifacts[0].parent)]) == 1
     assert "uv is required on PATH" in capsys.readouterr().err
 
 
 def test_main_stops_on_failed_archive(artifacts: list[Path], monkeypatch: pytest.MonkeyPatch) -> None:
-    """No success status is returned after any artifact failed its smoke."""
+    """No success status is returned after any artifact failed its smoke.
+
+    Args:
+        artifacts: A wheel and an sdist placeholder.
+        monkeypatch: Provides uv and makes the first archive's smoke fail.
+
+    """
     run = Mock(side_effect=RuntimeError("installation failed"))
     monkeypatch.setattr(smoke.shutil, "which", lambda _name: "/tools/uv")
     monkeypatch.setattr(smoke, "smoke_archive", run)

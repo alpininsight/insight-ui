@@ -13,7 +13,12 @@ class TestHero(TemplateTagsTestCase):
     """Test suite for the hero component."""
 
     def render_hero(self) -> BeautifulSoup:
-        """Render a hero with a title, subtitle and description."""
+        """Render a hero with a title, subtitle and description.
+
+        Returns:
+            The parsed hero.
+
+        """
         config = HeroConfig(
             title="Identity without ambiguity",
             subtitle="A governed identity plane",
@@ -34,7 +39,7 @@ class TestHero(TemplateTagsTestCase):
         soup = self.render_hero()
         subtitle = soup.find("p", string="A governed identity plane")
         assert subtitle is not None
-        classes = subtitle.get("class", [])
+        classes = subtitle.get_attribute_list("class")
         assert "text-insight-headline" in classes
         assert "text-insight-primary" not in classes
 

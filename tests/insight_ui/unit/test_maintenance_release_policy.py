@@ -16,7 +16,12 @@ pytestmark = pytest.mark.skipif(not (ROOT / ".git").exists(), reason="Policy app
 
 
 def _fixture() -> dict:
-    """Describe an ordinary same-repository release promotion, without approvals."""
+    """Describe an ordinary same-repository release promotion, without approvals.
+
+    Returns:
+        The pull request payload the workflow script reads, with empty files and reviews.
+
+    """
     return {
         "pr": {
             "number": 1,
@@ -31,7 +36,15 @@ def _fixture() -> dict:
 
 
 def _failures(payload: dict) -> list[str]:
-    """Run the actual workflow JavaScript without credentials, network or checkout."""
+    """Run the actual workflow JavaScript without credentials, network or checkout.
+
+    Args:
+        payload: The pull request, its files and its reviews.
+
+    Returns:
+        The messages the script passes to core.setFailed; empty if the policy passes.
+
+    """
     workflow = yaml.safe_load(WORKFLOW.read_text())
     script = workflow["jobs"]["branch-policy"]["steps"][0]["with"]["script"]
     harness = """
@@ -62,12 +75,19 @@ def _failures(payload: dict) -> list[str]:
         text=True,
         timeout=10,
     )
-    return json.loads(result.stdout)
+    messages: list[str] = json.loads(result.stdout)
+    return messages
 
 
 @pytest.mark.parametrize(("base", "head"), [("develop", "fix/icon"), ("main", "develop")])
 def test_normal_feature_and_release_paths_remain_allowed(base: str, head: str) -> None:
-    """The cleanup retains the normal workflow without creating a publish approval."""
+    """The cleanup retains the normal workflow without creating a publish approval.
+
+    Args:
+        base: The target branch.
+        head: The source branch.
+
+    """
     payload = _fixture()
     payload["pr"]["base"]["ref"] = base
     payload["pr"]["head"]["ref"] = head
@@ -79,7 +99,12 @@ def test_normal_feature_and_release_paths_remain_allowed(base: str, head: str) -
     ["hotfix/v1.15.2-minimal-stepper", "maintenance/v1-webmcp-i18n-compat", "support/1.15", "fix/icon"],
 )
 def test_main_rejects_non_develop_heads_even_with_approved_review(branch: str) -> None:
-    """The retired narrow exception cannot be revived with old approval metadata."""
+    """The retired narrow exception cannot be revived with old approval metadata.
+
+    Args:
+        branch: A source branch other than develop.
+
+    """
     payload = _fixture()
     payload["pr"]["head"]["ref"] = branch
     payload["pr"]["base"]["sha"] = "24787fc561d5d60d970c129d6a8eae4f5fd5c1ed"
@@ -103,7 +128,12 @@ def test_main_rejects_a_fork_named_develop() -> None:
 
 @pytest.mark.parametrize("base", ["support/1.15", "feature/stack", "other"])
 def test_policy_rejects_unapproved_target_branches(base: str) -> None:
-    """Contributions cannot bypass the Develop/Main target contract."""
+    """Contributions cannot bypass the Develop/Main target contract.
+
+    Args:
+        base: A target branch other than develop or main.
+
+    """
     payload = _fixture()
     payload["pr"]["base"]["ref"] = base
     assert _failures(payload)

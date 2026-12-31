@@ -28,7 +28,15 @@ type MessageKey = tuple[str | tuple[str, ...], str | None]
 
 
 def extract_source_messages(root: Path) -> dict[str, set[MessageKey]]:
-    """Read package sources without importing them, retaining context and plural IDs."""
+    """Read package sources without importing them, retaining context and plural IDs.
+
+    Args:
+        root: The repository root that contains the insight_ui package.
+
+    Returns:
+        The message IDs with their contexts, per gettext domain (django, djangojs).
+
+    """
     messages: dict[str, set[MessageKey]] = {"django": set(), "djangojs": set()}
     for source in sorted((root / "insight_ui").rglob("*")):
         if not source.is_file() or "locale" in source.relative_to(root / "insight_ui").parts:
@@ -52,13 +60,29 @@ def extract_source_messages(root: Path) -> dict[str, set[MessageKey]]:
 
 
 def _named_placeholders(value: str) -> Counter[str]:
-    """Count named formats while consuming escaped percent signs as literals."""
+    """Count named formats while consuming escaped percent signs as literals.
+
+    Args:
+        value: A source or translated message text.
+
+    Returns:
+        How often each named placeholder occurs.
+
+    """
     return Counter(match[1] for match in NAMED_FORMAT.finditer(value) if match[1] is not None)
 
 
 def _preserves_placeholders(message: Message) -> bool:
-    """Check each singular/plural target against the matching English source form."""
-    source = message.id if isinstance(message.id, tuple) else (message.id,)
+    """Check each singular/plural target against the matching English source form.
+
+    Args:
+        message: A catalog entry with its source and translated forms.
+
+    Returns:
+        Whether every translated form keeps the named placeholders of its source form.
+
+    """
+    source = tuple(message.id) if isinstance(message.id, (tuple, list)) else (message.id,)
     target = message.string if isinstance(message.string, tuple) else (message.string,)
     return all(
         isinstance(value, str) and _named_placeholders(value) == _named_placeholders(source[0 if index == 0 else -1])
@@ -67,7 +91,19 @@ def _preserves_placeholders(message: Message) -> bool:
 
 
 def compile_catalogs(root: Path) -> list[str]:
-    """Validate committed PO sources and deterministically compile their MO artifacts."""
+    """Validate committed PO sources and deterministically compile their MO artifacts.
+
+    Args:
+        root: The repository root that contains the insight_ui package.
+
+    Returns:
+        The written MO files, as POSIX paths relative to root.
+
+    Raises:
+        ValueError: If a German catalog is missing, or a catalog is incomplete, fuzzy, breaks a placeholder or omits
+            a source message.
+
+    """
     locale = root / "insight_ui" / "locale"
     sources = sorted(locale.glob("*/LC_MESSAGES/*.po"))
     required = {locale / "de/LC_MESSAGES/django.po", locale / "de/LC_MESSAGES/djangojs.po"}
@@ -90,7 +126,8 @@ def compile_catalogs(root: Path) -> list[str]:
                 or not _preserves_placeholders(entry)
             )
         ]
-        if str(catalog.locale) != source.parent.parent.name or catalog.fuzzy or untranslated or list(catalog.check()):
+        problems = list(catalog.check())
+        if str(catalog.locale) != source.parent.parent.name or catalog.fuzzy or untranslated or problems:
             message = f"Catalog must be complete, non-fuzzy and preserve placeholders: {source.relative_to(root)}"
             raise ValueError(message)
         present = {(entry.id, entry.context) for entry in catalog if entry.id}
@@ -112,6 +149,12 @@ class CustomBuildHook(BuildHookInterface):
     """Include ignored MO outputs in wheels and source distributions."""
 
     def initialize(self, version: str, build_data: dict[str, Any]) -> None:
-        """Compile PO sources before Hatch selects files for either distribution."""
+        """Compile PO sources before Hatch selects files for either distribution.
+
+        Args:
+            version: The build target version, unused.
+            build_data: Hatch's build data; the MO files are added to its artifacts.
+
+        """
         del version
         build_data.setdefault("artifacts", []).extend(compile_catalogs(Path(self.root)))

@@ -52,6 +52,25 @@ Config modules are organized by category. Use [configs/](../insight_ui/configs/)
 and its public exports, not one new configuration system per atomic level.
 See [component anatomy](components.md) for the source map.
 
+## Docstrings
+
+Python code, tests included, uses Google-style docstrings. pydoclint, a
+pre-commit hook configured in `[tool.pydoclint]` of `pyproject.toml`, checks
+that every docstring, also a one-line one, documents each argument, the return
+value, yielded values and directly raised exceptions. Types stay in the
+signature. Parameters with a leading underscore are unused on purpose and are
+not documented.
+
+A test documents its fixtures and parametrized values by their role in that
+test, e.g. `tmp_path: Directory for the copied package.`. A fixture describes
+what it provides in Returns, or in Yields if it yields.
+
+Inclusion tags do not describe their parameters: they are the fields of the
+tag's Config, documented in its `Attributes` and `metadata["doc"]`. Their def
+line carries `# noqa: DOC101, DOC103, DOC201`, which the generator adds. A
+Raises section for an exception a called helper raises, such as the
+`validate_*` functions, carries `# noqa: DOC502`.
+
 ## HTML And Data Hooks
 
 - Prefer native controls and semantic elements over clickable generic elements.

@@ -28,7 +28,15 @@ READABLE_ASSET_PATHS = (
 
 
 def _git(*args: str) -> subprocess.CompletedProcess[str]:
-    """Run git against this source checkout."""
+    """Run git against this source checkout.
+
+    Args:
+        *args: The git command and its arguments.
+
+    Returns:
+        The finished process with its text output.
+
+    """
     return subprocess.run(  # noqa: S603
         ["git", *args],  # noqa: S607 - git is required by the repository contract
         cwd=ROOT,

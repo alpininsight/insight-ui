@@ -7,15 +7,35 @@ from bs4 import BeautifulSoup
 from django.template import Context, Template
 from insight_ui.configs import BadgeConfig, BadgeListConfig, HtmxConfig
 
+from tests.soup import found
+
 
 def render(template: str, context: dict | None = None) -> BeautifulSoup:
-    """Render a template string that uses insight_tags and parse the result."""
+    """Render a template string that uses insight_tags and parse the result.
+
+    Args:
+        template: Template source without the load tag.
+        context: Template context; empty if None.
+
+    Returns:
+        The parsed HTML.
+
+    """
     rendered = Template("{% load insight_tags %}" + template).render(Context(context or {}))
     return BeautifulSoup(rendered, "html.parser")
 
 
 def removable_badge(label: str, url: str) -> BadgeConfig:
-    """Create a badge that removes itself via a request to the given URL."""
+    """Create a badge that removes itself via a request to the given URL.
+
+    Args:
+        label: Text of the badge.
+        url: URL of the remove request.
+
+    Returns:
+        The removable badge.
+
+    """
     return BadgeConfig(label=label, remove_htmx=HtmxConfig(request_url=url, target="#results"))
 
 
@@ -26,7 +46,7 @@ def test_badge_without_remove_request_has_no_button() -> None:
     """A plain badge stays a non-interactive label."""
     soup = render("{% badge label='New' %}")
 
-    assert soup.select_one(".badge").get_text(strip=True) == "New"
+    assert found(soup.select_one(".badge")).get_text(strip=True) == "New"
     assert soup.find("button") is None
 
 
@@ -36,7 +56,7 @@ def test_badge_remove_button_sends_request_on_click() -> None:
         label="Country: Germany",
         remove_htmx=HtmxConfig(request_url="?status=open", target="#results", push_url=True),
     )
-    button = render("{% badge config=config %}", {"config": config}).select_one(".badge button")
+    button = found(render("{% badge config=config %}", {"config": config}).select_one(".badge button"))
 
     assert button["type"] == "button"
     assert button["aria-label"] == "Remove: Country: Germany"
@@ -53,7 +73,7 @@ def test_badge_remove_label_can_be_customized() -> None:
     config = BadgeConfig(
         label="Germany", remove_label="Remove filter", remove_htmx=HtmxConfig(request_url="?", target="#results")
     )
-    button = render("{% badge config=config %}", {"config": config}).select_one(".badge button")
+    button = found(render("{% badge config=config %}", {"config": config}).select_one(".badge button"))
 
     assert button["aria-label"] == "Remove filter: Germany"
 
@@ -76,13 +96,16 @@ def test_badge_list_renders_badges_as_labelled_list() -> None:
     )
     soup = render("{% badge_list config %}", {"config": config})
 
-    container = soup.select_one("#active-filters")
+    container = found(soup.select_one("#active-filters"))
     assert container.has_attr("data-insight-badge-list")
-    badge_list = container.select_one("ul")
+    badge_list = found(container.select_one("ul"))
     assert badge_list["role"] == "list"
     assert badge_list["aria-label"] == "Active filters"
     items = badge_list.find_all("li", recursive=False)
-    assert [item.select_one("span").get_text(strip=True) for item in items] == ["Country: Germany", "Status: Open"]
+    assert [found(item.select_one("span")).get_text(strip=True) for item in items] == [
+        "Country: Germany",
+        "Status: Open",
+    ]
     assert all(item.select_one("button[data-insight-badge-remove]") for item in items)
 
 
@@ -98,7 +121,12 @@ def test_empty_badge_list_keeps_focusable_list() -> None:
 
 @pytest.mark.parametrize("has_items", [True, False], ids=["with-badges", "without-badges"])
 def test_remove_all_button_is_opt_in_and_hidden_without_badges(has_items: bool) -> None:
-    """The remove-all button appears only if configured and only while there is something to remove."""
+    """The remove-all button appears only if configured and only while there is something to remove.
+
+    Args:
+        has_items: Whether the list contains a removable badge.
+
+    """
     items = [removable_badge("Country: Germany", "?status=open")] if has_items else []
     config = BadgeListConfig(
         tag_id="active-filters",
@@ -110,6 +138,7 @@ def test_remove_all_button_is_opt_in_and_hidden_without_badges(has_items: bool) 
     button = render("{% badge_list config %}", {"config": config}).select_one("[data-insight-badge-clear-all]")
 
     if has_items:
+        assert button is not None
         assert button["type"] == "button"
         assert button.get_text(strip=True) == "Remove all filters"
         assert button["hx-get"] == "?"
@@ -139,6 +168,12 @@ def test_remove_all_button_is_not_rendered_by_default() -> None:
     ],
 )
 def test_badge_list_config_rejects_incomplete_values(kwargs: dict, message: str) -> None:
-    """The focus restore needs the ID, the list needs a name and the remove-all request a target."""
+    """The focus restore needs the ID, the list needs a name and the remove-all request a target.
+
+    Args:
+        kwargs: The incomplete BadgeListConfig arguments.
+        message: Part of the expected error message.
+
+    """
     with pytest.raises(ValueError, match=message):
         BadgeListConfig(**kwargs)

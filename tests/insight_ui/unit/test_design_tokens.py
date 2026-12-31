@@ -13,14 +13,31 @@ WCAG_AA_CONTRAST_RATIO = 4.5
 
 
 def _hex_token(css: str, token: str) -> str:
-    """Return the first hexadecimal value assigned to a design token."""
+    """Return the first hexadecimal value assigned to a design token.
+
+    Args:
+        css: The stylesheet source.
+        token: The custom property name.
+
+    Returns:
+        The hexadecimal color.
+
+    """
     match = re.search(rf"^\s*{re.escape(token)}:\s*(#[0-9A-Fa-f]{{6}});", css, flags=re.MULTILINE)
     assert match, f"Missing hexadecimal value for {token}"
     return match.group(1)
 
 
 def _relative_luminance(color: str) -> float:
-    """Calculate WCAG relative luminance for a six-digit hexadecimal color."""
+    """Calculate WCAG relative luminance for a six-digit hexadecimal color.
+
+    Args:
+        color: A color such as #1A2B3C.
+
+    Returns:
+        The luminance from 0 to 1.
+
+    """
     channels = tuple(int(color[index : index + 2], 16) / 255 for index in (1, 3, 5))
 
     def linearize(channel: float) -> float:
@@ -31,7 +48,16 @@ def _relative_luminance(color: str) -> float:
 
 
 def _contrast_ratio(foreground: str, background: str) -> float:
-    """Calculate the WCAG contrast ratio between two hexadecimal colors."""
+    """Calculate the WCAG contrast ratio between two hexadecimal colors.
+
+    Args:
+        foreground: The text color.
+        background: The background color.
+
+    Returns:
+        The ratio from 1 to 21.
+
+    """
     lighter, darker = sorted((_relative_luminance(foreground), _relative_luminance(background)), reverse=True)
     return (lighter + 0.05) / (darker + 0.05)
 
@@ -80,7 +106,14 @@ def test_insight_tokens_are_not_defined_twice() -> None:
 
 
 def _assert_readable(css: str, foreground_token: str, background_token: str) -> None:
-    """Assert that text in one token is readable on the other."""
+    """Assert that text in one token is readable on the other.
+
+    Args:
+        css: The stylesheet source.
+        foreground_token: The text color token.
+        background_token: The background color token.
+
+    """
     foreground_color = _hex_token(css, foreground_token)
     background_color = _hex_token(css, background_token)
 
@@ -111,7 +144,14 @@ ROLES = ["primary", "secondary", "success", "warning", "danger", "info"]
     ids=lambda suffix: suffix,
 )
 def test_semantic_color_pairs_meet_wcag_aa(role: str, foreground: str, background: str) -> None:
-    """Keep filled controls in all states and text on soft surfaces readable in both themes."""
+    """Keep filled controls in all states and text on soft surfaces readable in both themes.
+
+    Args:
+        role: The color family.
+        foreground: Suffix of the text token.
+        background: Suffix of the background token.
+
+    """
     css = INPUT_CSS.read_text()
 
     _assert_readable(css, f"--color-insight-{role}-{foreground}", f"--color-insight-{role}-{background}")
@@ -129,7 +169,14 @@ def test_semantic_color_pairs_meet_wcag_aa(role: str, foreground: str, backgroun
     ids=lambda suffix: suffix,
 )
 def test_text_tokens_are_readable_on_page_backgrounds(role: str, foreground: str, background: str) -> None:
-    """The -text tokens color text and icons, so they must be readable on the page in both themes."""
+    """The -text tokens color text and icons, so they must be readable on the page in both themes.
+
+    Args:
+        role: The color family.
+        foreground: Suffix of the text token.
+        background: The page background token.
+
+    """
     css = INPUT_CSS.read_text()
 
     _assert_readable(css, f"--color-insight-{role}-{foreground}", f"--color-insight-{background}")
@@ -142,7 +189,14 @@ def test_text_tokens_are_readable_on_page_backgrounds(role: str, foreground: str
     ids=["light-base", "light-surface", "dark-base", "dark-surface"],
 )
 def test_link_colors_are_readable_in_both_themes(link: str, theme: str, background: str) -> None:
-    """Links and their hover state are text, in the light and the dark theme."""
+    """Links and their hover state are text, in the light and the dark theme.
+
+    Args:
+        link: The link color token.
+        theme: The token suffix of the theme.
+        background: The page background token.
+
+    """
     css = INPUT_CSS.read_text()
 
     _assert_readable(css, f"--color-insight-{link}{theme}", f"--color-insight-{background}")

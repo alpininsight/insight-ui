@@ -10,18 +10,27 @@ from django.template import Context, Template
 from insight_ui.management.commands.compile_icons import Command
 
 import insight_ui
+from tests.soup import found
 
 ICONS_TEMPLATE = Path(insight_ui.__file__).parent / "templates/insight_ui/components/icons.html"
 
 
 def render(template: str) -> BeautifulSoup:
-    """Render a template string that uses insight_tags and parse the result."""
+    """Render a template string that uses insight_tags and parse the result.
+
+    Args:
+        template: Template source without the load tag.
+
+    Returns:
+        The parsed output.
+
+    """
     return BeautifulSoup(Template("{% load insight_tags %}" + template).render(Context()), "html.parser")
 
 
 def test_icon_wrapper_is_phrasing_content() -> None:
     """The wrapper is a <span>, so icons are valid HTML inside buttons, labels and paragraphs."""
-    wrapper = render("{% icon name='check' size='s' %}").find(["span", "div"])
+    wrapper = found(render("{% icon name='check' size='s' %}").find(["span", "div"]))
 
     assert wrapper.name == "span"
     assert wrapper.find("svg") is not None
@@ -40,9 +49,14 @@ def test_icon_wrapper_is_phrasing_content() -> None:
     ],
 )
 def test_no_block_elements_inside_phrasing_containers(template: str) -> None:
-    """Block elements inside <button>, <label> or <p> are invalid; in <p> the parser even splits the paragraph."""
+    """Block elements inside <button>, <label> or <p> are invalid; in <p> the parser even splits the paragraph.
+
+    Args:
+        template: A component or paragraph with an icon inside a button, label or p.
+
+    """
     soup = render(template)
-    container = soup.find(["button", "p", "label"])
+    container = found(soup.find(["button", "p", "label"]))
 
     assert container.find(["div", "p", "ul"]) is None
 

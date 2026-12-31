@@ -12,7 +12,15 @@ from insight_ui.configs import ButtonConfig
 
 
 def playground(request: HttpRequest) -> HttpResponse:
-    """Render the source-only preview controls, not the documentation catalog."""
+    """Render the source-only preview controls, not the documentation catalog.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        The page with the demo container around the component preview.
+
+    """
     return render(request, "devtools/demo_container.html")
 
 
@@ -23,6 +31,13 @@ def component_preview(request: HttpRequest) -> HttpResponse:
     Add your component configs here to preview them in the browser.
     The template renders these inside a demo container with viewport,
     RTL, and theme controls.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        The preview page with the components of the context.
+
     """
     context = {
         "button": ButtonConfig(label="Example Button"),

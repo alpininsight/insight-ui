@@ -3,6 +3,7 @@
 """Tests for the app_card component."""
 
 from django.utils.safestring import mark_safe
+from insight_ui.configs import ImageConfig
 
 from tests.insight_ui.unit.components.test_template_tags import TemplateTagsTestCase
 
@@ -15,7 +16,7 @@ class TestAppCard(TemplateTagsTestCase):
         card = {
             "title": "Catalog Product",
             "content": mark_safe("Supports <strong>formatted</strong> content."),
-            "image": {"url": "/static/product.png", "alt": "Product preview"},
+            "image": ImageConfig(url="/static/product.png", alt="Product preview"),
         }
         template_string = """
         {% load insight_tags %}
