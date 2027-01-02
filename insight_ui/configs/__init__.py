@@ -39,6 +39,7 @@ from insight_ui.configs.card import (
     CarouselConfig,
     CarouselImageConfig,
     FlipCardConfig,
+    MetricCardConfig,
     RingCarouselConfig,
     ToggleViewConfig,
 )
@@ -290,6 +291,7 @@ __all__ = [
     "LoginScreenConfig",
     "LogoConfig",
     "MessageDialogConfig",
+    "MetricCardConfig",
     "MinimalStepperConfig",
     "ModalConfig",
     "MultiselectConfig",

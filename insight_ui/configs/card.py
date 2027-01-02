@@ -3,7 +3,7 @@
 """Configuration classes for card components."""
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from django.utils.translation import gettext_lazy as _
 
@@ -11,7 +11,9 @@ from insight_ui.configs.base import ImageConfig
 from insight_ui.configs.input import ButtonConfig, RadioBlockConfig
 from insight_ui.configs.list import TableConfig
 from insight_ui.configs.types import (
+    ColorType,
     HeadingLevel,
+    validate_color_type,
     validate_heading_level,
     validate_nested_configs,
     validate_not_empty,
@@ -381,3 +383,57 @@ class ToggleViewConfig:
     def active_view(self) -> str:
         """The view the switch has selected; the first one when nothing is selected."""
         return self.view_switch.current_value or (self.view_switch.items[0].value if self.view_switch.items else "")
+
+
+@dataclass(kw_only=True)
+class MetricCardConfig:
+    """Configuration for the metric card component.
+
+    A single labelled measurement, optionally linked to its underlying records.
+
+    Attributes:
+        tag_id: Optional HTML identifier.
+        label: Name of the measurement.
+        value: Display value including any units. None means unavailable.
+        description: Additional context for the measurement.
+        icon: Optional Insight UI icon name.
+        trend: Direction of change, independent of status.
+        trend_label: Display text for the change.
+        status: Visible status label.
+        status_color: Semantic color for the status badge.
+        href: Optional destination for the whole metric.
+
+    """
+
+    __example__ = """
+        MetricCardConfig(label="Open requests", value="24", trend="up", trend_label="+12%", href="/requests/")
+        """
+
+    tag_id: str = field(default="", metadata={"doc": _("Optional HTML identifier.")})
+    label: str = field(metadata={"doc": _("Name of the measurement.")})
+    value: str | int | None = field(
+        default=None, metadata={"doc": _("Display value including any units. None means unavailable.")}
+    )
+    description: str = field(default="", metadata={"doc": _("Additional context for the measurement.")})
+    icon: str = field(default="", metadata={"doc": _("Optional Insight UI icon name.")})
+    trend: Literal["", "up", "down", "neutral"] = field(
+        default="", metadata={"doc": _("Direction of change, independent of status.")}
+    )
+    trend_label: str = field(default="", metadata={"doc": _("Display text for the change.")})
+    status: str = field(default="", metadata={"doc": _("Visible status label.")})
+    status_color: ColorType = field(default="neutral", metadata={"doc": _("Semantic color for the status badge.")})
+    href: str = field(default="", metadata={"doc": _("Optional destination for the whole metric.")})
+
+    def __post_init__(self) -> None:
+        """Validate the label, destination, trend and status color.
+
+        Raises:
+            ValueError: If the label is empty or a destination, trend or color is invalid.
+
+        """
+        validate_not_empty(self, "label")
+        validate_urls(self)
+        validate_color_type(self.status_color, "status_color")
+        if self.trend not in ("", "up", "down", "neutral"):
+            msg = "trend must be up, down, neutral or empty"
+            raise ValueError(msg)

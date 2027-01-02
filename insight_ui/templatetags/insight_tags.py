@@ -80,6 +80,7 @@ from insight_ui.configs import (
     LiveContentConfig,
     LogoConfig,
     MessageDialogConfig,
+    MetricCardConfig,
     MinimalStepperConfig,
     MultiselectConfig,
     NavbarConfig,
@@ -1873,6 +1874,26 @@ def toggle_view(  # noqa: DOC101, DOC103, DOC201
         switch = replace(switch, htmx=htmx)
     page_context = cast("dict[str, Any]", context.flatten())
     return {**page_context, "toggle_view_config": config, "view_switch": switch}
+
+
+@register.inclusion_tag("insight_ui/components/metric_card.html")
+def metric_card(  # noqa: DOC101, DOC103, DOC201
+    config: MetricCardConfig | None = None,
+    *,
+    tag_id: str | Unset = UNSET,
+    label: str | Unset = UNSET,
+    value: str | int | Unset | None = UNSET,
+    description: str | Unset = UNSET,
+    icon: str | Unset = UNSET,
+    trend: Literal["", "up", "down", "neutral"] | Unset = UNSET,
+    trend_label: str | Unset = UNSET,
+    status: str | Unset = UNSET,
+    status_color: ColorType | Unset = UNSET,
+    href: str | Unset = UNSET,
+) -> dict[str, Any]:
+    """Render the metric card component."""
+    config = build_config(MetricCardConfig, config, **{k: v for k, v in locals().items() if k != "config"})
+    return {"metric_card_config": config}
 
 
 # =============================================================
